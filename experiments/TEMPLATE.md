@@ -3,7 +3,7 @@
 <!--
 Pre-registration template. Copy to experiments/<NN>_<short_name>.md.
 Write sections 1, 3, 4 and 5 BEFORE writing any code or looking at any result.
-Each section exists to block a specific researcher bias; the bias is named in the comment.
+Each section starts with the researcher bias it blocks; keep those lines when you copy the template.
 -->
 
 ## 0. Header
@@ -11,39 +11,39 @@ Each section exists to block a specific researcher bias; the bias is named in th
 - **Experiment ID:** <NN>
 - **Title:**
 - **Date created:** YYYY-MM-DD
-- **Status:** draft | pre-registered | running | done
+- **Status:** draft | pre-registered | running | done | abandoned *(abandoned experiments are still logged, with the reason)*
 - **Related notebook(s):** `notebooks/<NN>_....ipynb`
 - **Branch / PR:**
 
 ## 1. Hypothesis and economic rationale
 
-<!-- Blocks HARKing (Hypothesizing After the Results are Known): the claim is fixed before the data speaks. -->
+> *Blocks HARKing (Hypothesizing After the Results are Known): the claim is fixed before the data speaks.*
 
 - **Claim:** *Testable, with direction and rough magnitude. E.g. "Strategy X earns > 5 bps per trade net of costs out-of-sample."*
 - **Why the edge would exist:** *"I believe X happens because of economic/behavioral reason Y." Who is on the other side of the trade, and why do they pay us?*
 
 ## 2. Pre-registration status
 
-<!-- Blocks confirmation bias: results that were not predicted cannot confirm a prediction. -->
+> *Blocks confirmation bias: results that were not predicted cannot confirm a prediction.*
 
-- **Sections 1 and 5 written before any code or results?** yes / no — date: YYYY-MM-DD
+- **Sections 1, 3, 4 and 5 written before any code or results?** yes / no — date: YYYY-MM-DD
 - *If no: write exactly "No prior hypotheses were recorded" and mark the experiment as **EXPLORATORY**
   (its results generate ideas; they cannot confirm anything).*
 
 ## 3. Data
 
-<!-- Blocks data snooping: the out-of-sample window is fixed now, so it cannot be moved to where results look good. -->
+> *Blocks data snooping: the out-of-sample window is fixed now, so it cannot be moved to where results look good.*
 
-- **Source / exchange / symbols / quote currency:**
+- **Source / exchange / symbols / quote currency:** *(e.g. Binance spot BTC/USDT; state if USDT is treated as USD)*
 - **Frequency and window (UTC):**
 - **Known data issues** *(gaps, timestamp units, delistings / survivorship):*
 - **In-sample:** YYYY-MM-DD → YYYY-MM-DD
 - **Out-of-sample (final test):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
-- **Validation inside in-sample** *(walk-forward / purged CV with embargo, if anything is fitted):*
+- **Validation inside in-sample** *(if anything is fitted: walk-forward / purged CV; label horizon in bars and embargo length):*
 
 ## 4. Method
 
-<!-- Blocks parameter tuning after the fact: every knob is written down before the first run. -->
+> *Blocks tuning after the fact: every parameter is written down before the first run.*
 
 - **Rule:** *Entry, exit, and ALL parameters with their values.*
 - **Timing:** *Signal computed at the close of bar t; executed at bar t+1 at <price: open / VWAP / ...>.*
@@ -51,33 +51,36 @@ Each section exists to block a specific researcher bias; the bias is named in th
   - Fees (maker/taker):
   - Spread:
   - Slippage:
-  - Funding (perpetuals):
+  - Funding (perpetuals; interval and sign: who pays whom):
 - **Sizing:** *Scheme and parameters (`src/sizing.py` if used).*
+- **Risk controls:** *Max drawdown limit and kill-switch rule (what stops the strategy, and when).*
 - **Benchmarks:** *Buy & hold, a simple model, and random selection (same costs, same period).*
-- **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe if many variants.*
+- **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe if more than one variant.*
 
 ## 5. Success and failure criteria
 
-<!-- Blocks moving the goalposts: "good enough" is defined before the result is known. All figures net of costs, out-of-sample. -->
+> *Blocks moving the goalposts: "good enough" is defined before the result is known. All figures net of costs, out-of-sample.*
 
 | Outcome | Criterion |
 |---|---|
-| **Supports** the hypothesis | *e.g. mean net return per trade ≥ X bps and beats every benchmark* |
-| **Refutes** the hypothesis | *e.g. mean net return per trade ≤ 0 bps* |
-| **Inconclusive** | *anything in between, or n < N trades* |
+| **Supports** the hypothesis | *e.g. lower bound of the 95% CI of net return per trade > 0 bps, beats every benchmark, and Deflated Sharpe > 0.95 if more than one variant was tried* |
+| **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
+| **Inconclusive** | *anything in between, or fewer than N trades* |
 
 ## 6. Variants log
 
-<!-- Blocks hidden multiple testing. With n variants and no edge, P(at least one looks significant at 5%) = 1 − 0.95^n
-     (n = 10 → 40%, n = 20 → 64%). Every variant counts, including failures and quick checks. -->
+> *Blocks hidden multiple testing. With n independent variants and no edge, P(at least one looks significant at 5%) = 1 − 0.95^n
+> (n = 10 → 40%, n = 20 → 64%). Correlated variants inflate this less, but every variant still counts, including failures and quick checks.*
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
 | 0 | Pre-registered version | | | |
 
+- **Total variants tried (n):**
+
 ## 7. Results
 
-<!-- Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label. -->
+> *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
 
 ### Findings
 
@@ -87,14 +90,33 @@ Each section exists to block a specific researcher bias; the bias is named in th
 
 ### In-sample
 
+| Metric | Strategy | Buy & hold | Simple model | Random |
+|---|---|---|---|---|
+| Net return | | | | |
+| Sharpe | | | | |
+| Max drawdown | | | | |
+
 ### Out-of-sample
 
 - **Run on:** YYYY-MM-DD *(once)*
 
+| Metric | Strategy | Buy & hold | Simple model | Random |
+|---|---|---|---|---|
+| Net return | | | | |
+| Sharpe | | | | |
+| Max drawdown | | | | |
+
+### Bias checks done
+
+- [ ] No look-ahead *(result, e.g. "truncation test: 0 differences")*
+- [ ] No survivorship bias
+- [ ] Costs realistic (all four in section 4)
+- [ ] Variants counted; Deflated Sharpe if n > 1
+
 ## 8. Deviations (post-inspection)
 
-<!-- Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.
-     The pre-specified version remains the primary result. -->
+> *Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.
+> The pre-specified version remains the primary result.*
 
 | Change (post-inspection) | Reason | Effect on result |
 |---|---|---|
@@ -102,9 +124,10 @@ Each section exists to block a specific researcher bias; the bias is named in th
 
 ## 9. Conclusion
 
-<!-- Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel. -->
+> *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
 - **Verdict:** supported | refuted | inconclusive — *cite the section 5 criterion it meets.*
+- **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*
 - **Key takeaways** *(max 5, each backed by a number):*
   1.
 - **What would change my mind:**
