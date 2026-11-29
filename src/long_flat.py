@@ -193,7 +193,9 @@ def run_long_flat(seg, cost=None, funding=None, initial=10_000.0, fraction=fract
         raise ValueError("exposure must be 0 or 1 everywhere (long/flat only)")
     entry = seg["entry_price"].to_numpy(dtype=float)
     exit_ = seg["exit_price"].to_numpy(dtype=float)
-    low = seg["low"].to_numpy(dtype=float) if "low" in seg else np.minimum(entry, exit_)
+    low = np.minimum(entry, exit_)                       # a gap to the next open counts too
+    if "low" in seg:
+        low = np.minimum(low, seg["low"].to_numpy(dtype=float))
     n = len(e)
     if funding is None:
         ev_seg, ev_rate, ev_price = np.zeros(0, np.int64), np.zeros(0), np.zeros(0)
@@ -348,7 +350,9 @@ def metrics(run):
     yrs = years(seg)
     final = float(eq.iloc[-1])
     dur = (seg["end"] - seg.index.to_series()).dt.total_seconds().to_numpy()
-    expo = seg["exposure"].to_numpy()
+    expo = seg["exposure"].to_numpy(dtype=float).copy()
+    if run.liquidation is not None:                      # no position after the account stopped
+        expo[seg.index > run.liquidation["time"]] = 0.0
     t = run.trades
     cost_total = run.costs.sum(axis=1)
     traded = t["notional"].to_numpy() if len(t) else np.zeros(0)
@@ -386,7 +390,8 @@ def metrics(run):
 def yearly_growth(run):
     """Account return per calendar year (UTC) of the segment start: ``equity_end / equity_start``
     multiplied over the year's segments, minus 1. Also the years covered by each calendar year."""
-    g = run.equity / run.equity_start
+    start = run.equity_start
+    g = (run.equity / start).where(start > 0, 1.0)      # after a liquidation nothing changes
     yr = run.equity.index.year
     dur = (run.seg["end"] - run.seg.index.to_series()) / YEAR
     return pd.DataFrame({"return": g.groupby(yr).prod() - 1, "years": dur.groupby(yr).sum()})

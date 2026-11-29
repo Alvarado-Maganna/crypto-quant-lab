@@ -248,3 +248,63 @@ def test_shuffle_spells_keeps_turnover_and_time_in_market():
         y = shuffle_spells(x, rng)
         assert len(y) == len(x) and y.sum() == x.sum() and y[0] == x[0]
         assert np.abs(np.diff(y)).sum() == np.abs(np.diff(x)).sum()
+
+
+def test_margin_liquidation_triggered_by_the_low_only():
+    # flat prices, one big funding payment makes cash negative; only the low of segment 2 dips
+    seg = seg_from([1, 1, 1, 1], [100, 100, 100, 100, 100]).assign(low=[100, 100, 40, 100])
+    ev = {"segment": np.array([0]), "rate": np.array([0.5]), "price": np.array([100.0])}
+    run = run_long_flat(seg, funding=ev, funding_mode="margin", mmr=0.004)
+    liq = run.liquidation
+    q = 100.0                                                       # 10,000 / 100
+    p_liq = 5_000 / (q * (1 - 0.004))
+    assert liq["time"] == seg.index[2] and liq["price"] == pytest.approx(p_liq)
+    assert liq["equity at segment start"] == pytest.approx(5_000.0)
+    assert liq["leverage at segment start"] == pytest.approx(2.0)
+    assert run.equity.iloc[1] == pytest.approx(5_000.0) and (run.equity.iloc[2:] == 0).all()
+    assert metrics(run)["time in market (%)"] == pytest.approx(75.0)  # nothing held after it
+
+
+def test_margin_liquidation_in_the_entry_segment():
+    seg = seg_from([0, 1, 1], [100, 100, 100, 100]).assign(low=[100, 40, 100])
+    ev = {"segment": np.array([1]), "rate": np.array([0.5]), "price": np.array([100.0])}
+    liq = run_long_flat(seg, funding=ev, funding_mode="margin", mmr=0.004).liquidation
+    assert liq["time"] == seg.index[1]                               # stop == start of the spell
+    assert liq["equity at segment start"] == pytest.approx(10_000.0)
+    assert liq["leverage at segment start"] == pytest.approx(1.0)
+
+
+def test_margin_gap_below_the_low_still_liquidates():
+    seg = seg_from([1, 1], [100, 100, 40]).assign(low=[100, 100])   # exit gaps below the low
+    ev = {"segment": np.array([0]), "rate": np.array([0.5]), "price": np.array([100.0])}
+    run = run_long_flat(seg, funding=ev, funding_mode="margin", mmr=0.004)
+    assert run.liquidation["time"] == seg.index[1]
+
+
+def test_from_position_income_pays_cost_on_the_sliver():
+    seg = seg_from([1], [100, 100])
+    ev = {"segment": np.array([0]), "rate": np.array([-0.01]), "price": np.array([100.0])}
+    cost = partial(per_side_parts, venue=PERP, spread_impact=False)   # 5 bps
+    run = run_long_flat(seg, cost=cost, funding=ev)
+    n = 10_000 / 1.0005
+    income = n * 0.01
+    bought = income / 1.0005 / 100
+    assert run.equity.iloc[0] == pytest.approx(n + bought * 100)
+    assert run.rebalance_cost.iloc[0] == pytest.approx(income - bought * 100)
+    assert run.funding.iloc[0] == pytest.approx(-income)
+
+
+def test_margin_mode_is_causal_under_truncation():
+    rng = np.random.default_rng(5)
+    prices = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 301)))
+    expo = (rng.random(300) < 0.6).astype(float)
+    times = pd.date_range("2024-01-01 00:30", periods=300, freq="h", tz="UTC")
+    rates = rng.normal(5e-4, 5e-4, 300)
+
+    def go(k):
+        seg = seg_from(expo[:k], prices[:k + 1])
+        return run_long_flat(seg, cost=partial(per_side_parts, venue=PERP), funding_mode="margin",
+                             mmr=0.004, funding=funding_events(seg.index, seg["end"], times, rates,
+                                                               prices[1:]))
+    full, cut = go(300), go(170)
+    assert cut.equity.to_numpy() == pytest.approx(full.equity.to_numpy()[:170])
