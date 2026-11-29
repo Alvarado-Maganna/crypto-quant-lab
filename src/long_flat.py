@@ -21,8 +21,10 @@ Four building blocks, kept separate so each one can be tested on its own:
    (``fraction_all_in``: 100% of current equity, capped so notional + cost fits in the cash,
    as in ``sizing.simulate``). Costs are paid at the segment's entry price on every change;
    funding is paid on the quantity held at each funding time. Equity is marked at segment ends.
-   Spot or 1x perpetual: no leverage, so no liquidation is possible (a long at 1x would need the
-   price to reach 0).
+   On a perpetual, funding paid out of the margin raises the leverage above 1x over time. The
+   default (``funding_mode="from_position"``) pays it by selling a sliver of the position, so the
+   account stays at 1x and cannot be liquidated; ``"margin"`` keeps the quantity and liquidates
+   the account when the maintenance margin is breached.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from src.costs import MEASURED_SIZES_USDT
 from src.data.candles import to_utc
 from src.sizing import fraction_all_in, max_drawdown
 
@@ -40,6 +43,7 @@ FREQS = {"1h": pd.Timedelta(hours=1), "4h": pd.Timedelta(hours=4), "1d": pd.Time
          "1w": pd.Timedelta(days=7)}
 WEEK_ORIGIN = pd.Timestamp("2017-08-14", tz="UTC")       # a Monday, 00:00 UTC
 TIMINGS = ("same_bar", "next_open")
+FUNDING_MODES = ("from_position", "margin")
 YEAR = pd.Timedelta(days=365.25)
 COST_PARTS = ("fee", "spread_impact", "stress")
 
@@ -99,7 +103,8 @@ def build_segments(bars, signal, timing):
     """Holding segments (see the module docstring). Index = segment start (bar open time).
 
     Columns: ``end`` (next bar's open time), ``entry_price``, ``exit_price``, ``exposure``
-    (NaN while the signal is not defined yet).
+    (NaN while the signal is not defined yet), and ``low`` (bar t's low, used only to detect a
+    liquidation in margin mode).
     """
     if not signal.index.equals(bars.index):
         raise ValueError("signal and bars must share the same index")
@@ -112,7 +117,8 @@ def build_segments(bars, signal, timing):
     else:
         raise ValueError(f"timing must be one of {TIMINGS}")
     seg = pd.DataFrame({"end": nxt_time, "entry_price": entry, "exit_price": exit_,
-                        "exposure": positions(signal, timing)}, index=bars.index)
+                        "exposure": positions(signal, timing), "low": bars["low"]},
+                       index=bars.index)
     return seg.iloc[1:-1]
 
 
@@ -138,6 +144,10 @@ class Run:
     funding: pd.Series         # funding paid during each segment (negative = received)
     trades: pd.DataFrame       # one row per side traded
     initial: float
+    rebalance_cost: pd.Series = None   # costs of the small trades that pay funding (from_position)
+    funding_rate: pd.Series = None     # sum of funding rates while long, per segment (fraction)
+    leverage: pd.Series = None         # position value / equity at each segment end
+    liquidation: dict = None           # margin mode: time, price, leverage... ; None if never
 
     @property
     def equity_start(self):
@@ -145,48 +155,79 @@ class Run:
         return pd.Series(np.r_[self.initial, self.equity.to_numpy()[:-1]], index=self.equity.index)
 
 
-def run_long_flat(seg, cost=None, funding_unit=None, initial=10_000.0, fraction=fraction_all_in):
+def run_long_flat(seg, cost=None, funding=None, initial=10_000.0, fraction=fraction_all_in,
+                  funding_mode="from_position", mmr=None):
     """Simulate the account over the segments.
 
     - ``seg``: from ``build_segments`` (exposure must be 0 or 1). The account starts flat.
     - ``cost``: ``f(notional) -> {"fee", "spread_impact", "stress"}`` fractions per side (e.g.
       ``functools.partial(costs.per_side_parts, venue="spot")``); ``None`` = zero cost.
-    - ``funding_unit``: per segment, USDT owed per unit of quantity held (from
-      ``costs.funding_per_unit``); ``None`` = no funding.
+    - ``funding``: funding events from ``costs.funding_events`` (dict with arrays ``segment``,
+      ``rate``, ``price``, in time order); ``None`` = no funding.
     - ``fraction``: the sizing function of ``src/sizing.py``, called as ``fraction(sigma, entry,
       equity)``; here ``fraction_all_in`` (always 1.0).
+    - ``funding_mode`` (how a long pays funding):
+
+      - ``"from_position"`` (default): each payment is settled by selling a sliver of the coin
+        (or, when funding is income, buying a sliver), so the position stays at 1x and the equity
+        can never go below 0. The sliver pays ``cost`` like any trade: selling ``x`` coins at price
+        p with cost c gives ``x * p * (1 - c)``, which must equal the payment; an income I buys
+        ``I / (1 + c) / p`` coins.
+      - ``"margin"``: the quantity is kept and funding comes out of the margin (what Binance does),
+        so leverage drifts above 1x while funding is paid. The account is **liquidated** in the
+        first segment whose ``low`` (``seg["low"]``; ``min(entry, exit)`` if absent) reaches the
+        liquidation price ``-cash / (qty * (1 - mmr))``; equity then drops to 0 and the account
+        stops. The cash used is the one after the segment's funding (slightly early).
 
     A buy at entry price P with equity E: guess the per-side cost c at notional ``f * E``, then
     notional N = ``min(f * E, E / (1 + c))`` (as in ``sizing.simulate``), the real cost is taken
     at N, quantity = N / P. A sell: proceeds = qty * P, cost = proceeds * c. A position still open
     at the end is marked at the last exit price, with no exit cost (same for every benchmark).
     """
+    if funding_mode not in FUNDING_MODES:
+        raise ValueError(f"funding_mode must be one of {FUNDING_MODES}")
+    if funding_mode == "margin" and mmr is None:
+        raise ValueError("margin mode needs mmr (maintenance margin rate)")
     e = seg["exposure"].to_numpy(dtype=float)
     if not np.isin(e, (0.0, 1.0)).all():
         raise ValueError("exposure must be 0 or 1 everywhere (long/flat only)")
     entry = seg["entry_price"].to_numpy(dtype=float)
     exit_ = seg["exit_price"].to_numpy(dtype=float)
+    low = seg["low"].to_numpy(dtype=float) if "low" in seg else np.minimum(entry, exit_)
     n = len(e)
-    f_unit = np.zeros(n) if funding_unit is None else np.asarray(funding_unit, dtype=float)
-    if f_unit.shape != (n,):
-        raise ValueError("funding_unit must have one value per segment")
-    cum_f = np.r_[0.0, np.cumsum(f_unit)]
+    if funding is None:
+        ev_seg, ev_rate, ev_price = np.zeros(0, np.int64), np.zeros(0), np.zeros(0)
+    else:
+        ev_seg = np.asarray(funding["segment"], dtype=np.int64)
+        ev_rate = np.asarray(funding["rate"], dtype=float)
+        ev_price = np.asarray(funding["price"], dtype=float)
+        keep = ev_seg >= 0
+        ev_seg, ev_rate, ev_price = ev_seg[keep], ev_rate[keep], ev_price[keep]
+        if np.any(np.diff(ev_seg) < 0) or (len(ev_seg) and ev_seg[-1] >= n):
+            raise ValueError("funding events must be in time order and inside the segments")
+    ev_first = np.searchsorted(ev_seg, np.arange(n + 1))   # events of segment k: [k] .. [k+1]
+    unit = np.bincount(ev_seg, weights=ev_rate * ev_price, minlength=n)   # margin mode
+    rate_sum = np.bincount(ev_seg, weights=ev_rate, minlength=n)
     zero_cost = {p: 0.0 for p in COST_PARTS}
 
     def parts_at(notional):
         return zero_cost if cost is None else {p: float(v) for p, v in cost(notional).items()}
 
-    equity = np.empty(n)
+    equity = np.zeros(n)
+    leverage = np.zeros(n)
     cost_parts = {p: np.zeros(n) for p in COST_PARTS}
-    funding = np.zeros(n)
-    trades = []
+    funding_paid, rebalance, funding_rate = np.zeros(n), np.zeros(n), np.zeros(n)
+    trades, liquidation = [], None
     cash, qty = float(initial), 0.0
     edges = np.unique(np.r_[0, np.flatnonzero(np.diff(e) != 0) + 1, n])
     for a, b in zip(edges[:-1], edges[1:]):
         a, b = int(a), int(b)
         price = entry[a]
+        paid = None
         if e[a] == 1.0 and qty == 0.0:                         # buy
             eq = cash
+            if eq <= 0:
+                raise ValueError(f"cannot buy with equity {eq:.2f} <= 0 at segment {a}")
             f = float(np.asarray(fraction(None, np.asarray([price]), np.asarray([eq])))[0])
             c_guess = sum(parts_at(f * eq).values())
             notional = min(f * eq, eq / (1 + c_guess))
@@ -205,25 +246,74 @@ def run_long_flat(seg, cost=None, funding_unit=None, initial=10_000.0, fraction=
             qty = 0.0
             trades.append({"time": a, "side": "sell", "price": price,
                            "notional": proceeds, "equity_before": eq, **paid})
-        else:
-            paid = None
         if paid is not None:
             for p in COST_PARTS:
                 cost_parts[p][a] = paid[p]
-        if qty > 0.0:
-            funding[a:b] = qty * f_unit[a:b]
-            equity[a:b] = cash + qty * exit_[a:b] - qty * (cum_f[a + 1:b + 1] - cum_f[a])
-            cash -= qty * (cum_f[b] - cum_f[a])
-        else:
+        if qty == 0.0:
             equity[a:b] = cash
+            continue
+        funding_rate[a:b] = rate_sum[a:b]
+        if funding_mode == "from_position":
+            q_end = np.full(b - a, np.nan)
+            q = qty
+            for j in range(ev_first[a], ev_first[b]):
+                s, p_t, r = ev_seg[j], ev_price[j], ev_rate[j]
+                pay = q * p_t * r                                # USDT owed (< 0: received)
+                c = sum(parts_at(abs(pay)).values())
+                if pay >= 0:
+                    dq = pay / (p_t * (1 - c))                   # coins sold to pay it
+                    q -= dq
+                    rebalance[s] += dq * p_t * c
+                else:
+                    dq = -pay / (1 + c) / p_t                    # coins bought with the income
+                    q += dq
+                    rebalance[s] += -pay - dq * p_t
+                funding_paid[s] += pay
+                q_end[s - a] = q
+            known = ~np.isnan(q_end)                             # carry qty forward (no event)
+            last = np.maximum.accumulate(np.where(known, np.arange(b - a), -1))
+            q_end = np.where(last >= 0, q_end[np.maximum(last, 0)], qty)
+            if np.any(q_end <= 0):
+                raise ValueError("funding used up the whole position")
+            equity[a:b] = cash + q_end * exit_[a:b]
+            leverage[a:b] = q_end * exit_[a:b] / equity[a:b]
+            qty = float(q_end[-1])
+        else:                                                    # margin
+            cash_path = cash - qty * np.cumsum(unit[a:b])
+            funding_paid[a:b] = qty * unit[a:b]
+            p_liq = np.full(b - a, -np.inf)
+            neg = cash_path < 0
+            p_liq[neg] = -cash_path[neg] / (qty * (1 - mmr))
+            hit = np.flatnonzero(low[a:b] <= p_liq)
+            stop = b if not hit.size else a + int(hit[0])
+            equity[a:stop] = cash_path[:stop - a] + qty * exit_[a:stop]
+            leverage[a:stop] = qty * exit_[a:stop] / equity[a:stop]
+            if hit.size:
+                eq_before = float(equity[stop - 1]) if stop > a else float(cash + qty * entry[stop])
+                liquidation = {"time": seg.index[stop], "price": float(p_liq[stop - a]),
+                               "equity at segment start": eq_before,
+                               "leverage at segment start": float(qty * entry[stop] / eq_before),
+                               "funding paid in this position (USDT)":
+                                   float(qty * np.sum(unit[a:stop + 1]))}
+                equity[stop:] = 0.0                              # margin lost, account stops
+                funding_paid[stop + 1:] = 0.0
+                funding_rate[stop + 1:] = 0.0
+                break
+            cash = float(cash_path[-1])
+        if np.any(equity[a:b] <= 0):
+            raise ValueError("equity reached 0 or below without a liquidation")
     idx = seg.index
     columns = ["time", "side", "price", "notional", "equity_before", *COST_PARTS]
     trades = pd.DataFrame(trades, columns=columns)
     trades["time"] = idx[trades["time"].to_numpy(dtype=np.int64)]   # positions -> timestamps
     return Run(seg=seg, equity=pd.Series(equity, index=idx, name="equity"),
                costs=pd.DataFrame(cost_parts, index=idx),
-               funding=pd.Series(funding, index=idx, name="funding"),
-               trades=trades, initial=float(initial))
+               funding=pd.Series(funding_paid, index=idx, name="funding"),
+               trades=trades, initial=float(initial),
+               rebalance_cost=pd.Series(rebalance, index=idx, name="rebalance_cost"),
+               funding_rate=pd.Series(funding_rate, index=idx, name="funding_rate"),
+               leverage=pd.Series(leverage, index=idx, name="leverage"),
+               liquidation=liquidation)
 
 
 # --- 4. Metrics ------------------------------------------------------------------------------
@@ -262,12 +352,19 @@ def metrics(run):
     t = run.trades
     cost_total = run.costs.sum(axis=1)
     traded = t["notional"].to_numpy() if len(t) else np.zeros(0)
-    over = traded > 1_000_000
+    over = traded > MEASURED_SIZES_USDT[-1]
     eq_start = run.equity_start.to_numpy()
+    pos = eq_start > 0
+    fund_share = np.zeros(len(eq_start))
+    fund_share[pos] = run.funding.to_numpy()[pos] / eq_start[pos]
+    rebal_share = np.zeros(len(eq_start))
+    if run.rebalance_cost is not None:
+        rebal_share[pos] = run.rebalance_cost.to_numpy()[pos] / eq_start[pos]
+    lev = run.leverage if run.leverage is not None else pd.Series(expo, index=seg.index)
     return {
         "final equity": final,
         "total return (%)": 100 * (final / run.initial - 1),
-        "CAGR (%)": 100 * ((final / run.initial) ** (1 / yrs) - 1),
+        "CAGR (%)": 100 * ((final / run.initial) ** (1 / yrs) - 1) if final > 0 else -100.0,
         "max drawdown (%)": 100 * float(max_drawdown(np.r_[run.initial, eq.to_numpy()])),
         "round trips / year": int((t["side"] == "buy").sum()) / yrs if len(t) else 0.0,
         "turnover (sides / year)": len(t) / yrs,
@@ -275,7 +372,12 @@ def metrics(run):
         "cost drag (bps / year)": 1e4 * float((cost_total[cost_total > 0] /
                                                t.set_index("time")["equity_before"]).sum()) / yrs
         if len(t) else 0.0,
-        "funding (bps / year)": 1e4 * float((run.funding.to_numpy() / eq_start).sum()) / yrs,
+        "funding (bps / year)": 1e4 * float(fund_share.sum()) / yrs,
+        "funding, rate × exposure (bps / year)": (1e4 * float(run.funding_rate.sum()) / yrs
+                                                  if run.funding_rate is not None else 0.0),
+        "funding rebalance cost (bps / year)": 1e4 * float(rebal_share.sum()) / yrs,
+        "max leverage": float(lev.max()),
+        "liquidated": None if run.liquidation is None else run.liquidation["time"],
         "notional > 1M (% of traded)": 100 * float(traded[over].sum() / traded.sum()) if len(t) else 0.0,
         "years": yrs,
     }

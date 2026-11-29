@@ -6,6 +6,7 @@ import pytest
 
 from src.costs import (BPS, MEASURED_SIZES_USDT, PERP, SPOT, SPREAD_IMPACT_ROUND_TRIP_BPS,
                        assign_funding_to_segments, beyond_measured, cost_components, fee_cost,
+                       funding_events,
                        fee_rate, funding_payment, funding_per_unit, per_side_cost, per_side_parts,
                        round_trip_fee_bps, spread_impact_bps, trade_cost)
 
@@ -148,3 +149,15 @@ def test_scalar_fast_path_matches_array_path(venue):
     for s in sizes:
         a, b = per_side_parts(np.float64(s) + np.zeros(1), venue), per_side_parts(s, venue)
         assert {k: float(v[0]) for k, v in a.items()} == pytest.approx(b)
+
+
+def test_scalar_nan_is_nan():
+    assert np.isnan(spread_impact_bps(float("nan"), SPOT))
+
+
+def test_funding_events_drop_times_outside_segments():
+    start = pd.date_range("2024-01-01", periods=3, freq="h", tz="UTC")
+    ev = funding_events(start, start + pd.Timedelta(hours=1),
+                        pd.DatetimeIndex(["2023-12-31", "2024-01-01 02:00"], tz="UTC"),
+                        [0.1, 0.2], [1.0, 2.0])
+    assert list(ev["segment"]) == [1] and list(ev["rate"]) == [0.2] and list(ev["price"]) == [2.0]

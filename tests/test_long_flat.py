@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.costs import PERP, SPOT, assign_funding_to_segments, funding_per_unit, per_side_parts
+from src.costs import PERP, SPOT, funding_events, per_side_parts
 from src.long_flat import (build_segments, cagr_without, metrics, positions, resample_bars,
                            round_trips, run_long_flat, shuffle_spells, sma_signal, window,
                            yearly_growth)
@@ -112,19 +112,65 @@ def test_no_position_change_no_cost():
     assert len(run.trades) == 0
 
 
-def test_funding_charged_only_when_long_at_the_time():
+def _funding_case():
     seg = seg_from([1, 0, 1, 1], [100, 100, 100, 100, 100])     # segments 00-01, 01-02, ...
     times = pd.DatetimeIndex(["2024-01-01 01:00:00.004",          # end of seg 0: long -> pays
                               "2024-01-01 02:00",                 # end of seg 1: flat -> nothing
                               "2024-01-01 03:30"], tz="UTC")      # inside seg 3: long, negative
-    k = assign_funding_to_segments(seg.index, seg["end"], times)
-    unit = funding_per_unit(len(seg), k, [0.001, 0.5, -0.002], [100.0, 100.0, 100.0])
-    run = run_long_flat(seg, funding_unit=unit)
+    ev = funding_events(seg.index, seg["end"], times, [0.001, 0.5, -0.002], [100.0, 100.0, 100.0])
+    return seg, ev
+
+
+@pytest.mark.parametrize("mode", ["from_position", "margin"])
+def test_funding_charged_only_when_long_at_the_time(mode):
+    seg, ev = _funding_case()
+    run = run_long_flat(seg, funding=ev, funding_mode=mode, mmr=0.004)
     assert run.funding.iloc[0] == pytest.approx(0.001 * 10_000)
     assert run.funding.iloc[1] == 0.0                              # flat at 02:00: not charged
     q = (10_000 - 10.0) / 100
     assert run.funding.iloc[3] == pytest.approx(-0.002 * q * 100)  # income
     assert run.equity.iloc[-1] == pytest.approx(10_000 - 10.0 + 0.002 * q * 100)
+    assert run.funding_rate.sum() == pytest.approx(0.001 - 0.002)  # rate x exposure, flat excluded
+
+
+def test_from_position_keeps_1x_and_pays_fees_on_the_sliver():
+    seg, ev = _funding_case()
+    cost = partial(per_side_parts, venue=PERP, spread_impact=False)  # 5 bps per side
+    run = run_long_flat(seg.iloc[:1], cost=cost, funding={k: v[:1] for k, v in ev.items()})
+    n = 10_000 / 1.0005
+    pay = n * 0.001
+    sold = pay / (100 * (1 - 0.0005))                               # coins sold to pay funding
+    assert run.equity.iloc[0] == pytest.approx((n / 100 - sold) * 100)
+    assert run.rebalance_cost.iloc[0] == pytest.approx(sold * 100 * 0.0005)
+    assert run.leverage.iloc[0] == pytest.approx(1.0)
+
+
+def test_perp_long_steady_funding_and_falling_price():
+    # 1,000 hourly segments, price falls 0.1% per hour, funding 0.5% paid every hour
+    n = 1_000
+    prices = 100 * 0.999 ** np.arange(n + 1)
+    seg = seg_from(np.ones(n), prices)
+    ev = {"segment": np.arange(n), "rate": np.full(n, 0.005), "price": prices[1:]}
+    safe = run_long_flat(seg, funding=ev)                          # pays from the position
+    assert (safe.equity > 0).all() and safe.liquidation is None
+    assert safe.leverage.max() == pytest.approx(1.0)
+    assert metrics(safe)["max leverage"] == pytest.approx(1.0)
+    expected = 10_000 * prices[-1] / prices[0] * (1 - 0.005) ** n
+    assert safe.equity.iloc[-1] == pytest.approx(expected)
+    margin = run_long_flat(seg, funding=ev, funding_mode="margin", mmr=0.004)
+    liq = margin.liquidation
+    assert liq is not None
+    k = margin.equity.index.get_loc(liq["time"])
+    assert (margin.equity.iloc[:k] > 0).all() and (margin.equity.iloc[k:] == 0).all()
+    assert seg["exit_price"].iloc[k] <= liq["price"]                # the low reached it
+    assert liq["leverage at segment start"] > 10
+    assert metrics(margin)["CAGR (%)"] == -100.0
+
+
+def test_margin_mode_needs_mmr():
+    seg, ev = _funding_case()
+    with pytest.raises(ValueError):
+        run_long_flat(seg, funding=ev, funding_mode="margin")
 
 
 def test_run_is_causal_under_truncation():
@@ -132,8 +178,14 @@ def test_run_is_causal_under_truncation():
     prices = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 201)))
     expo = (rng.random(200) < 0.5).astype(float)
     cost = partial(per_side_parts, venue=PERP)
-    full = run_long_flat(seg_from(expo, prices), cost=cost)
-    cut = run_long_flat(seg_from(expo[:120], prices[:121]), cost=cost)
+    times = pd.date_range("2024-01-01 00:30", periods=200, freq="h", tz="UTC")
+    rates = rng.normal(1e-4, 3e-4, 200)
+
+    def go(k):
+        seg = seg_from(expo[:k], prices[:k + 1])
+        return run_long_flat(seg, cost=cost, funding=funding_events(
+            seg.index, seg["end"], times, rates, prices[1:]))
+    full, cut = go(200), go(120)
     assert cut.equity.to_numpy() == pytest.approx(full.equity.to_numpy()[:120])
 
 

@@ -61,6 +61,8 @@ BEYOND_OPTIONS = ("clip", "raise", "nan")
 FUNDING_SOURCE = ("measured: Binance GET /fapi/v1/fundingRate, BTCUSDT, actual funding "
                   "timestamps (notebook 05 cache + extension in notebook 12)")
 STRESS_SOURCE = "ASSUMED: sensitivity only, not measured (default 0 bps)"
+MMR_BTCUSDT = 0.004                          # 0.4%: lowest notional tier (notebook 04)
+MMR_SOURCE = "assumed: Binance BTCUSDT tier-1 maintenance margin rate, as in notebook 04"
 
 
 def _check_venue(venue):
@@ -126,6 +128,8 @@ _LOG_SIZES = [math.log10(x) for x in MEASURED_SIZES_USDT]
 
 def _spread_impact_scalar(n, venue, beyond):
     """Same as the array path of ``spread_impact_bps`` for one float, without numpy overhead."""
+    if math.isnan(n):
+        return float("nan")
     if n < 0:
         raise ValueError("notional must be >= 0")
     y = [v / 2 for v in SPREAD_IMPACT_ROUND_TRIP_BPS[venue]]
@@ -243,6 +247,19 @@ def funding_per_unit(n_segments, segment_of_funding, rate, price_at_funding):
     return np.bincount(seg[use], weights=amount, minlength=n_segments)
 
 
+def funding_events(seg_start, seg_end, funding_times, rate, price_at_funding):
+    """Funding events ready for ``long_flat.run_long_flat``: one entry per funding time that falls
+    inside a segment (see ``assign_funding_to_segments``), in time order.
+
+    Returns ``{"segment": int array, "rate": array, "price": array}``. ``price`` is the price used
+    for the notional at that time (Binance uses the mark price; notebook 12 uses the last price).
+    """
+    k = assign_funding_to_segments(seg_start, seg_end, funding_times)
+    use = k >= 0
+    return {"segment": k[use], "rate": np.asarray(rate, dtype=float)[use],
+            "price": np.asarray(price_at_funding, dtype=float)[use]}
+
+
 def cost_components():
     """Every cost component with its value, unit, label (measured / assumed) and source."""
     rows = []
@@ -257,6 +274,9 @@ def cost_components():
                          "source": SPREAD_IMPACT_SOURCE})
     rows.append({"venue": PERP, "component": "funding", "value": np.nan,
                  "unit": "rate per funding time", "label": "measured", "source": FUNDING_SOURCE})
+    rows.append({"venue": PERP, "component": "maintenance margin rate (margin mode only)",
+                 "value": MMR_BTCUSDT * 1e4, "unit": "bps of notional", "label": "assumed",
+                 "source": MMR_SOURCE})
     rows.append({"venue": "both", "component": "stress add-on", "value": 0.0,
                  "unit": "bps per side", "label": "assumed", "source": STRESS_SOURCE})
     return pd.DataFrame(rows)
