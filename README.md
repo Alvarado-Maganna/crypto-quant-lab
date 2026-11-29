@@ -21,6 +21,8 @@ crypto-quant-lab/
 └── requirements.txt
 ```
 
+New experiments start from the pre-registration template in [`experiments/TEMPLATE.md`](experiments/TEMPLATE.md).
+
 ## Roadmap
 
 | Phase | Topic | Output |

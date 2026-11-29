@@ -1,40 +1,134 @@
-# Experiment: <name>
+# Experiment <ID>: <title>
 
-- **Date started:** YYYY-MM-DD
-- **Status:** planned | running | concluded (edge found / no edge / inconclusive)
-- **Branch / PR:** 
+<!--
+Pre-registration template. Copy to experiments/<NN>_<short_name>.md.
+Write sections 1, 3, 4 and 5 BEFORE writing any code or looking at any result.
+Each section starts with the researcher bias it blocks; keep those lines when you copy the template.
+-->
 
-## 1. Hypothesis
-"I believe X happens because of economic/behavioral reason Y."
+## 0. Header
 
-## 2. Data
-- Source / exchange / symbol / quote currency:
-- Frequency and period (UTC):
-- In-sample / out-of-sample / final test split:
+- **Experiment ID:** <NN>
+- **Title:**
+- **Date created:** YYYY-MM-DD
+- **Status:** draft | pre-registered | running | done | abandoned *(abandoned experiments are still logged, with the reason)*
+- **Related notebook(s):** `notebooks/<NN>_....ipynb`
+- **Branch / PR:**
 
-## 3. Method
-- Signal definition (only uses information available at decision time):
-- Costs included: maker/taker fees, spread, slippage, funding:
-- Validation: walk-forward / purged CV with embargo:
-- Number of variants tried (for data-snooping correction):
+## 1. Hypothesis and economic rationale
 
-## 4. Benchmarks
-- Buy & hold:
-- Simple model:
-- Random selection:
+> *Blocks HARKing (Hypothesizing After the Results are Known): the claim is fixed before the data speaks.*
 
-## 5. Results (out-of-sample)
-| Metric | Strategy | Buy & hold | Simple | Random |
+- **Claim:** *Testable, with direction and rough magnitude. E.g. "Strategy X earns > 5 bps per trade net of costs out-of-sample."*
+- **Why the edge would exist:** *"I believe X happens because of economic/behavioral reason Y." Who is on the other side of the trade, and why do they pay us?*
+
+## 2. Pre-registration status
+
+> *Blocks confirmation bias: results that were not predicted cannot confirm a prediction.*
+
+- **Sections 1, 3, 4 and 5 written before any code or results?** yes / no — date: YYYY-MM-DD
+- *If no: write exactly "No prior hypotheses were recorded" and mark the experiment as **EXPLORATORY**
+  (its results generate ideas; they cannot confirm anything).*
+
+## 3. Data
+
+> *Blocks data snooping: the out-of-sample window is fixed now, so it cannot be moved to where results look good.*
+
+- **Source / exchange / symbols / quote currency:** *(e.g. Binance spot BTC/USDT; state if USDT is treated as USD)*
+- **Frequency and window (UTC):**
+- **Known data issues** *(gaps, timestamp units, delistings / survivorship):*
+- **In-sample:** YYYY-MM-DD → YYYY-MM-DD
+- **Out-of-sample (final test):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
+- **Validation inside in-sample** *(if anything is fitted: walk-forward / purged CV; label horizon in bars and embargo length):*
+
+## 4. Method
+
+> *Blocks tuning after the fact: every parameter is written down before the first run.*
+
+- **Rule:** *Entry, exit, and ALL parameters with their values.*
+- **Timing:** *Signal computed at the close of bar t; executed at bar t+1 at <price: open / VWAP / ...>.*
+- **Costs** *(mark each as measured or assumed, and give the source):*
+  - Fees (maker/taker):
+  - Spread:
+  - Slippage:
+  - Funding (perpetuals; interval and sign: who pays whom):
+- **Sizing:** *Scheme and parameters (`src/sizing.py` if used).*
+- **Risk controls:** *Max drawdown limit and kill-switch rule (what stops the strategy, and when).*
+- **Benchmarks:** *Buy & hold, a simple model, and random selection (same costs, same period).*
+- **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe if more than one variant.*
+
+## 5. Success and failure criteria
+
+> *Blocks moving the goalposts: "good enough" is defined before the result is known. All figures net of costs, out-of-sample.*
+
+| Outcome | Criterion |
+|---|---|
+| **Supports** the hypothesis | *e.g. lower bound of the 95% CI of net return per trade > 0 bps, beats every benchmark, and Deflated Sharpe > 0.95 if more than one variant was tried* |
+| **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
+| **Inconclusive** | *anything in between, or fewer than N trades* |
+
+## 6. Variants log
+
+> *Blocks hidden multiple testing. With n independent variants and no edge, P(at least one looks significant at 5%) = 1 − 0.95^n
+> (n = 10 → 40%, n = 20 → 64%). Correlated variants inflate this less, but every variant still counts, including failures and quick checks.*
+
+| # | What changed | Date | Why | Result |
 |---|---|---|---|---|
-| Return (net of costs) | | | | |
+| 0 | Pre-registered version | | | |
+
+- **Total variants tried (n):**
+
+## 7. Results
+
+> *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
+
+### Findings
+
+| Question | Figure | n (observations or episodes) | Measured vs. assumed |
+|---|---|---|---|
+| | | | |
+
+### In-sample
+
+| Metric | Strategy | Buy & hold | Simple model | Random |
+|---|---|---|---|---|
+| Net return | | | | |
 | Sharpe | | | | |
 | Max drawdown | | | | |
 
-## 6. Bias checklist
-- [ ] No look-ahead
-- [ ] No survivorship bias
-- [ ] Costs realistic
-- [ ] Variants counted; Deflated Sharpe if relevant
+### Out-of-sample
 
-## 7. Conclusion
-What did we learn? What would falsify it? Next step?
+- **Run on:** YYYY-MM-DD *(once)*
+
+| Metric | Strategy | Buy & hold | Simple model | Random |
+|---|---|---|---|---|
+| Net return | | | | |
+| Sharpe | | | | |
+| Max drawdown | | | | |
+
+### Bias checks done
+
+- [ ] No look-ahead *(result, e.g. "truncation test: 0 differences")*
+- [ ] No survivorship bias
+- [ ] Costs realistic (all four in section 4)
+- [ ] Variants counted; Deflated Sharpe if n > 1
+
+## 8. Deviations (post-inspection)
+
+> *Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.
+> The pre-specified version remains the primary result.*
+
+| Change (post-inspection) | Reason | Effect on result |
+|---|---|---|
+| | | |
+
+## 9. Conclusion
+
+> *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
+
+- **Verdict:** supported | refuted | inconclusive — *cite the section 5 criterion it meets.*
+- **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*
+- **Key takeaways** *(max 5, each backed by a number):*
+  1.
+- **What would change my mind:**
+- **Next step:**
