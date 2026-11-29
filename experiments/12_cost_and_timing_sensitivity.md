@@ -70,8 +70,10 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 > *Blocks tuning after the fact: every parameter is written down before the first run.*
 
 - **Rule:** long (exposure 1.0) if close > SMA(20 bars) of closes, else flat. Long/flat, no shorts,
-  no stops, 1x (no leverage, so no liquidation is possible). The same 20 bars at 1h, 4h, 1d, 1w.
-  Not tuned.
+  no stops, 1x. The same 20 bars at 1h, 4h, 1d, 1w. Not tuned. *(Post-review: "1x, so no
+  liquidation is possible" was true only on spot. On the perp, funding paid from the margin raises
+  the leverage. Main result: funding is paid by selling slivers of the position, which stays at 1x;
+  sensitivity: margin + liquidation at MMR 0.4%, assumed. See section 8.)*
 - **Timing (four versions per frequency and venue):**
   - A: same-bar, zero costs. B: next open (t+1), zero costs.
   - C: same-bar, real costs. D: next open (t+1), real costs (the honest one).
@@ -146,16 +148,19 @@ Full tables, charts and the Findings table are in the notebook. Run on 2026-11-2
 
 | Question | Figure | n | Measured vs. assumed |
 |---|---|---|---|
-| Look-ahead in B/D | 0 signal mismatches; account truncation max diff 0 USDT | 56 cuts, 8 runs | measured |
+| Look-ahead in B/D | 0 signal mismatches; account truncation (raw 1h data cut halfway, everything rebuilt) max diff 0 USDT | 56 cuts; 88,908 segments | measured |
 | Open gap \|open(t+1)/close(t) − 1\|, spot | median 0.001 bps (1h and 1d); p90 1.29 / 1.64 bps | 81,251 / 3,389 bars | measured |
 | Same-bar inflation, spot CAGR A vs B | 1h 128,469% vs 20.5%; 4h 4,029% vs 33.9%; 1d 438.6% vs 28.4%; 1w 106.3% vs 20.6% | 4,841 / 1,090 / 183 / 21 round trips | measured |
 | Cost drag D, spot (direct) | 1h 10,929; 4h 2,479; 1d 419; 1w 47 bps/yr | 547 / 123 / 21 / 2.4 round trips/yr | fees assumed, spread/impact measured |
-| Cost drag D, perp (direct) + funding | 1h 5,414 + 664; 4h 1,238 + 788; 1d 215 + 892; 1w 23 + 1,146 bps/yr | 541 / 124 / 21 / 2.4 round trips/yr | fees assumed; spread/impact, funding measured |
+| Cost drag D, perp (direct) + funding (rate × exposure) | 1h 5,414 + 664; 4h 1,238 + 786; 1d 215 + 875; 1w 23 + 1,029 bps/yr | 541 / 124 / 21 / 2.4 round trips/yr | fees assumed; spread/impact, funding measured |
 | Beats buy & hold? (A B C D) | spot: 1h +++−, 4h +++−, 1d ++++, 1w ++++; perp: 1h/4h/1d +−+−, 1w ++++ | 4 freqs × 4 versions | measured |
-| Break-even vs buy & hold (bps per round trip) | spot 0.5 / 10.9 / 45.0 / 131.4 vs 20.0 measured; perp 0 / 0 / 0 / 29.9 vs 10.0 measured (no funding in the grid) | as above | measured (fees assumed) |
+| Break-even vs buy & hold (bps per round trip) | spot 0.5 / 10.9 / 45.0 / 131.4 vs 20.0 measured; perp, no funding 0 / 0 / 0 / 29.9; perp, both pay funding 0.3 / 1.1 / 0 / 88.2; vs 10.0 measured | as above | measured (fees assumed) |
 | Size 1k → 1M, spot 1d D CAGR | 23.21% → 22.52% | 4 sizes | impact measured ≤ 1M, flat above (assumed) |
-| Share of random same-turnover paths ≥ D | spot 15.8 / 2.6 / 7.5 / 15.1%; perp 19.1 / 17.1 / 32.9 / 22.7% | 1,000 draws each | measured |
-| D CAGR without best year (2020 except spot 1h) | spot 1d 23.1 → 10.1%, 1w 20.0 → 5.0%; perp 1w 21.9 → 4.1% | 9 / 7 calendar years | measured |
+| Share of random same-turnover paths ≥ D | spot 15.8 / 2.6 / 7.5 / 15.1%; perp 19.0 / 17.0 / 32.8 / 22.3% (8 one-sided tests, uncorrected) | 1,000 draws each | measured |
+| D CAGR without best year (2020 except spot 1h) | spot 1d 23.1 → 10.1%, 1w 20.0 → 5.0%; perp 1w 22.0 → 5.1% | 9 / 7 calendar years | measured |
+| Beats buy & hold, perp (D CAGR vs B&H) | only 1w: 22.0% vs 20.0%. Spot on the same perp window (no funding) also flips at 1w (D − B&H −11.9 / +0.3 pp/yr at 1d / 1w): the window, not funding, moves the flip | 6.8 years | measured |
+| Sanity: B&H on the perp window | spot 34.67%; perp no cost 34.69%; perp with funding 19.96% (no-cost minus 1,157 bps/yr drag: 19.98%); funding paid 26,838 USDT; basis −3.7 / −6.3 bps | 7,455 funding payments | measured |
+| Margin mode (MMR 0.4%): liquidations | buy & hold liquidated 2022-06-18 at ~18,422 USDT (1h/4h/1d; 2022-06-13 on 1w), leverage 9.7–36x before; C and D never (max leverage 1.38x) | 12 runs | MMR assumed |
 
 ### In-sample vs final test: D minus buy & hold (pp/year)
 
@@ -163,12 +168,12 @@ Full tables, charts and the Findings table are in the notebook. Run on 2026-11-2
 |---|---|---|---|---|
 | Spot in-sample (2018-01-08 → 2023-12-31) | −76.2 | −2.9 | +9.7 | +8.8 |
 | Spot final test (2024-01-01 → 2026-11-16) | −77.4 | −29.7 | −0.8 | −8.1 |
-| Perp in-sample (2020-01-27 → 2023-12-31) | −49.4 | −7.7 | −9.6 | +13.1 |
-| Perp final test | −41.3 | −11.0 | +7.0 | −3.8 |
+| Perp in-sample (2020-01-27 → 2023-12-31) | −53.0 | −11.2 | −12.9 | +9.7 |
+| Perp final test | −44.2 | −13.8 | +4.2 | −6.2 |
 
 ### Bias checks done
 
-- [x] No look-ahead in B/D: signal truncation 0 mismatches (56 cuts), account truncation 0 USDT difference. A/C are look-ahead by design.
+- [x] No look-ahead in B/D: signal truncation 0 mismatches (56 cuts), account truncation on raw 1h data cut halfway 0 USDT difference. A/C are look-ahead by design.
 - [x] No survivorship bias: BTC only (the result does not generalize to other coins).
 - [x] Costs: fees (assumed), spread + impact (measured, lower bound), funding (measured); stress add-on 0.
 - [x] Variants: one rule, not selected; no Deflated Sharpe needed.
@@ -183,6 +188,10 @@ Full tables, charts and the Findings table are in the notebook. Run on 2026-11-2
 | Waterfall y-axis floor, size-table row order, pandas warning silenced | presentation | none |
 | Scalar fast path in `costs.spread_impact_bps` / `per_side_parts`; trade times stored by position in `long_flat` | first full run took ~50 min | none (a test checks fast path = array path) |
 | Spot evaluation start 2018-01-08 instead of 2018-01-01 | arithmetic correction (computed rule, not a choice) | ~1 week less of spot data |
+| **After review:** perp funding paid by selling slivers of the position (main), with taker fee + spread on each sliver; margin + liquidation (MMR 0.4%, assumed) as a sensitivity | the first version paid funding from cash with no floor: perp buy & hold went below 0 equity in 2022 (leverage up to 548x), so "1x, no liquidation" was false on the perp | perp B&H with costs 19.12% → 19.96%; perp D within ±0.3 pp; same qualitative picture; spot unchanged |
+| **After review:** funding also reported as rate × exposure (bps of notional); break-even with funding on both sides; spot-vs-perp B&H sanity check; account truncation now cuts the raw 1h data | the old equity-based funding figure was inflated by the debt; reviewer requests | new rows in Findings |
+| **After review:** takeaway 3 reworded (window, not funding, moves the perp flip to 1w); random-test caveat (8 uncorrected tests) | reviewer: funding was credited for a window effect | wording |
+| Forward fill of the position quantity with numpy instead of pandas | perp random benchmark took ~40 min | none (same final equities checked) |
 
 ## 9. Conclusion
 
@@ -190,8 +199,10 @@ Full tables, charts and the Findings table are in the notebook. Run on 2026-11-2
 
 - **Verdict:** exploratory, no claim tested. Measured flip on spot: same-bar A beats buy & hold at
   every frequency; honest D loses at 1h and 4h and still beats it at 1d and 1w over the full window.
-  On the perp only 1w does. The 1d/1w advantages are not robust: they reverse in the final test and
-  rest mostly on 2020.
+  On the perp only 1w does, but spot on the same shorter window flips at 1w too, so the shift is a
+  window effect. The 1d/1w advantages are not robust: they reverse in the final test and rest mostly
+  on 2020. Perp funding (1,157 bps/yr for an always-long position) is a first-order cost, and paid
+  from the margin it liquidates a passive 1x buy & hold in June 2022.
 - **Multiple testing:** 1 pre-specified rule; the 32 frequency × venue × version cells are a
   measurement grid, not a search. No Deflated Sharpe.
 - **Key takeaways:** see the notebook (5, each with numbers).
