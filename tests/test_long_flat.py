@@ -1,0 +1,198 @@
+"""Tests for src/long_flat.py (hand-made bars, no network)."""
+
+from functools import partial
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.costs import PERP, SPOT, assign_funding_to_segments, funding_per_unit, per_side_parts
+from src.long_flat import (build_segments, cagr_without, metrics, positions, resample_bars,
+                           round_trips, run_long_flat, shuffle_spells, sma_signal, window,
+                           yearly_growth)
+
+
+def bars_from_close(close, gap=0.0, start="2024-01-01", freq="h"):
+    """Bars with open = previous close * (1 + gap) (the first open = first close)."""
+    close = np.asarray(close, dtype=float)
+    idx = pd.date_range(start, periods=len(close), freq=freq, tz="UTC")
+    o = np.r_[close[0], close[:-1] * (1 + gap)]
+    return pd.DataFrame({"open": o, "high": np.maximum(o, close), "low": np.minimum(o, close),
+                         "close": close, "volume": 1.0}, index=idx)
+
+
+def seg_from(exposure, prices):
+    """Segments with given exposure and a price chain (entry[k+1] = exit[k])."""
+    prices = np.asarray(prices, dtype=float)
+    idx = pd.date_range("2024-01-01", periods=len(exposure), freq="h", tz="UTC")
+    return pd.DataFrame({"end": idx + pd.Timedelta(hours=1), "entry_price": prices[:-1],
+                         "exit_price": prices[1:], "exposure": np.asarray(exposure, dtype=float)},
+                        index=idx)
+
+
+# --- signal and timing ---
+
+def test_sma_signal_simple_case():
+    close = pd.Series([1, 2, 3, 2, 1], dtype=float)
+    s = sma_signal(close, window=3)
+    assert s.iloc[:2].isna().all()
+    assert list(s.iloc[2:]) == [1.0, 0.0, 0.0]          # 3 > 2; 2 < 2.33; 1 < 2
+
+
+def test_sma_signal_truncation_no_look_ahead():
+    rng = np.random.default_rng(0)
+    close = pd.Series(100 * np.exp(np.cumsum(rng.normal(0, 0.01, 300))))
+    full = sma_signal(close, 20)
+    for t in [19, 20, 57, 150, 299]:
+        cut = sma_signal(close.iloc[:t + 1], 20)
+        assert cut.iloc[-1] == full.iloc[t]
+
+
+def test_positions_shift_helper():
+    s = pd.Series([np.nan, 1.0, 0.0, 1.0])
+    assert positions(s, "same_bar").equals(s)
+    pd.testing.assert_series_equal(positions(s, "next_open"), pd.Series([np.nan, np.nan, 1.0, 0.0]))
+    with pytest.raises(ValueError):
+        positions(s, "close")
+
+
+def test_build_segments_prices_and_exposure():
+    bars = bars_from_close([10, 11, 12, 13, 14], gap=0.01)
+    sig = pd.Series([0.0, 1.0, 0.0, 1.0, 1.0], index=bars.index)
+    same = build_segments(bars, sig, "same_bar")
+    nxt = build_segments(bars, sig, "next_open")
+    assert len(same) == len(nxt) == 3                     # first and last bars are not segments
+    # same bar t: close[t-1] -> close[t], exposure signal[t]
+    assert list(same["entry_price"]) == [10, 11, 12] and list(same["exit_price"]) == [11, 12, 13]
+    assert list(same["exposure"]) == [1, 0, 1]
+    # next open t: open[t] -> open[t+1], exposure signal[t-1]
+    assert list(nxt["entry_price"]) == list(bars["open"].iloc[1:4])
+    assert list(nxt["exit_price"]) == list(bars["open"].iloc[2:5])
+    assert list(nxt["exposure"]) == [0, 1, 0]
+    for s in (same, nxt):                                 # the price chain is never broken
+        assert (s["entry_price"].iloc[1:].to_numpy() == s["exit_price"].iloc[:-1].to_numpy()).all()
+        assert (s.index[1:] == s["end"].iloc[:-1]).all()
+
+
+def test_window_refuses_undefined_signal():
+    bars = bars_from_close(range(1, 8))
+    sig = sma_signal(bars["close"], 3)
+    seg = build_segments(bars, sig, "next_open")
+    with pytest.raises(ValueError):
+        window(seg, seg.index[0])
+    assert len(window(seg, seg.index[2])) == len(seg) - 2
+
+
+# --- the account ---
+
+def test_zero_cost_always_long_equals_buy_and_hold():
+    prices = [100, 110, 99, 120]
+    run = run_long_flat(seg_from([1, 1, 1], prices), initial=10_000)
+    assert run.equity.iloc[-1] == pytest.approx(10_000 * 120 / 100)
+
+
+def test_one_round_trip_by_hand_with_spot_fees():
+    # buy at 100, price goes to 110, sell at 110, stay flat while it falls to 50
+    run = run_long_flat(seg_from([1, 0, 0], [100, 110, 80, 50]),
+                        cost=partial(per_side_parts, venue=SPOT, spread_impact=False))
+    n = 10_000 / 1.001                                    # notional + fee = equity (sizing cap)
+    final = n / 100 * 110 * (1 - 0.001)
+    assert run.equity.to_numpy() == pytest.approx([n / 100 * 110, final, final])
+    assert run.costs["fee"].sum() == pytest.approx(n * 0.001 + n / 100 * 110 * 0.001)
+    assert run.trades["side"].tolist() == ["buy", "sell"]
+    rt = round_trips(run)
+    assert rt["gross_ret"].iloc[0] == pytest.approx(0.10)
+    assert rt["net_ret"].iloc[0] == pytest.approx(final / 10_000 - 1)
+
+
+def test_no_position_change_no_cost():
+    run = run_long_flat(seg_from([0, 0, 0], [1, 2, 3, 4]),
+                        cost=partial(per_side_parts, venue=SPOT))
+    assert run.costs.to_numpy().sum() == 0 and run.equity.iloc[-1] == 10_000
+    assert len(run.trades) == 0
+
+
+def test_funding_charged_only_when_long_at_the_time():
+    seg = seg_from([1, 0, 1, 1], [100, 100, 100, 100, 100])     # segments 00-01, 01-02, ...
+    times = pd.DatetimeIndex(["2024-01-01 01:00:00.004",          # end of seg 0: long -> pays
+                              "2024-01-01 02:00",                 # end of seg 1: flat -> nothing
+                              "2024-01-01 03:30"], tz="UTC")      # inside seg 3: long, negative
+    k = assign_funding_to_segments(seg.index, seg["end"], times)
+    unit = funding_per_unit(len(seg), k, [0.001, 0.5, -0.002], [100.0, 100.0, 100.0])
+    run = run_long_flat(seg, funding_unit=unit)
+    assert run.funding.iloc[0] == pytest.approx(0.001 * 10_000)
+    assert run.funding.iloc[1] == 0.0                              # flat at 02:00: not charged
+    q = (10_000 - 10.0) / 100
+    assert run.funding.iloc[3] == pytest.approx(-0.002 * q * 100)  # income
+    assert run.equity.iloc[-1] == pytest.approx(10_000 - 10.0 + 0.002 * q * 100)
+
+
+def test_run_is_causal_under_truncation():
+    rng = np.random.default_rng(1)
+    prices = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, 201)))
+    expo = (rng.random(200) < 0.5).astype(float)
+    cost = partial(per_side_parts, venue=PERP)
+    full = run_long_flat(seg_from(expo, prices), cost=cost)
+    cut = run_long_flat(seg_from(expo[:120], prices[:121]), cost=cost)
+    assert cut.equity.to_numpy() == pytest.approx(full.equity.to_numpy()[:120])
+
+
+def test_exposure_must_be_zero_or_one():
+    with pytest.raises(ValueError):
+        run_long_flat(seg_from([0.5, 1], [1, 2, 3]))
+
+
+def test_metrics_basic():
+    seg = seg_from([1, 1, 0, 0], [100, 120, 90, 90, 90])
+    m = metrics(run_long_flat(seg))
+    assert m["total return (%)"] == pytest.approx(-10.0)
+    assert m["max drawdown (%)"] == pytest.approx(25.0)
+    assert m["time in market (%)"] == pytest.approx(50.0)
+    assert m["turnover (sides / year)"] == pytest.approx(2 / m["years"])
+
+
+def test_cagr_without_year():
+    idx = pd.DatetimeIndex(["2023-06-01", "2024-06-01"], tz="UTC")
+    seg = pd.DataFrame({"end": [pd.Timestamp("2024-06-01", tz="UTC"), pd.Timestamp("2025-06-01", tz="UTC")],
+                        "entry_price": [100.0, 200.0], "exit_price": [200.0, 220.0],
+                        "exposure": [1.0, 1.0]}, index=idx)
+    run = run_long_flat(seg)
+    y = yearly_growth(run)
+    assert y.loc[2023, "return"] == pytest.approx(1.0)
+    assert cagr_without(run, 2023) == pytest.approx(100 * (1.1 ** (1 / y.loc[2024, "years"]) - 1))
+
+
+# --- bars ---
+
+def test_resample_daily_and_weekly_edges():
+    idx = pd.date_range("2024-01-01 05:00", "2024-01-16 10:00", freq="h", tz="UTC")
+    h1 = pd.DataFrame({"open": 1.0, "high": 2.0, "low": 0.5, "close": 1.5, "volume": 1.0},
+                      index=idx).drop(pd.Timestamp("2024-01-03 12:00", tz="UTC"))
+    d, rep = resample_bars(h1, "1d")
+    assert d.index[0] == pd.Timestamp("2024-01-02", tz="UTC")    # partial first day dropped
+    assert d.index[-1] == pd.Timestamp("2024-01-15", tz="UTC")   # partial last day dropped
+    assert rep["bars with missing hours"] == 1
+    w, _ = resample_bars(h1, "1w")
+    assert list(w.index) == [pd.Timestamp("2024-01-08", tz="UTC")]  # Mondays; partial ones dropped
+    assert w["n_hours"].iloc[0] == 168
+
+
+def test_resample_ohlc_values():
+    idx = pd.date_range("2024-01-01", periods=8, freq="h", tz="UTC")
+    h1 = pd.DataFrame({"open": np.arange(8.0), "high": np.arange(8.0) + 10,
+                       "low": np.arange(8.0) - 1, "close": np.arange(8.0) + 0.5,
+                       "volume": 1.0}, index=idx)
+    b, _ = resample_bars(h1, "4h")
+    assert list(b["open"]) == [0, 4] and list(b["close"]) == [3.5, 7.5]
+    assert list(b["high"]) == [13, 17] and list(b["low"]) == [-1, 3]
+
+
+# --- random benchmark ---
+
+def test_shuffle_spells_keeps_turnover_and_time_in_market():
+    rng = np.random.default_rng(3)
+    x = np.array([0, 0, 1, 1, 1, 0, 1, 0, 0, 0, 1, 1], dtype=float)
+    for _ in range(20):
+        y = shuffle_spells(x, rng)
+        assert len(y) == len(x) and y.sum() == x.sum() and y[0] == x[0]
+        assert np.abs(np.diff(y)).sum() == np.abs(np.diff(x)).sum()
