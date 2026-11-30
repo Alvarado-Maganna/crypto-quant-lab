@@ -40,7 +40,8 @@ ACCESS_DENIED_CODES = ("451", "403")
 def call_with_retry(fn, params, max_retries=5, base_pause_s=1.0, sleep=time.sleep):
     """Call ``fn(params)``, retrying ccxt network errors with exponential backoff (1, 2, 4 s...).
 
-    HTTP 451/403 (blocked / not allowed) is not retried: we raise ``PermissionError``.
+    HTTP 451/403 (blocked / not allowed) and HTTP 418 (IP banned for too many requests) are not
+    retried: we raise ``PermissionError`` (retrying a 418 makes the ban longer).
     Any other error (e.g. bad parameters) is raised at once.
     """
     try:
@@ -52,6 +53,9 @@ def call_with_retry(fn, params, max_retries=5, base_pause_s=1.0, sleep=time.slee
             return fn(params)
         except NetworkError as error:
             message = str(error)
+            if re.search(r"\b418\b", message):
+                raise PermissionError(f"HTTP 418, IP banned; stop downloading and wait: "
+                                      f"{message}") from error
             if any(re.search(rf"\b{code}\b", message) for code in ACCESS_DENIED_CODES):
                 raise PermissionError(f"Access denied (region block?): {message}") from error
             if attempt == max_retries:
