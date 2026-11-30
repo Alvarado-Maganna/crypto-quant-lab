@@ -35,6 +35,14 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 5 | Intermediate and advanced models | Documented experiments |
 | 6 | Production | Automation, paper trading, monitoring |
 
+## Notebooks (portfolio)
+
+- [13 · Market profile](notebooks/13_market_profile.ipynb): a descriptive one-page profile of BTCUSDT
+  (Binance spot + USDⓈ-M perp) as of 2026-11-30 00:00 UTC: book, liquidity by hour, volatility, regime,
+  costs and funding. Key numbers: 30-day σ 45.3% (p32 of its past); below MA200 and
+  −51.9% from the high; round trip 20.0 bps spot vs 10.0 bps perp; perp funding 3.16 bps/day since 2020 but
+  0.96 in the last 12 months, so the spot/perp break-even is 3.2 or 10.4 days.
+
 ## Decisions
 
 - [Exchange and instruments](docs/decisions/exchange-and-instruments.md): Binance + Bybit for data; spot first for real money (provisional).
