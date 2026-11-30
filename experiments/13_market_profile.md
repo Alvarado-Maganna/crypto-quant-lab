@@ -111,7 +111,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 |---|---|---|---|
 | A: Live spread (median) and depth ±0.1% both sides | spot 0.002 bps, 10.0 M USDT; perp 0.017 bps, 28.3 M USDT | 180 / 180 snapshots, 2026-11-30 03:50–04:20 UTC (one session) | measured |
 | A: Live half spread + impact at 1M vs costs.py (per side) | spot 1.087 vs 1.374 bps; perp 0.811 vs 0.627 bps | same session; costs.py: 270 snapshots 2026-11-19 | measured (both); lower bound of slippage |
-| A: Perp depth ±1% both sides, median of daily medians; last 7 days vs the earlier days | 341.9 M USDT; last 7 d 271.6 (p14 of the earlier days) | 358 days, 2025-11-24 → 2026-11-28 | measured (bookDepth, meaning validated in nb 08) |
+| A: Perp depth ±1% both sides, median of daily medians; last 7 days vs the earlier days | 341.9 M USDT; last 7 d 271.6 (p14 of the earlier days); in BTC 4,598; last 7 d 4,483 (p45) | 358 days, 2025-11-24 → 2026-11-28 | measured (bookDepth, meaning validated in nb 08) |
 | B: Most / least active hour of the week (spot volume) and stability of the hourly profile | Fri 14 UTC vs Sat 20 UTC: × 7.2; median month-to-month rank corr: volume 0.78, range 0.70 | 8,760 hours, 2025-11-30 → 2026-11-29; 12 months | measured |
 | C: Current 30-day σ (annualized, √365, window includes day t) and its percentile | 45.3% (daily 2.37%); p32 full history, p32 past only | 3362 daily values, 2017-09-16 → 2026-11-29 | measured; √365 is a convention |
 | D: Current regime (trend / drawdown / volatility) | below MA / deep bear (-51.9%) / low | labels from 2017-08-17 to 2026-11-29 | measured with past-only rules (thresholds are choices from nb 10) |
@@ -121,7 +121,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 | F: Binance funding, annualized mean by year (bps / yr) | 2019*: 748, 2020: 1719, 2021: 3061, 2022: 416, 2023: 787, 2024: 1192, 2025: 513, 2026*: 338 | 7,913 periods, 2019-09-10 → 2026-11-29 (* partial) | measured |
 | F: Binance vs Bybit 8 h funding | corr 0.67; Binance − Bybit -151 bps/yr | 7,321 matched periods, 2020-03-25 16:00:00+00:00 → 2026-11-29 16:00:00+00:00 | measured |
 
-Source: `data/13_market_profile/outputs/findings_20261130T174230Z.csv` (gitignored), same table as the notebook's Findings.
+Source: `data/13_market_profile/outputs/findings_20261130T180059Z.csv` (gitignored), same table as the notebook's Findings.
 
 ### In-sample
 
@@ -151,6 +151,7 @@ Not applicable (descriptive; no strategy).
 | B: post-hack weeks kept (notebook 08 removed them) | a profile of the whole year; a check without them is printed | hour-of-day rank corr with vs without them: 0.998 (volume), 1.000 (range) |
 | F: Binance vs Bybit compared on timestamps floored to the hour | funding times are a few ms after the hour on Binance | all 7,321 Bybit periods matched |
 | A.3: the last 7 days of perp depth are ranked among the **earlier** daily medians (2025-11-24 → 2026-11-21), not among all days including themselves | review (2026-11-30): a value should not be compared with itself | percentile p15 → p14 |
+| A.2/A.3: perp depth also shown in BTC (USDT ÷ that day's spot close) | owner request after reading: is November's drop in USDT depth explained by the price? | in BTC the last 7 days are p45 (vs p14 in USDT): the drop follows the price |
 | Notebook executed with a small `jupyter_client` runner instead of nbconvert | nbconvert is not installed in the venv (no new packages without confirmation) | none on the numbers |
 
 ## 9. Conclusion
@@ -171,8 +172,9 @@ Not applicable (descriptive; no strategy).
 2. **Funding moves a lot from year to year.** Binance's annualized mean was **3,061 bps/yr** in 2021,
    **416** in 2022 and **338** in 2026 (partial, to 11-29); negative periods ranged from **7.3%** (2021)
    to **23.5%** (2026). On the same **7,321** 8-hour periods, Bybit's rates correlate **0.67** with
-   Binance's and have the same sign **81.7%** of the time; overall Binance paid **151 bps/yr less**,
-   with the largest yearly gap in 2021 (**−769 bps/yr**).
+   Binance's and have the same sign **81.7%** of the time; overall Binance paid **151 bps/yr less**.
+   That gap comes from 2020–2021 (**−397** and **−769 bps/yr**); from 2024 on, the yearly gap is
+   at most **53 bps/yr** in absolute value (2024 −6, 2025 +1, 2026 +53).
 3. **One live session, at a quiet hour, compared with `src/costs.py`'s measured values.** **180**
    snapshots per market on 2026-11-30 03:50–04:20 UTC (Sunday evening in Mexico City; the 03 and 04
    UTC hours trade **0.81×** and **0.78×** the volume of an average hour). `costs.py` was measured on
@@ -181,7 +183,9 @@ Not applicable (descriptive; no strategy).
    impact per side at 1M: spot **1.09** bps vs **1.37** in `costs.py` (**−21%**), perp **0.81** vs
    **0.63** (**+29%**); in absolute terms both gaps are under 0.3 bps, against taker fees of 10 (spot)
    and 5 (perp) bps per side. Perp ±1% depth over the last 7 days (**272 M USDT**) was at **p14** of the
-   earlier daily medians since 2025-11-24 (median of the whole window **342**).
+   earlier daily medians since 2025-11-24 (median of the whole window **342**), but in BTC it was
+   **4,483 BTC**, at **p45** (window median **4,598**): the drop in USDT follows the price (spot close
+   ×0.80 the window median), not fewer BTC in the book.
 4. **Volatility is below its usual level; the regime is a downtrend.** The 30-day σ is **45.3%**
    annualized (daily **2.37%**), **p32** of its own past and below the full-history median of
    **54.8%**. On 2026-11-23 it is **46.1%**, the same as notebook 09. Past-only labels on 2026-11-29: **below MA200**
