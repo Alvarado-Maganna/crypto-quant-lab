@@ -58,17 +58,21 @@ def call(results: dict, name: str, fn):
 
 
 def earliest(fetch_page, newest_ms: int, deadline: float) -> tuple[int | None, bool, int]:
-    """Walk backwards with ``until`` until a page adds nothing older.
+    """Walk backwards with ``until`` until a page comes back empty.
 
-    ``fetch_page(until_ms)`` returns timestamps (ms) at or before ``until_ms``.
-    Returns (earliest timestamp, complete?, pages fetched).
+    ``fetch_page(until_ms)`` should return timestamps (ms) at or before ``until_ms``.
+    Returns (earliest timestamp, complete?, pages fetched). "Complete" means an **empty** page
+    was reached. A page with nothing older than what we already have means the exchange ignored
+    ``until``; that, or running out of time, returns complete = False.
     """
     oldest, pages = newest_ms, 0
     while time.monotonic() < deadline:
         stamps = fetch_page(oldest - 1)
         pages += 1
-        if not stamps or min(stamps) >= oldest:
+        if not stamps:
             return oldest, True, pages
+        if min(stamps) >= oldest:
+            return oldest, False, pages   # `until` ignored: the start is unknown
         oldest = min(stamps)
     return oldest, False, pages
 
@@ -85,23 +89,27 @@ def check(exchange_id: str) -> dict:
     ticker = call(ep, "ticker", lambda: ex.fetch_ticker(SYMBOL))
     if ticker:
         res["ticker_last"] = ticker.get("last")
-        res["ticker_time_utc"] = utc(ticker.get("timestamp"))
+        stamp_time(res, "ticker", ticker.get("timestamp"))
 
     deadline = time.monotonic() + MAX_SECONDS
 
     funding = call(ep, "funding_last_200", lambda: ex.fetch_funding_rate_history(SYMBOL, limit=200))
     if funding:
-        stamps = sorted(f["timestamp"] for f in funding)
-        res["funding_rows"] = len(stamps)
-        res["funding_interval_hours_median"] = float(np.median(np.diff(stamps)) / H1_MS)
-        res["funding_last_utc"] = utc(stamps[-1])
-        start = call(ep, "funding_earliest", lambda: earliest(
-            lambda until: [f["timestamp"] for f in ex.fetch_funding_rate_history(
-                SYMBOL, limit=200, params={"until": until})],
-            stamps[0], deadline))
-        if start:
-            res["funding_earliest_utc"], res["funding_earliest_complete"], res["funding_pages"] = (
-                utc(start[0]), start[1], start[2])
+        def parse_funding():
+            stamps = sorted(f["timestamp"] for f in funding)
+            res["funding_rows"] = len(stamps)
+            res["funding_interval_hours_median"] = float(np.median(np.diff(stamps)) / H1_MS)
+            res["funding_last_utc"] = utc(stamps[-1])
+            return stamps
+        stamps = call(ep, "funding_parse", parse_funding)
+        if stamps:
+            start = call(ep, "funding_earliest", lambda: earliest(
+                lambda until: [f["timestamp"] for f in ex.fetch_funding_rate_history(
+                    SYMBOL, limit=200, params={"until": until})],
+                stamps[0], deadline))
+            if start:
+                (res["funding_earliest_utc"], res["funding_earliest_complete"],
+                 res["funding_pages"]) = utc(start[0]), start[1], start[2]
 
     candles = call(ep, "ohlcv_1h_last_1000", lambda: ex.fetch_ohlcv(SYMBOL, "1h", limit=1000))
     if candles:
@@ -116,14 +124,27 @@ def check(exchange_id: str) -> dict:
                 utc(start[0]), start[1], start[2])
 
     book = call(ep, "order_book_50", lambda: ex.fetch_order_book(SYMBOL, limit=50))
-    if book and book["bids"] and book["asks"]:
-        bid, ask = book["bids"][0][0], book["asks"][0][0]
-        mid = (bid + ask) / 2
-        # One snapshot, so the "median" spread is this single value.
-        res["spread_bps_snapshot"] = 1e4 * (ask - bid) / mid
-        res["book_levels"] = [len(book["bids"]), len(book["asks"])]
-        res["book_time_utc"] = utc(book.get("timestamp")) or utc(ex.milliseconds())
+    if book:
+        def parse_book():
+            bid, ask = book["bids"][0][0], book["asks"][0][0]
+            mid = (bid + ask) / 2
+            # One snapshot, so the "median" spread is this single value (often exactly 1 tick).
+            res["spread_bps_snapshot"] = 1e4 * (ask - bid) / mid
+            res["book_levels"] = [len(book["bids"]), len(book["asks"])]
+            stamp_time(res, "book", book.get("timestamp"), fallback_ms=ex.milliseconds())
+            return True
+        call(ep, "order_book_parse", parse_book)
     return res
+
+
+def stamp_time(res: dict, prefix: str, exchange_ms: int | None, fallback_ms: int | None = None):
+    """Store a UTC time and say where it came from: the exchange, the local clock, or nowhere."""
+    if exchange_ms is not None:
+        res[f"{prefix}_time_utc"], res[f"{prefix}_time_source"] = utc(exchange_ms), "exchange"
+    elif fallback_ms is not None:
+        res[f"{prefix}_time_utc"], res[f"{prefix}_time_source"] = utc(fallback_ms), "local clock"
+    else:
+        res[f"{prefix}_time_utc"], res[f"{prefix}_time_source"] = None, "not provided by exchange"
 
 
 def main() -> None:
@@ -141,7 +162,7 @@ def main() -> None:
                 print(f"    {key}: {r[key]}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"secondary_exchange_access_{run_at:%Y-%m-%d}.json"
+    path = OUT_DIR / f"secondary_exchange_access_{run_at:%Y-%m-%dT%H%MZ}.json"
     path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nsaved {path.relative_to(REPO_ROOT)}")
 
