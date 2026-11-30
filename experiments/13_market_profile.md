@@ -40,15 +40,16 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
   funding cross-check only.
 - **Frequency and window (UTC); as-of 2026-11-30 00:00 UTC:**
   - A: live REST snapshots, 2026-11-30 from 03:50 UTC, ~30 min, every ~10 s (spot `limit=5000`,
-    perp `limit=1000`) — one session; perp `bookDepth` (~30 s) 2025-11-24 → 2026-11-28 plus the
-    2025-10-06 → 10-15 slice from notebook 08.
+    perp `limit=1000`) — one session; perp `bookDepth` (~30 s) 2025-11-24 → 2026-11-28 plus what is
+    left of notebook 08's 2025-10-06 → 10-15 slice: only 10-06 → 10-09 (10-10 → 10-15 all excluded).
   - B: spot 1-minute candles 2025-11-30 → 2026-11-29 (365 days, data.binance.vision).
   - C, D: spot daily candles 2017-08-17 → 2026-11-29 (ccxt).
   - E, F: Binance funding 2019-09-10 → 2026-11-29 (7,913 periods); Bybit 2020-03-25 16:00 →
     2026-11-29 (7,321 periods).
 - **Known data issues:** `bookDepth` is undocumented (meaning validated in notebook 08); ±0.2% bands
   only from 2026-01-15; frozen bids on 2025-10-10/11 (excluded) and other frozen/broken days
-  (excluded by notebook 08's rule); `bookDepth` for 2026-11-29 not yet published (history ends
+  excluded by notebook 08's rule: 2025-10-12 → 10-15, 2026-03-20, 2026-04-22 and the block
+  2026-09-03 → 09-11 (9 days); `bookDepth` for 2026-11-29 not yet published (history ends
   2026-11-28). No missing spot minutes or days in the windows used.
 - **In-sample:** not applicable (nothing is fitted).
 - **Out-of-sample (final test):** not applicable (nothing is tested).
@@ -70,6 +71,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
   - Slippage: **measured** book walk (lower bound: the book does not react to our order).
   - Funding (perpetuals; 8 h interval; positive rate = longs pay shorts): **measured**, (a)
     2020-01-27 → as-of and (b) 2025-11-30 → as-of; mean rate × 3 per day.
+  - Cost of capital: **not modeled** (spot ties up the full notional, the perp only margin; idle
+    margin and liquidation risk are left out).
 - **Sizing:** Not applicable. Holding-cost example: 1,000 USDT long, constant notional (assumption).
 - **Risk controls:** Not applicable (no strategy).
 - **Benchmarks:** Not applicable (no strategy).
@@ -108,17 +111,17 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 |---|---|---|---|
 | A: Live spread (median) and depth ±0.1% both sides | spot 0.002 bps, 10.0 M USDT; perp 0.017 bps, 28.3 M USDT | 180 / 180 snapshots, 2026-11-30 03:50–04:20 UTC (one session) | measured |
 | A: Live half spread + impact at 1M vs costs.py (per side) | spot 1.087 vs 1.374 bps; perp 0.811 vs 0.627 bps | same session; costs.py: 270 snapshots 2026-11-19 | measured (both); lower bound of slippage |
-| A: Perp depth ±1% both sides, 12-month median of daily medians; last 7 days | 341.9 M USDT; last 7 d 271.6 (p15) | 358 days, 2025-11-24 → 2026-11-28 | measured (bookDepth, meaning validated in nb 08) |
+| A: Perp depth ±1% both sides, median of daily medians; last 7 days vs the earlier days | 341.9 M USDT; last 7 d 271.6 (p14 of the earlier days) | 358 days, 2025-11-24 → 2026-11-28 | measured (bookDepth, meaning validated in nb 08) |
 | B: Most / least active hour of the week (spot volume) and stability of the hourly profile | Fri 14 UTC vs Sat 20 UTC: × 7.2; median month-to-month rank corr: volume 0.78, range 0.70 | 8,760 hours, 2025-11-30 → 2026-11-29; 12 months | measured |
-| C: Current 30-day σ (annualized, √365) and its percentile | 45.3% (daily 2.37%); p32 full history, p32 past only | 3362 daily values, 2017-09-16 → 2026-11-29 | measured; √365 is a convention |
+| C: Current 30-day σ (annualized, √365, window includes day t) and its percentile | 45.3% (daily 2.37%); p32 full history, p32 past only | 3362 daily values, 2017-09-16 → 2026-11-29 | measured; √365 is a convention |
 | D: Current regime (trend / drawdown / volatility) | below MA / deep bear (-51.9%) / low | labels from 2017-08-17 to 2026-11-29 | measured with past-only rules (thresholds are choices from nb 10) |
 | E: Round trip at 1k: spot vs perp (taker, VIP 0) | 20.00 vs 10.02 bps | costs.py (nb 07 window) | fees assumed + spread/impact measured |
-| E: Funding of a long (bps / day): (a) full, (b) last 12 months | (a) 3.16, (b) 0.96 | (a) 7497 periods from 2020-01-27; (b) 1095 from 2025-11-30 | measured |
+| E: Funding of a long (bps / day): (a) from 2020-01-27, (b) last 12 months | (a) 3.16, (b) 0.96 | (a) 7497 periods from 2020-01-27; (b) 1095 from 2025-11-30 | measured |
 | E: Break-even holding time, spot vs perp | (a) 3.2 days, (b) 10.4 days | from the two rows above | DERIVED |
 | F: Binance funding, annualized mean by year (bps / yr) | 2019*: 748, 2020: 1719, 2021: 3061, 2022: 416, 2023: 787, 2024: 1192, 2025: 513, 2026*: 338 | 7,913 periods, 2019-09-10 → 2026-11-29 (* partial) | measured |
 | F: Binance vs Bybit 8 h funding | corr 0.67; Binance − Bybit -151 bps/yr | 7,321 matched periods, 2020-03-25 16:00:00+00:00 → 2026-11-29 16:00:00+00:00 | measured |
 
-Source: `data/13_market_profile/outputs/findings_20261130T042101Z.csv` (gitignored), same table as the notebook's Findings.
+Source: `data/13_market_profile/outputs/findings_20261130T174230Z.csv` (gitignored), same table as the notebook's Findings.
 
 ### In-sample
 
@@ -147,6 +150,7 @@ Not applicable (descriptive; no strategy).
 | B: month-to-month stability uses calendar months with ≥ 28 days (2025-12 → 2026-11) | the window starts 2025-11-30, so 2025-11 has one day | 12 months compared instead of 13 |
 | B: post-hack weeks kept (notebook 08 removed them) | a profile of the whole year; a check without them is printed | hour-of-day rank corr with vs without them: 0.998 (volume), 1.000 (range) |
 | F: Binance vs Bybit compared on timestamps floored to the hour | funding times are a few ms after the hour on Binance | all 7,321 Bybit periods matched |
+| A.3: the last 7 days of perp depth are ranked among the **earlier** daily medians (2025-11-24 → 2026-11-21), not among all days including themselves | review (2026-11-30): a value should not be compared with itself | percentile p15 → p14 |
 | Notebook executed with a small `jupyter_client` runner instead of nbconvert | nbconvert is not installed in the venv (no new packages without confirmation) | none on the numbers |
 
 ## 9. Conclusion
@@ -162,27 +166,35 @@ Not applicable (descriptive; no strategy).
    assumed fees). A long on the perp paid **3.16 bps/day** of funding over 2020-01-27 → as-of, but
    only **0.96 bps/day** over the last 12 months. DERIVED break-even: **3.2 days** with (a), **10.4 days**
    with (b). Held one year, 1,000 USDT costs **2.00 USDT** on spot vs **116.19** (a) or **36.21** (b) on
-   the perp (table E3).
+   the perp (table E3). Trading costs and funding only: the cost of capital (spot ties up the full
+   1,000 USDT, the perp only margin) and liquidation risk are not included (Limitations).
 2. **Funding moves a lot from year to year.** Binance's annualized mean was **3,061 bps/yr** in 2021,
    **416** in 2022 and **338** in 2026 (partial, to 11-29); negative periods ranged from **7.3%** (2021)
    to **23.5%** (2026). On the same **7,321** 8-hour periods, Bybit's rates correlate **0.67** with
    Binance's and have the same sign **81.7%** of the time; overall Binance paid **151 bps/yr less**,
    with the largest yearly gap in 2021 (**−769 bps/yr**).
-3. **Tonight's book was close to what `src/costs.py` assumes.** In **180** snapshots per market
-   (2026-11-30 03:50–04:20 UTC, one session), both spreads were one tick (**0.0017** bps spot,
-   **0.0165** bps perp). Half spread + impact per side at 1M: spot **1.09** bps vs **1.37** in
-   `costs.py`, perp **0.81** vs **0.63**. These are within 0.3 bps, against fees of 10 and 5 bps per side. Perp ±1% depth over the last
-   7 days (**272 M USDT**) was at **p15** of the year's daily medians (median **342**).
+3. **One live session, at a quiet hour, compared with `src/costs.py`'s measured values.** **180**
+   snapshots per market on 2026-11-30 03:50–04:20 UTC (Sunday evening in Mexico City; the 03 and 04
+   UTC hours trade **0.81×** and **0.78×** the volume of an average hour). `costs.py` was measured on
+   Thursday 2026-11-19, 22:00–22:45 UTC. Median spreads were **0.01 USDT** spot and **0.10 USDT** perp,
+   equal to the smallest price step seen in each book (**0.0017** and **0.0165** bps). Half spread +
+   impact per side at 1M: spot **1.09** bps vs **1.37** in `costs.py` (**−21%**), perp **0.81** vs
+   **0.63** (**+29%**); in absolute terms both gaps are under 0.3 bps, against taker fees of 10 (spot)
+   and 5 (perp) bps per side. Perp ±1% depth over the last 7 days (**272 M USDT**) was at **p14** of the
+   earlier daily medians since 2025-11-24 (median of the whole window **342**).
 4. **Volatility is below its usual level; the regime is a downtrend.** The 30-day σ is **45.3%**
    annualized (daily **2.37%**), **p32** of its own past and below the full-history median of
    **54.8%**. On 2026-11-23 it is **46.1%**, the same as notebook 09. Past-only labels on 2026-11-29: **below MA200**
    (close **16.3%** under it), **deep bear** (**−51.9%** from the 124,659 high of 2025-10-06), **low**
-   volatility. Deep bear covers **65.1%** of all days since 2017.
-5. **Spot activity peaks on weekdays around 14:00 UTC (08:00 Mexico City), and the hourly shape is fairly stable.** The 14 UTC hour has
+   volatility. Deep bear covers **65.1%** of all days since 2017. The *low* label is marginal: the
+   past-only σ is **44.8%** (window ends the day before; section C's 45.3% includes the day) against a
+   lower tercile of **45.9%**, and the label switched to *low* on 2026-11-29 itself.
+5. **Spot activity peaks on weekdays around 14:00 UTC (08:00 Mexico City), and the hourly ranking mostly repeats from month to month.** The 14 UTC hour has
    **1.92×** the volume of an average hour. Weekend hours trade about half of weekday hours (Sat
    **22.8** vs Mon–Fri **44.8–47.0** M USDT per hour). The busiest cell (Fri 14 UTC) has **7.2×** the
    volume of the quietest (Sat 20 UTC). Median month-to-month rank correlation of the hourly profile:
-   **0.78** for volume, **0.70** for range.
+   **0.78** for volume, **0.70** for range; the least typical month was 2026-01 (volume rank corr
+   **0.39** with the other months pooled).
 
 - **What would change my mind:** this is a description, so "change" means "re-measure": funding moves
   the spot/perp break-even, so it should be re-measured before any perp decision; the live book was one

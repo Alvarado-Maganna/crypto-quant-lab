@@ -40,8 +40,9 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 - [13 · Market profile](notebooks/13_market_profile.ipynb): a descriptive one-page profile of BTCUSDT
   (Binance spot + USDⓈ-M perp) as of 2026-11-30 00:00 UTC: book, liquidity by hour, volatility, regime,
   costs and funding. Key numbers: 30-day σ 45.3% (p32 of its past); below MA200 and
-  −51.9% from the high; round trip 20.0 bps spot vs 10.0 bps perp; perp funding 3.16 bps/day since 2020 but
-  0.96 in the last 12 months, so the spot/perp break-even is 3.2 or 10.4 days.
+  −51.9% from the high; round trip 20.0 bps spot vs 10.0 bps perp (taker, VIP 0, 1,000 USDT); perp funding
+  3.16 bps/day since 2020-01-27 but 0.96 in the last 12 months, so the spot/perp break-even is 3.2 or
+  10.4 days (DERIVED: assumed fees, measured spread and funding, no cost of capital).
 
 ## Decisions
 
