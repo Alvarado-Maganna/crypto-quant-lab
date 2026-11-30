@@ -35,6 +35,10 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 5 | Intermediate and advanced models | Documented experiments |
 | 6 | Production | Automation, paper trading, monitoring |
 
+## Decisions
+
+- [Exchange and instruments](docs/decisions/exchange-and-instruments.md): Binance + Bybit for data; spot first for real money (provisional).
+
 ## Setup
 
 ```bash
@@ -81,3 +85,15 @@ python scripts/download_binance_vision.py
 - `bookDepth` is undocumented: notebook 08 (Part 1) validates what its columns mean before using it.
 - Spot klines from 2025 on use Unix **microseconds**; `read_klines_zip` detects the unit from the
   number of digits and refuses anything unexpected.
+
+### `scripts/check_secondary_exchange_access.py`: can this machine read Bybit without a key?
+
+With ccxt and no API key, fetches the BTC/USDT:USDT perpetual ticker, the last 200 funding rates,
+1,000 1h candles and one order book (50 levels) from Bybit and from Binance USDⓈ-M. It prints success
+or the verbatim error per endpoint, the earliest funding time and 1h candle (backward pagination,
+5 min budget), the funding interval, and the snapshot spread. Geo-blocks are not worked around.
+A short JSON goes to `data/meta/`. Used by `docs/decisions/exchange-and-instruments.md`.
+
+```bash
+python scripts/check_secondary_exchange_access.py
+```
