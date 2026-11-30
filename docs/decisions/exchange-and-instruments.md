@@ -147,7 +147,7 @@ Date checked 2026-11-29 unless noted.
 | New Mexican regulation (Fintech law reform, stablecoin bill) | D2: re-check what is allowed and what is protected; may change the MXN ramp. |
 | The accountant's view on perps | D2: if perps are unclear or costly to declare, spot only. |
 | A winning Phase 5 strategy needs shorts or carry | D2: perps become a candidate, only after passing the final test with real costs and funding. |
-| Funding regime change | D2: the 3.2-day break-even (section 2) moves. Funding is said to have been falling in 2025–26, but this repo has **not measured** that trend yet (flagged, open question). Re-measure before using perps. |
+| Funding regime change | D2: the break-even moves with funding. Measured in [notebook 13](../../notebooks/13_market_profile.ipynb) (section F): Binance BTCUSDT annualized funding was 1,192 bps/yr in 2024 → 513 in 2025 → 338 in 2026 (partial, to 11-29). It is not a steady trend: 2022 was 416, so it varies a lot by year. DERIVED break-even (taker, VIP 0, 1,000 USDT): 3.2 days with funding from 2020-01-27, 10.4 days with the last 12 months. **Decision unchanged (spot first).** Re-measure before using perps. |
 
 ## 8. Summary
 

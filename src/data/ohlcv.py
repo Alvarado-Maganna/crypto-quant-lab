@@ -49,6 +49,17 @@ PRICE_TYPES = (None, "mark", "premiumIndex")
 
 # HTTP codes that mean "you are not allowed here" (e.g. region block): retrying will not help.
 ACCESS_DENIED_CODES = ("451", "403")
+# HTTP 418 = Binance has banned this IP for a while (after too many requests). Retrying makes the
+# ban longer, so we stop at once (same rule as the order-book collector, src/data/order_book.py).
+IP_BANNED_CODES = ("418",)
+
+
+def stop_code(message, codes):
+    """The first HTTP code of ``codes`` found as a whole word in ``message``, else None.
+
+    Whole-word match, so a timestamp like 1760119200451 in the message does not count.
+    """
+    return next((code for code in codes if re.search(rf"\b{code}\b", message)), None)
 
 
 def fetch_raw_ohlcv(exchange, symbol, since, timeframe="1d", limit=1000, max_pages=1000,
@@ -207,9 +218,10 @@ def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries
                           base_pause_s=1.0, sleep=time.sleep, price=None):
     """Call ``exchange.fetch_ohlcv`` once, retrying temporary failures with exponential backoff.
 
-    Temporary failures are ccxt ``NetworkError`` subclasses: HTTP 429 (rate limit), 418, time-outs,
+    Temporary failures are ccxt ``NetworkError`` subclasses: HTTP 429 (rate limit), time-outs,
     5xx. We wait 1 s, 2 s, 4 s, ... between tries. HTTP 451/403 (blocked for your region / not
-    allowed) is **not** retried, because waiting does not fix it: we raise ``PermissionError``.
+    allowed) and HTTP 418 (IP banned for too many requests) are **not** retried: waiting does not
+    fix the first, and retrying makes the second longer. Both raise ``PermissionError``.
     Errors that are not network errors (e.g. a bad symbol) are raised immediately.
 
     ``price=None`` asks for normal trade candles exactly as before. ``price="mark"`` asks a
@@ -227,8 +239,10 @@ def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries
             return exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=limit, **extra)
         except NetworkError as error:
             message = str(error)
-            # Whole-word match, so a timestamp like 1760119200451 in the message does not count.
-            if any(re.search(rf"\b{code}\b", message) for code in ACCESS_DENIED_CODES):
+            if stop_code(message, IP_BANNED_CODES):
+                raise PermissionError(f"HTTP 418, IP banned by the exchange; stop downloading "
+                                      f"and wait (do not retry) for {symbol}: {message}") from error
+            if stop_code(message, ACCESS_DENIED_CODES):
                 raise PermissionError(f"Access denied (region block?) for {symbol}: {message}") \
                     from error
             if attempt == max_retries:
