@@ -68,3 +68,16 @@ def test_portfolio_over_several_periods_and_weight_checks():
         portfolio_simple_return(frame, {"BTC": 0.5, "ETH": 0.6})
     with pytest.raises(ValueError, match="missing"):
         portfolio_simple_return(frame, {"BTC": 1.0, "SOL": 0.0})
+
+
+def test_portfolio_missing_return_gives_nan_not_zero():
+    frame = pd.DataFrame({"BTC": [0.10], "ETH": [np.nan]})
+    assert np.isnan(portfolio_simple_return(frame, {"BTC": 0.75, "ETH": 0.25}).iloc[0])
+    single = pd.Series({"BTC": 0.10, "ETH": np.nan})
+    assert np.isnan(portfolio_simple_return(single, {"BTC": 0.75, "ETH": 0.25}))
+    with pytest.raises(ValueError, match="missing"):
+        portfolio_simple_return(pd.Series({"BTC": 0.10}), {"BTC": 0.75, "ETH": 0.25})
+
+
+def test_compound_simple_returns_propagates_nan():
+    assert np.isnan(compound_simple_returns([0.1, np.nan]))

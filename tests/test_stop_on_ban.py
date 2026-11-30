@@ -44,7 +44,6 @@ def test_ohlcv_still_retries_a_rate_limit():
     assert exchange.calls == 3 and sleeps == [1.0, 2.0]
 
 
-
 class RateLimitedOnce:
     """First call fails with HTTP 429 and a ``Retry-After`` header; the second call succeeds."""
 
@@ -87,6 +86,14 @@ def test_ohlcv_418_message_says_ip_ban_and_do_not_retry():
     with pytest.raises(PermissionError, match="BANNED.*Do NOT retry"):
         fetch_page_with_retry(exchange, "BTC/USDT", "1d", 0, 10, sleep=lambda s: None)
     assert exchange.calls == 1
+
+
+def test_ohlcv_429_with_huge_retry_after_stops_instead_of_sleeping():
+    exchange, sleeps = RateLimitedOnce("3600"), []
+    with pytest.raises(RuntimeError, match="Retry-After"):
+        fetch_page_with_retry(exchange, "BTC/USDT", "1d", 0, 10, sleep=sleeps.append)
+    assert exchange.calls == 1 and sleeps == []
+
 
 def test_stop_code_ignores_digits_inside_a_timestamp():
     assert stop_code("since=1760119200418 timed out", ("418",)) is None

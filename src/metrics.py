@@ -62,7 +62,10 @@ def aggregate_log_returns(log_ret):
 
 
 def compound_simple_returns(simple):
-    """Total simple return over a period: ``prod(1 + r) - 1`` (NOT the sum of the r's)."""
+    """Total simple return over a period: ``prod(1 + r) - 1`` (NOT the sum of the r's).
+
+    NaNs are not skipped: a missing period makes the total NaN (unknown).
+    """
     return np.prod(1 + np.asarray(simple, dtype=float)) - 1
 
 
@@ -73,6 +76,8 @@ def portfolio_simple_return(simple, weights):
     one row per period (weights rebalanced to ``weights`` at the start of every period).
     ``weights``: same assets (a Series / dict is aligned by name), fully invested: they must sum
     to 1. Weighting **log** returns this way is wrong (see the tests): convert to simple first.
+    A missing return (NaN) for any asset makes that period's result NaN (never counted as 0), and
+    an asset without a weight (or a weight without an asset) raises ``ValueError``.
     """
     if isinstance(weights, dict):
         weights = pd.Series(weights, dtype=float)
@@ -84,7 +89,9 @@ def portfolio_simple_return(simple, weights):
             weights = weights.reindex(simple.columns)
             if weights.isna().any():
                 raise ValueError("weights are missing for some assets")
-        return simple.mul(np.asarray(weights, dtype=float), axis=1).sum(axis=1, min_count=1)
+        return simple.mul(np.asarray(weights, dtype=float), axis=1).sum(axis=1, skipna=False)
     if isinstance(simple, pd.Series) and isinstance(weights, pd.Series):
+        if set(simple.index) != set(weights.index):
+            raise ValueError("weights are missing for some assets (or given for absent ones)")
         simple = simple.reindex(weights.index)
     return float(np.dot(np.asarray(simple, dtype=float), w))

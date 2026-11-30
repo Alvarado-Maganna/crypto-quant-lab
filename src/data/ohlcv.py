@@ -231,13 +231,14 @@ def retry_after_seconds(exchange):
 
 
 def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries=5,
-                          base_pause_s=1.0, sleep=time.sleep, price=None):
+                          base_pause_s=1.0, sleep=time.sleep, price=None, max_server_pause_s=300.0):
     """Call ``exchange.fetch_ohlcv`` once, retrying temporary failures with exponential backoff.
 
     Temporary failures are ccxt ``NetworkError`` subclasses: HTTP 429 (rate limit), time-outs,
     5xx. We wait 1 s, 2 s, 4 s, ... between tries. If the server sent a ``Retry-After`` header
-    (Binance does on 429), we wait at least that long (see ``retry_after_seconds``). HTTP 451/403 (blocked for your region / not
-    allowed) and HTTP 418 (IP banned for too many requests) are **not** retried: waiting does not
+    (Binance does on 429), we wait at least that long (see ``retry_after_seconds``), unless it
+    asks for more than ``max_server_pause_s``: then we stop with an error instead of sleeping
+    silently for that long. HTTP 451/403 (blocked for your region / not allowed) and HTTP 418 (IP banned for too many requests) are **not** retried: waiting does not
     fix the first, and retrying makes the second longer. Both raise ``PermissionError``.
     Errors that are not network errors (e.g. a bad symbol) are raised immediately.
 
@@ -267,7 +268,12 @@ def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries
                 raise RuntimeError(f"Still failing after {max_retries} retries: {message}") \
                     from error
             pause = base_pause_s * 2**attempt
+            # On a time-out there is no new response, so these are the previous response's headers;
+            # they rarely carry Retry-After, and at worst we wait longer than needed.
             server_pause = retry_after_seconds(exchange)
+            if server_pause is not None and server_pause > max_server_pause_s:
+                raise RuntimeError(f"Server asked to wait {server_pause:.0f} s (Retry-After) for {symbol}, "
+                                   f"more than max_server_pause_s={max_server_pause_s:.0f}; try again later")                     from error
             sleep(max(pause, server_pause) if server_pause is not None else pause)
 
 
