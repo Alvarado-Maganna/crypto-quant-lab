@@ -64,6 +64,9 @@ def profile_rank_stability(profiles):
     (b) the profile of all the **other** months pooled (median across them, so the month is not
     compared with itself). Returns a DataFrame indexed by month with both columns.
     Rank correlation = 1 means the hours are in exactly the same order.
+
+    Note: "previous month" is the **previous row** of ``profiles``, not the previous calendar
+    month. If a month is missing (or was filtered out), the comparison jumps over the gap.
     """
     ranks = profiles.rank(axis=1)
     rows = {}
@@ -97,15 +100,24 @@ def break_even_days(round_trip_spot_bps, round_trip_perp_bps, funding_per_day_bp
     """Days held after which spot becomes cheaper than the perp (DERIVED, not measured).
 
     spot: ``RT_spot``; perp: ``RT_perp + days * funding``. Equal at
-    ``days = (RT_spot - RT_perp) / funding``. Returns ``inf`` when funding <= 0 (a long on the
-    perp never pays more than spot over time) and 0 if the perp is not cheaper to trade.
+    ``days = (RT_spot - RT_perp) / funding``, with ``saved = RT_spot - RT_perp``:
+
+    - saved > 0, funding > 0: the perp is cheaper at first; spot wins after ``saved / funding``.
+    - saved >= 0, funding <= 0: the perp is never more expensive -> ``inf``.
+    - saved <= 0, funding >= 0: spot is never more expensive -> ``0.0``.
+    - saved < 0, funding < 0: the lines cross the **other way** (spot is cheaper at first and the
+      perp wins later), so "days until spot becomes cheaper" has no answer -> ``ValueError``.
     """
     saved = round_trip_spot_bps - round_trip_perp_bps
+    f = funding_per_day_bps
+    if saved < 0 and f < 0:
+        raise ValueError("Spot is cheaper to trade and the perp earns funding: the perp becomes "
+                         f"cheaper after {saved / f:.2f} days, not spot. Not a spot break-even.")
+    if saved >= 0 and f <= 0:
+        return float("inf")
     if saved <= 0:
         return 0.0
-    if funding_per_day_bps <= 0:
-        return float("inf")
-    return saved / funding_per_day_bps
+    return saved / f
 
 
 # --- Funding by calendar year --------------------------------------------------------------------

@@ -80,6 +80,14 @@ def test_break_even_edge_cases():
     assert break_even_days(20.0, 10.0, 0.0) == float("inf")
     assert break_even_days(20.0, 10.0, -1.0) == float("inf")
     assert break_even_days(10.0, 10.0, 3.0) == 0.0
+    assert break_even_days(5.0, 10.0, 3.0) == 0.0          # spot cheaper and the perp pays funding
+    assert break_even_days(10.0, 10.0, -1.0) == float("inf")
+
+
+def test_break_even_refuses_the_reversed_crossing():
+    # spot cheaper to trade, but the perp earns funding: the perp wins later, not spot
+    with pytest.raises(ValueError, match="not spot"):
+        break_even_days(5.0, 10.0, -1.0)
 
 
 # --- funding by year ----------------------------------------------------------------------------
@@ -148,17 +156,43 @@ def test_bybit_rate_limit_gives_up_after_retries():
                    max_retries=2, sleep=lambda s: None)
 
 
-def test_bybit_403_stops_without_retry():
+@pytest.mark.parametrize("message", ["bybit 403 Forbidden", "bybit 418 I'm a teapot",
+                                     "bybit 451 Unavailable For Legal Reasons"])
+def test_bybit_stop_codes_stop_without_retry(message):
     import ccxt
     calls = []
 
     def fetch(params):
         calls.append(1)
-        raise ccxt.NetworkError("bybit 403 Forbidden")
+        raise ccxt.NetworkError(message)
 
     with pytest.raises(PermissionError):
         call_bybit(fetch, {}, sleep=lambda s: None)
     assert len(calls) == 1
+
+
+def test_bybit_code_inside_a_timestamp_is_retried_not_stopped():
+    import ccxt
+    answers = [ccxt.NetworkError("timeout at 1760119200451"),
+               {"retCode": 0, "retMsg": "OK", "result": {"list": []}}]
+
+    def fetch(params):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    assert call_bybit(fetch, {}, sleep=lambda s: None)["retCode"] == 0
+
+
+def test_bybit_stuck_page_raises_instead_of_returning_partial_data():
+    api = FakeBybit(450)
+
+    def ignores_end_time(params):          # always answers the newest page
+        return api({**params, "endTime": T0 + 10_000 * H8})
+
+    with pytest.raises(RuntimeError, match="stuck"):
+        fetch_bybit_funding(ignores_end_time, "BTCUSDT", T0, T0 + 450 * H8, sleep=lambda s: None)
 
 
 def test_bybit_conflicting_rows_raise():

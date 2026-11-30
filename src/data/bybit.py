@@ -18,10 +18,11 @@ Low request rate on purpose: ``pause_s`` (default 1.5 s) between pages.
 
 from __future__ import annotations
 
-import re
 import time
 
 import pandas as pd
+
+from src.data.ohlcv import stop_code
 
 BYBIT_FUNDING_MAX_LIMIT = 200
 STOP_CODES = ("403", "418", "451")
@@ -43,7 +44,7 @@ def call_bybit(fn, params, max_retries=4, base_pause_s=10.0, sleep=time.sleep):
             response = fn(params)
         except NetworkError as error:
             message = str(error)
-            if any(re.search(rf"\b{code}\b", message) for code in STOP_CODES):
+            if stop_code(message, STOP_CODES):
                 raise PermissionError(f"Bybit refused access, stop (do not retry): {message}") \
                     from error
             if attempt == max_retries:
@@ -67,7 +68,8 @@ def fetch_bybit_funding(fetch_page, symbol, start_ms, end_ms, limit=BYBIT_FUNDIN
 
     ``fetch_page(params) -> dict`` is one raw call (in the notebook,
     ``ccxt.bybit().publicGetV5MarketFundingHistory``; in tests, a fake). Pages go backwards
-    from ``end_ms - 1`` and stop when a page is empty, or reaches ``start_ms``.
+    from ``end_ms - 1`` and stop when a page is empty, or reaches ``start_ms``. A page whose
+    oldest row is after the requested ``endTime`` (stuck paging) raises ``RuntimeError``.
 
     Returns a DataFrame indexed by ``funding_time_utc`` (parsed with ``unit="ms"``) with
     ``funding_time_ms``, ``funding_rate`` (float), ``funding_rate_str`` (as sent) and ``symbol``.
@@ -85,7 +87,10 @@ def fetch_bybit_funding(fetch_page, symbol, start_ms, end_ms, limit=BYBIT_FUNDIN
             break
         rows.extend(page)
         oldest = min(int(r["fundingRateTimestamp"]) for r in page)
-        if oldest <= start_ms or oldest - 1 >= until:   # reached the start, or stuck
+        if oldest > until:   # the page ignored endTime: paging would loop on the same rows
+            raise RuntimeError(f"Bybit page stuck for {symbol}: oldest row {oldest} is after "
+                               f"endTime {until}; the download would be incomplete")
+        if oldest <= start_ms:   # reached the start
             break
         until = oldest - 1
     else:

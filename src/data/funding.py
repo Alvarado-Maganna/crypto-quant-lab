@@ -26,15 +26,15 @@ without ccxt's limiter.
 from __future__ import annotations
 
 import json
-import re
 import time
 from pathlib import Path
 
 import pandas as pd
 
+from src.data.ohlcv import ACCESS_DENIED_CODES, IP_BANNED_CODES, stop_code
+
 FUNDING_MAX_LIMIT = 1000          # measured: 1000 accepted, 1500 rejected
 RATE_TYPES = ("Regular", "Special")
-ACCESS_DENIED_CODES = ("451", "403")
 
 
 def call_with_retry(fn, params, max_retries=5, base_pause_s=1.0, sleep=time.sleep):
@@ -53,10 +53,10 @@ def call_with_retry(fn, params, max_retries=5, base_pause_s=1.0, sleep=time.slee
             return fn(params)
         except NetworkError as error:
             message = str(error)
-            if re.search(r"\b418\b", message):
+            if stop_code(message, IP_BANNED_CODES):
                 raise PermissionError(f"HTTP 418, IP banned; stop downloading and wait: "
                                       f"{message}") from error
-            if any(re.search(rf"\b{code}\b", message) for code in ACCESS_DENIED_CODES):
+            if stop_code(message, ACCESS_DENIED_CODES):
                 raise PermissionError(f"Access denied (region block?): {message}") from error
             if attempt == max_retries:
                 raise RuntimeError(f"Still failing after {max_retries} retries: {message}") \
