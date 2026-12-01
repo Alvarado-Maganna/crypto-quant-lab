@@ -10,10 +10,13 @@ Definitions:
 Inputs can be pandas Series / DataFrames or NumPy arrays. "Consecutive" means consecutive rows:
 check for missing periods before computing returns (a gap would hide a multi-period return).
 
-This module will grow in M8 (performance metrics); for now it holds only the conversions.
+Notebook 15 adds distribution tools: moments, normal tail probabilities, historical and normal
+VaR / ES, and log returns that skip gaps. Performance metrics come in M8.
 """
 
 from __future__ import annotations
+
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
@@ -95,3 +98,90 @@ def portfolio_simple_return(simple, weights):
             raise ValueError("weights are missing for some assets (or given for absent ones)")
         simple = simple.reindex(weights.index)
     return float(np.dot(np.asarray(simple, dtype=float), w))
+
+
+# --------------------------------------------------------------------------------------
+# Distributions and tails (notebook 15)
+# --------------------------------------------------------------------------------------
+# Conventions:
+# - Moments use the plain sample formulas below (no small-sample bias correction except ddof=1
+#   for sigma). Skewness g1 = m3 / m2**1.5 and excess kurtosis g2 = m4 / m2**2 - 3, where
+#   m_k = mean((x - mean)**k). With this convention a normal distribution has skewness 0,
+#   excess kurtosis 0 and "raw" kurtosis 3.
+# - VaR and ES are reported as **positive losses** in the same units as the returns
+#   (e.g. 0.05 = a loss of 5% in log terms). VaR at level 99% is the loss exceeded on 1% of days.
+
+_STD_NORMAL = NormalDist()
+
+
+def _clean(x):
+    """Returns as a float array without NaNs (raise if nothing is left)."""
+    arr = np.asarray(x, dtype=float)
+    arr = arr[~np.isnan(arr)]
+    if arr.size == 0:
+        raise ValueError("no non-NaN returns")
+    return arr
+
+
+def consecutive_log_returns(prices, step):
+    """Log returns only between rows exactly ``step`` apart (a ``pd.Timedelta``).
+
+    ``prices`` must be a Series indexed by time, sorted. When candles are missing (e.g. an
+    exchange maintenance), the return across the hole would cover several periods at once; it
+    is **dropped**, not kept and not filled. Each kept return is dated by its second candle.
+    """
+    if not isinstance(prices, pd.Series):
+        raise TypeError("prices must be a pd.Series indexed by time")
+    if not prices.index.is_monotonic_increasing:
+        raise ValueError("prices must be sorted by time")
+    l = log_returns(prices)
+    gaps = prices.index.to_series().diff().iloc[1:]
+    return l[(gaps == step).to_numpy()]
+
+
+def moments(x):
+    """n, mean, sigma (ddof=1), skewness, excess kurtosis (normal = 0) and raw kurtosis (normal = 3)."""
+    arr = _clean(x)
+    dev = arr - arr.mean()
+    m2, m3, m4 = (dev ** 2).mean(), (dev ** 3).mean(), (dev ** 4).mean()
+    excess = m4 / m2 ** 2 - 3
+    return {"n": int(arr.size), "mean": float(arr.mean()), "sigma": float(arr.std(ddof=1)),
+            "skewness": float(m3 / m2 ** 1.5), "excess kurtosis": float(excess),
+            "raw kurtosis": float(excess + 3)}
+
+
+def normal_tail_probability(k, side="both"):
+    """P(Z < -k) ("left"), P(Z > k) ("right") or P(|Z| > k) ("both") for a standard normal Z."""
+    left = _STD_NORMAL.cdf(-k)
+    if side == "left" or side == "right":
+        return left
+    if side == "both":
+        return 2 * left
+    raise ValueError("side must be 'left', 'right' or 'both'")
+
+
+def historical_var_es(returns, level=0.99):
+    """Historical VaR and ES at ``level`` as positive losses: ``(var, es)``.
+
+    VaR = minus the (1 - level) quantile of the returns (numpy's default linear interpolation).
+    ES = minus the mean of the returns at or below that quantile (the average of the bad tail).
+    """
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+    arr = _clean(returns)
+    q = np.quantile(arr, 1 - level)
+    return float(-q), float(-arr[arr <= q].mean())
+
+
+def normal_var_es(mean, sigma, level=0.99):
+    """VaR and ES of a normal(mean, sigma) at ``level`` as positive losses: ``(var, es)``.
+
+    With z = the (1 - level) quantile of the standard normal (negative):
+    VaR = -(mean + sigma * z) and ES = -(mean - sigma * pdf(z) / (1 - level)).
+    """
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+    if sigma <= 0:
+        raise ValueError("sigma must be > 0")
+    z = _STD_NORMAL.inv_cdf(1 - level)
+    return float(-(mean + sigma * z)), float(-(mean - sigma * _STD_NORMAL.pdf(z) / (1 - level)))
