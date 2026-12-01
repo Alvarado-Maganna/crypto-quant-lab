@@ -144,6 +144,8 @@ def moments(x):
     arr = _clean(x)
     dev = arr - arr.mean()
     m2, m3, m4 = (dev ** 2).mean(), (dev ** 3).mean(), (dev ** 4).mean()
+    if m2 == 0:
+        raise ValueError("all returns are equal: skewness and kurtosis are undefined")
     excess = m4 / m2 ** 2 - 3
     return {"n": int(arr.size), "mean": float(arr.mean()), "sigma": float(arr.std(ddof=1)),
             "skewness": float(m3 / m2 ** 1.5), "excess kurtosis": float(excess),

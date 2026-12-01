@@ -6,8 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.metrics import (aggregate_log_returns, compound_simple_returns, log_returns,
-                         log_to_simple, portfolio_simple_return, simple_returns, simple_to_log)
+from src.metrics import (aggregate_log_returns, compound_simple_returns, consecutive_log_returns,
+                         historical_var_es, log_returns, log_to_simple, moments,
+                         normal_tail_probability, normal_var_es, portfolio_simple_return,
+                         simple_returns, simple_to_log)
 
 PRICES = pd.Series([100.0, 110.0, 99.0])   # +10%, then -10%
 
@@ -85,9 +87,6 @@ def test_compound_simple_returns_propagates_nan():
 
 # ---------------------------------------------------------------- notebook 15: distributions
 
-from src.metrics import (consecutive_log_returns, historical_var_es, moments,  # noqa: E402
-                         normal_tail_probability, normal_var_es)
-
 
 def test_moments_of_a_small_symmetric_sample():
     m = moments([-2.0, -1.0, 0.0, 1.0, 2.0])
@@ -112,6 +111,7 @@ def test_normal_tail_probability_known_values():
     assert normal_tail_probability(1.959964, "both") == pytest.approx(0.05, abs=1e-6)
     assert normal_tail_probability(3, "both") == pytest.approx(0.0026998, abs=1e-6)
     assert normal_tail_probability(3, "left") == normal_tail_probability(3, "right")
+    assert normal_tail_probability(1.644854, "right") == pytest.approx(0.05, abs=1e-6)
     with pytest.raises(ValueError):
         normal_tail_probability(3, "up")
 
@@ -146,3 +146,24 @@ def test_consecutive_log_returns_drops_the_return_across_a_gap():
     l = consecutive_log_returns(prices, pd.Timedelta(hours=1))
     assert list(l.index) == [idx[1], idx[3]]                 # 01:00 -> 04:00 jump is dropped
     assert l.iloc[0] == pytest.approx(math.log(1.1)) and l.iloc[1] == pytest.approx(0.0)
+
+
+def test_moments_rejects_constant_returns():
+    with pytest.raises(ValueError):
+        moments([0.01, 0.01, 0.01])
+
+
+def test_var_es_reject_bad_levels():
+    for bad in (0.0, 1.0, 1.5):
+        with pytest.raises(ValueError):
+            historical_var_es([-0.01, 0.02, 0.0], bad)
+        with pytest.raises(ValueError):
+            normal_var_es(0.0, 0.01, bad)
+
+
+def test_consecutive_log_returns_rejects_bad_input():
+    with pytest.raises(TypeError):
+        consecutive_log_returns([100.0, 101.0], pd.Timedelta(hours=1))
+    idx = pd.to_datetime(["2024-01-01 01:00", "2024-01-01 00:00"], utc=True)
+    with pytest.raises(ValueError):
+        consecutive_log_returns(pd.Series([100.0, 101.0], index=idx), pd.Timedelta(hours=1))
