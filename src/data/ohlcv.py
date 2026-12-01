@@ -214,13 +214,31 @@ def make_exchange(exchange_id):
     return getattr(ccxt, exchange_id)({"enableRateLimit": True})
 
 
+def retry_after_seconds(exchange):
+    """Seconds the server asked us to wait (HTTP ``Retry-After`` header), or None if absent.
+
+    ccxt stores the headers of the last response in ``exchange.last_response_headers``, also
+    when that response was an error. Only the "number of seconds" form is read; an HTTP-date or
+    a garbled value is ignored (we then fall back to our own backoff).
+    """
+    headers = getattr(exchange, "last_response_headers", None) or {}
+    value = next((v for k, v in headers.items() if str(k).lower() == "retry-after"), None)
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    return seconds if seconds >= 0 else None
+
+
 def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries=5,
-                          base_pause_s=1.0, sleep=time.sleep, price=None):
+                          base_pause_s=1.0, sleep=time.sleep, price=None, max_server_pause_s=300.0):
     """Call ``exchange.fetch_ohlcv`` once, retrying temporary failures with exponential backoff.
 
     Temporary failures are ccxt ``NetworkError`` subclasses: HTTP 429 (rate limit), time-outs,
-    5xx. We wait 1 s, 2 s, 4 s, ... between tries. HTTP 451/403 (blocked for your region / not
-    allowed) and HTTP 418 (IP banned for too many requests) are **not** retried: waiting does not
+    5xx. We wait 1 s, 2 s, 4 s, ... between tries. If the server sent a ``Retry-After`` header
+    (Binance does on 429), we wait at least that long (see ``retry_after_seconds``), unless it
+    asks for more than ``max_server_pause_s``: then we stop with an error instead of sleeping
+    silently for that long. HTTP 451/403 (blocked for your region / not allowed) and HTTP 418 (IP banned for too many requests) are **not** retried: waiting does not
     fix the first, and retrying makes the second longer. Both raise ``PermissionError``.
     Errors that are not network errors (e.g. a bad symbol) are raised immediately.
 
@@ -240,15 +258,23 @@ def fetch_page_with_retry(exchange, symbol, timeframe, since, limit, max_retries
         except NetworkError as error:
             message = str(error)
             if stop_code(message, IP_BANNED_CODES):
-                raise PermissionError(f"HTTP 418, IP banned by the exchange; stop downloading "
-                                      f"and wait (do not retry) for {symbol}: {message}") from error
+                raise PermissionError(f"HTTP 418: this IP is BANNED by the exchange (not a rate "
+                                      f"limit). Do NOT retry: stop and wait for the ban to "
+                                      f"expire. Symbol {symbol}: {message}") from error
             if stop_code(message, ACCESS_DENIED_CODES):
                 raise PermissionError(f"Access denied (region block?) for {symbol}: {message}") \
                     from error
             if attempt == max_retries:
                 raise RuntimeError(f"Still failing after {max_retries} retries: {message}") \
                     from error
-            sleep(base_pause_s * 2**attempt)
+            pause = base_pause_s * 2**attempt
+            # On a time-out there is no new response, so these are the previous response's headers;
+            # they rarely carry Retry-After, and at worst we wait longer than needed.
+            server_pause = retry_after_seconds(exchange)
+            if server_pause is not None and server_pause > max_server_pause_s:
+                raise RuntimeError(f"Server asked to wait {server_pause:.0f} s (Retry-After) for {symbol}, "
+                                   f"more than max_server_pause_s={max_server_pause_s:.0f}; try again later")                     from error
+            sleep(max(pause, server_pause) if server_pause is not None else pause)
 
 
 def fetch_ohlcv_window(exchange_id, symbol, start_utc, end_utc, timeframe="1m", now_utc=None,
