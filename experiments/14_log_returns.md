@@ -75,6 +75,7 @@ floating-point error (sum of logs = ln(P_end/P_start); ∏(1 + r) − 1 = true r
 |---|---|---|---|---|
 | 0 | Brief as given (sections a–e, five figures) | 2026-11-30 | — | run |
 | 1 | Added a linear drag column (365 × daily gap) next to the specified one | 2026-11-30 | the specified drag mixes compounding with the drag (see section 8) | both shown |
+| 2 | Removed the specified drag (arithmetic × 365 − compounded rate); kept only 365 × daily gap | 2026-11-30 | owner's decision: the specified version mixes compounding with the drag | one drag column |
 
 - **Total variants tried (n):** 2 (no performance metric is selected among them; no multiple-testing issue).
 
@@ -94,15 +95,15 @@ Main window = 2017-08-18 → 2025-11-30 (3,027 daily returns) unless stated.
 | Daily σ simple vs log (annualized √365) | 3.593% vs 3.631% (68.6% vs 69.4%); log +1.07% relative | 3,027 | measured (√365: assumption) |
 | Sum of logs vs ln(P_end/P_start); compounded simple vs true | \|error\| ≤ 1.3e-15 / ≤ 1.3e-13 | main window + 9 calendar years | measured |
 | Naive sum of simple returns vs true return | 502.7% vs 2,008.7% (1,000 → 6,027 vs 21,087 USDT) | 3,027 | measured |
-| Arithmetic vs geometric annualized | 60.62% vs 44.43%; drag as specified 162 USDT per 1,000 per year; linear 238 USDT (post-inspection) | 3,027 | measured (×365: convention) |
+| Volatility drag, 365 × daily gap | 23.84 pp of annual log growth = 238 USDT per 1,000 per year at a linear rate (post-inspection) | 3,027 | measured (×365: convention) |
 | Daily gap arithmetic − geometric vs σ²/2 | 6.53 vs 6.45 bps/day | 3,027 | measured / DERIVED |
 | Largest \|r\| day | 2020-03-12: −39.50% simple vs −50.26% log (10.76 pp) | 1 day | measured |
 | Share of cumulative simple − log from \|r\| > 5% / > 10% days | 72.1% (377 days, 12.5%) / 34.6% (72 days, 2.4%) | 3,027 | measured |
 | r²/2 vs exact simple − log, worst error | 0.0043 pp on \|r\| ≤ 5% days / 2.95 pp overall (2020-03-12) | 2,650 / 3,027 | DERIVED (approximation) |
-| Seen block: σ simple (annualized), drag | 2.311% (44.2%); drag as specified 24 / linear 97 USDT per 1,000 per year | 364 | measured (seen — descriptive only) |
+| Seen block: σ simple (annualized), drag | 2.311% (44.2%); drag 365 × daily gap 9.75 pp = 97 USDT per 1,000 per year (post-inspection) | 364 | measured (seen — descriptive only) |
 
-Tables and figures: `data/14_log_returns/outputs/*_20261130T190309Z.*` (gitignored; earlier stamps are
-partial or superseded runs from the same session and are kept, not overwritten).
+Tables and figures: `data/14_log_returns/outputs/*_20261201T025840Z.*` (gitignored; earlier stamps are
+partial or superseded runs and are kept, not overwritten).
 
 ### In-sample / Out-of-sample
 
@@ -122,7 +123,8 @@ Not applicable: no strategy, no benchmark comparison.
 
 | Change (post-inspection) | Reason | Effect on result |
 |---|---|---|
-| Added "drag, linear = 1,000 × 365 × daily gap" next to the specified drag 1,000 × (arithmetic × 365 − (exp(365 · mean log) − 1)) | The specified version compares a linear rate with a compounded one, so it mixes compounding with volatility drag; it is negative in 7 of 9 calendar years | Specified: 162 USDT per 1,000 per year (main window). Linear: 238 USDT. Both shown; the specified one is kept |
+| Added "drag, linear = 1,000 × 365 × daily gap" next to the specified drag 1,000 × (arithmetic × 365 − (exp(365 · mean log) − 1)) | The specified version compares a linear rate with a compounded one, so it mixes compounding with volatility drag; it is negative in 7 of 9 calendar years | Linear: 23.84 pp = 238 USDT per 1,000 per year (main window). The specified column was later removed (next row) |
+| Removed the specified drag from tables C1 and E2, Findings and the takeaways; renamed the remaining column "drag, 365 × daily gap (pp of annual log growth; USDT per 1,000 at a linear rate)" | Owner's decision after review: comparing the arithmetic mean × 365 with the compounded rate mixes the drag with compounding, so it is not used | No other figure changed (re-run 20261201T025840Z, all other tables identical) |
 | Partial calendar years 2017 (from 2017-08-18) and 2025 (to 2025-11-30) flagged, not dropped | They are the window edges | None on the window totals |
 
 ## 9. Conclusion
@@ -135,9 +137,8 @@ Not applicable: no strategy, no benchmark comparison.
   1. Log returns add over time and simple returns compound (errors ≤ 1.3e-13); the naive sum of simple
      returns gives 502.7% vs a true 2,008.7% (1,000 → 6,027 vs 21,087 USDT).
   2. Daily σ barely depends on the choice: 3.631% log vs 3.593% simple (+1.07%).
-  3. Arithmetic − geometric = 6.53 bps/day vs σ²/2 = 6.45 (DERIVED); 238 USDT per 1,000 per year on a
-     linear basis (post-inspection); the specified ×365-vs-compounded version gives 162 and flips sign in
-     7 of 9 years.
+  3. Arithmetic − geometric = 6.53 bps/day vs σ²/2 = 6.45 (DERIVED); 365 × the daily gap = 23.84 pp of
+     annual log growth, i.e. 238 USDT per 1,000 per year at a linear rate (post-inspection).
   4. The divergence is concentrated: |r| > 5% days (12.5% of days) carry 72.1% of the cumulative
      simple − log difference; r²/2 is off by 2.95 pp on 2020-03-12 but ≤ 0.0043 pp when |r| ≤ 5%.
 - **What would change my mind:** not applicable.
