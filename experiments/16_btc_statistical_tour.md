@@ -100,6 +100,7 @@ Not applicable: exploratory, no hypotheses. Nothing is judged against a criterio
 | 0 | Brief as given (sections 0–6) | 2026-12-02 | — | run |
 | 1 | Perp vs spot: Engle-Granger replaced by ADF on the log basis with β = 1 | 2026-12-02 | statsmodels `coint` returned t = −∞ (collinear pair, "not reliable") | perp rows now have finite statistics; BTC–ETH rows unchanged |
 | 2 | Layout and formatting only (legend positions, tiny p-values as "< 1e-10", 1c wording) | 2026-12-02 | readability after a run | no number changed |
+| 3 | Reviewer fixes: VR block intervals (20 / 5 / 60); GARCH − EWMA and MSE differences with block intervals; normal-simulation range in C1; half-lives "n/a" with p where not rejected; `years_needed` returns NaN for Sharpe ≤ 0; Findings strings computed; notes on multiple intervals, Ljung-Box, near-ATH n; Limitations made general (+ measured `arch` `.fix()` leak); takeaways 3–5, README reworded | 2026-12-03 | review of the branch | no earlier number changed; new intervals added; wording no longer claims a higher tail correlation than on other days, nor GARCH beating EWMA |
 
 - **Total variants tried (n):** 1 analysis. The near-ATH condition (section 1c) comes from notebook 10, where it
   was one of 13 label rows chosen after looking: that multiple testing is inherited and stated, not corrected.
@@ -116,7 +117,7 @@ Window = 2017-08-18 → 2025-11-30 (3,027 daily log returns) unless stated.
 |---|---|---|---|
 | Window / D3; seen block or holdout used? | all series end ≤ 2025-11-30 23:59 UTC (asserted after each load); no | 6 downloads | assumption (D3) / measured |
 | 1a Mean daily log return, whole window | 10.1 bps (1.01 USDT/day on 1,000), SE 6.6, t 1.53; 95% analytic −2.9 … 23.0, block-20 −3.1 … 23.5 bps | 3,027 days | measured |
-| 1a Years whose block-20 interval excludes 0 | 1 of 9 (2023) | 136–366 days per year | measured |
+| 1a Years whose block-20 interval excludes 0 | 1 of 9 (2023); 0.45 expected by chance if every mean were 0 | 136–366 days per year | measured |
 | 1b BTC Sharpe; years needed for t = 2 | 0.53 → 14.2 years; 8.29 available | 3,027 days | DERIVED (no risk-free, no costs, i.i.d.) |
 | 1c (i) Next-day simple return after near-ATH vs 0 | 34.7 bps (3.47 USDT); p 0.010 i.i.d., 0.028 block-20 (4.4 … 66.2 bps); block-60 −1.1 … 71.6 | 607 days, 42 episodes | measured (data-snooped condition) |
 | 1c (ii) Near-ATH minus all days | 18.1 bps (1.81 USDT); p 0.140 i.i.d.; block-20 −8.2 … 45.4 bps | 607 of 3,027 days | measured |
@@ -124,18 +125,18 @@ Window = 2017-08-18 → 2025-11-30 (3,027 daily log returns) unless stated.
 | 2a Daily ACF of r: lags outside band (robust band); Ljung-Box p(10) | 6 of 50 (4) vs 2.5; lag 1 −0.051; p 0.0057 | 3,027 days | measured |
 | 2a ACF of \|r\|: lags outside band, 1d / 1h | 50 / 50 of 50; lag 1 0.168 / 0.315 | 3,027 / 72,511 | measured |
 | 2a Hourly ACF of r | 20 of 50 outside (7 robust); lag 1 −0.044 | 72,511 hours | measured |
-| 2c σ 1h 73.9% vs 1d 69.4% | VR 0.881 (ACF-implied 0.888); of the −4.48 pp gap: hourly ACF lags 1–23 95%, gaps / window 1%, unexplained 7%, other days −3% | 2,998 complete days | measured (ACF part DERIVED) |
+| 2c σ 1h 73.9% vs 1d 69.4% | VR 0.881, block-20 interval 0.798–0.978 (block 5: 0.796–0.980; block 60: 0.779–1.004); ACF-implied 0.888 (same data: locates the gap, not independent evidence); of the −4.48 pp gap: hourly ACF lags 1–23 95%, gaps / window 1%, unexplained 7%, other days −3% | 2,998 complete days | measured (ACF part DERIVED) |
 | 3 ADF / KPSS at 5% | log price non-stationary by both (ADF p 0.66); returns stationary by both; funding: ADF stationary, KPSS not | 3,028 / 3,027 days; 6,821 payments | measured |
 | 3 Look-ahead z: opposite sign whole-window vs growing window | log price 32.9% of days; returns 0.9% | 2,998 / 2,997 days | measured |
-| 4 Mean QLIKE rolling / EWMA / GARCH; GARCH − rolling | 3.497 / 3.387 / 3.338; −0.158 (block-20 −0.279 … −0.050); best by year GARCH 5, EWMA 3 of 8 | 2,648 days, 2018-09-01 → 2025-11-30 | measured |
+| 4 Mean QLIKE rolling / EWMA / GARCH; differences with block-20 intervals | 3.497 / 3.387 / 3.338; GARCH − rolling −0.158 (−0.279 … −0.050); GARCH − EWMA −0.049 (−0.125 … 0.019); MSE differences: every interval contains 0; best by year GARCH 5, EWMA 3 of 8 | 2,648 days, 2018-09-01 → 2025-11-30 | measured |
 | 4 GARCH persistence, last monthly fit | α + β 0.9717, half-life 24.2 days; range 0.940–0.998 over 87 refits | 2,997 returns to 2025-10-31 | measured (model fit) |
 | 4 Sizing to 20 USDT per forecast σ: realized daily P&L σ by year | GARCH 15.0–22.0 USDT; fixed 1,000: 22.0–42.4 USDT | 2,648 days | measured (no costs) |
-| 5 BTC–ETH return correlation: all / worst 5% BTC days / normal-implied | 0.793 / 0.800 / 0.429; rolling 90 d 0.03–0.96 | 3,027 / 152 days | measured / DERIVED |
+| 5 BTC–ETH return correlation: all / worst 5% BTC days / normal-implied | 0.793 / 0.800 / 0.429 (middle 95% of 500 sims 0.297–0.555); worst − other days +0.093, block-20 −0.106 … +0.197 (contains 0); rolling 90 d 0.03–0.96 | 3,027 / 152 days | measured / DERIVED |
 | 5 Independent random walks with \|corr\| > 0.5: levels vs steps | 40.2% vs 0.0% | 1,000 pairs × 3,027 steps | simulated |
-| 5 Engle-Granger BTC–ETH (both directions) | whole p 0.32 / 0.30; sub-periods 0.16–0.79 / 0.39–0.71 | 3,028 days | measured (in-sample β) |
-| 5 Perp vs spot basis; ADF on log basis (β = 1) | mean −1.18 bps (σ 6.77; −0.12 USDT on 1,000); p 8.4e-09 whole, 0.20 in 2022–2023; half-life 1.1 d (mark: 2.8 d) | 2,276 days (mark 2,170) | measured (post-inspection test) |
+| 5 Engle-Granger BTC–ETH (both directions) | whole p 0.32 / 0.30; sub-periods 0.16–0.79 / 0.39–0.71; no half-life reported (null not rejected) | 3,028 days | measured (in-sample β) |
+| 5 Perp vs spot basis; ADF on log basis (β = 1) | mean −1.18 bps (σ 6.77; −0.12 USDT on 1,000); p 8.4e-09 whole, rejected in 2019–2021 and 2024–2025, not in 2022–2023 (p 0.20; mark 0.64); half-life 1.1 d (mark: 2.8 d) | 2,276 days (mark 2,170) | measured (post-inspection test) |
 
-Tables and figures: `data/16_btc_statistical_tour/outputs/*_20261203T020007Z.*` (gitignored; earlier stamps are
+Tables and figures: `data/16_btc_statistical_tour/outputs/*_20261203T024543Z.*` (gitignored; earlier stamps are
 development runs, kept, not overwritten).
 
 ### In-sample / Out-of-sample
@@ -160,6 +161,8 @@ Not applicable: no strategy, no benchmark comparison.
 |---|---|---|
 | Hourly ACF on the series joined across the 28 dropped gap returns | Gaps found in notebook 15; ACF needs a series without NaN | 28 of 72,510 lag-1 pairs are more than 1 hour apart |
 | Perp vs spot tested with ADF on ln perp − ln spot (β fixed at 1) instead of Engle-Granger | `coint` returned t = −∞ on a near-collinear pair | Finite test statistics; BTC–ETH unaffected |
+| Half-lives shown only where the test rejects at 5%, otherwise "n/a" with the p-value | A spread with a unit root has no half-life (review) | All BTC–ETH rows and perp P2 now "n/a" |
+| Intervals added for VR and for GARCH − EWMA; normal-simulation range in C1 | Review: point estimates were read as conclusions | VR < 1 holds with blocks of 5 and 20 days, not 60; GARCH vs EWMA not distinguishable; tail correlation above the normal, not above other days |
 
 ## 9. Conclusion
 
@@ -172,12 +175,15 @@ Not applicable: no strategy, no benchmark comparison.
      0.53 needs 14.2 years for t = 2 vs 8.3 available.
   2. Near-ATH next-day mean 34.7 bps: p 0.010 i.i.d., 0.028 block-20; the block-60 interval contains 0;
      vs all days +18.1 bps, p 0.14. Open, and snooped.
-  3. |r| autocorrelated at 50 of 50 lags; r at 6 (4 robust). Hourly ACF (lag 1 −0.044) gives VR 0.881 and
-     explains 95% of the 73.9% vs 69.4% σ gap.
-  4. Price non-stationary, returns stationary; GARCH persistence 0.972 (half-life 24 d) and best QLIKE (3.338);
-     sizing keeps daily P&L σ at 15–22 USDT vs 22–42 fixed.
-  5. BTC–ETH return correlation 0.79 (0.80 on BTC's worst 5% days vs 0.43 normal-implied); no cointegration
-     (p 0.30–0.32); perp basis −1.18 bps with a 1.1-day half-life.
+  3. Strong memory in the size of moves (|r|: 50 of 50 lags), much weaker in the sign (r: 6, 4 robust). The
+     1h vs 1d σ gap matches a small within-day cancellation: VR 0.881, block-20 interval 0.798–0.978 (block 60
+     reaches 1.004); stability not tested.
+  4. Price non-stationary, returns stationary; GARCH persistence 0.972 (half-life 24 d). By QLIKE, GARCH and
+     EWMA beat the rolling σ but are close to each other (GARCH − EWMA −0.049, interval −0.125 … 0.019); sizing
+     keeps daily P&L σ at 15–22 USDT vs 22–42 fixed.
+  5. BTC–ETH return correlation 0.79; on BTC's worst 5% days 0.80 vs 0.43 normal-implied (sims 0.30–0.56), but
+     not higher than on other days (gap interval contains 0); no cointegration (p 0.30–0.32); perp basis −1.18 bps,
+     half-life 1.1 d, unit root not rejected in 2022–2023.
 - **What would change my mind:** not applicable.
 - **Next step:** use these tools (block bootstrap, years needed, GARCH σ, past-only z) in the first
   pre-registered experiments; the near-ATH question needs a fresh, pre-registered test on data not yet seen.
