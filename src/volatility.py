@@ -225,3 +225,61 @@ def weekly_returns_from_daily(daily_close):
     ret = sundays / sundays.shift(1) - 1
     consecutive = sundays.index.to_series().diff() == pd.Timedelta(days=7)
     return ret[consecutive.to_numpy()]
+
+
+# --------------------------------------------------------------------------------------
+# One-step volatility forecasts and their losses (notebook 16)
+# --------------------------------------------------------------------------------------
+
+def ewma_variance_forecast(returns, lam=0.94, init=30):
+    """RiskMetrics EWMA variance forecast for each row, using only the rows **before** it.
+
+    ``s2_t = lam * s2_{t-1} + (1 - lam) * r_{t-1}**2`` (mean taken as 0). The recursion starts at
+    row ``init`` with the mean of the first ``init`` squared returns, so row ``init``'s forecast
+    uses rows ``0..init-1`` only; rows before it are NaN. Works on log or simple returns, in the
+    returns' units squared. The series must have no NaN (no gaps).
+    """
+    if not 0 < lam < 1:
+        raise ValueError("lam must be between 0 and 1")
+    r = pd.Series(returns, dtype=float)
+    if r.isna().any():
+        raise ValueError("returns must have no NaN")
+    if len(r) <= init:
+        raise ValueError("need more than init returns")
+    r2 = r.to_numpy() ** 2
+    out = np.full(len(r), np.nan)
+    s2 = r2[:init].mean()
+    out[init] = s2
+    for t in range(init + 1, len(r)):
+        s2 = lam * s2 + (1 - lam) * r2[t - 1]
+        out[t] = s2
+    return pd.Series(out, index=r.index, name="ewma_var")
+
+
+def qlike_loss(realized_var, forecast_var):
+    """QLIKE loss per period: ``ln(h) + rv / h`` (h = forecast variance, rv = realized proxy).
+
+    Lower is better. It punishes forecasts that are too low more than too high ones, and with a
+    noisy proxy such as r**2 it still ranks forecasts correctly on average (Patton, 2011).
+    """
+    h = np.asarray(forecast_var, dtype=float)
+    if np.any(h[~np.isnan(h)] <= 0):
+        raise ValueError("forecast variance must be > 0")
+    return np.log(h) + np.asarray(realized_var, dtype=float) / h
+
+
+def mse_variance_loss(realized_var, forecast_var):
+    """Squared error per period between the realized proxy and the forecast variance."""
+    return (np.asarray(realized_var, dtype=float) - np.asarray(forecast_var, dtype=float)) ** 2
+
+
+def half_life(phi):
+    """Periods for a shock to decay to half when it shrinks by a factor ``phi`` each period.
+
+    ``ln(0.5) / ln(phi)``, for 0 < phi < 1 (e.g. GARCH persistence alpha + beta, or an AR(1)
+    coefficient). phi = 0.5 gives 1 period; phi close to 1 gives a long half-life.
+    """
+    phi = float(phi)
+    if not 0 < phi < 1:
+        raise ValueError("phi must be between 0 and 1")
+    return math.log(0.5) / math.log(phi)
