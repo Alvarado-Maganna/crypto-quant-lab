@@ -282,9 +282,11 @@ def years_needed(sharpe_annual, t_target=2.0):
     The t-statistic of a mean return is ``Sharpe per period * sqrt(n periods)``, which in years is
     ``sharpe_annual * sqrt(years)`` (the per-period count cancels). Solving for years gives
     ``(t_target / sharpe_annual) ** 2``. Assumes independent returns with a constant Sharpe.
+
+    A Sharpe ratio <= 0 never reaches a positive target t, so it returns NaN (not a positive number
+    of years, which squaring would otherwise give). Works element-wise on arrays.
     """
     sr = np.asarray(sharpe_annual, dtype=float)
-    if np.any(sr == 0):
-        raise ValueError("a Sharpe ratio of 0 never reaches the target")
-    out = (t_target / sr) ** 2
+    with np.errstate(divide="ignore"):
+        out = np.where(sr > 0, (t_target / np.where(sr > 0, sr, 1.0)) ** 2, np.nan)
     return float(out) if out.ndim == 0 else out

@@ -263,5 +263,10 @@ def test_years_needed():
     assert years_needed(2.0) == pytest.approx(1.0)
     assert years_needed(0.5, t_target=3.0) == pytest.approx(36.0)
     assert list(years_needed(np.array([1.0, 2.0]))) == [4.0, 1.0]
-    with pytest.raises(ValueError):
-        years_needed(0.0)
+
+
+def test_years_needed_is_nan_for_non_positive_sharpe():
+    assert math.isnan(years_needed(0.0))
+    assert math.isnan(years_needed(-1.0))                 # not 4 years: squaring must not hide the sign
+    out = years_needed(np.array([-0.5, 0.0, 0.5]))
+    assert np.isnan(out[0]) and np.isnan(out[1]) and out[2] == pytest.approx(16.0)
