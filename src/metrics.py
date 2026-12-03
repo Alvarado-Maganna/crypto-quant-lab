@@ -11,7 +11,9 @@ Inputs can be pandas Series / DataFrames or NumPy arrays. "Consecutive" means co
 check for missing periods before computing returns (a gap would hide a multi-period return).
 
 Notebook 15 adds distribution tools: moments, normal tail probabilities, historical and normal
-VaR / ES, and log returns that skip gaps. Performance metrics come in M8.
+VaR / ES, and log returns that skip gaps. Notebook 16 adds sampling uncertainty: standard error,
+analytic and bootstrap confidence intervals (i.i.d. or circular block), and the years of data a
+Sharpe ratio needs to reach a target t-statistic. Performance metrics come in M8.
 """
 
 from __future__ import annotations
@@ -187,3 +189,104 @@ def normal_var_es(mean, sigma, level=0.99):
         raise ValueError("sigma must be > 0")
     z = _STD_NORMAL.inv_cdf(1 - level)
     return float(-(mean + sigma * z)), float(-(mean - sigma * _STD_NORMAL.pdf(z) / (1 - level)))
+
+
+# --------------------------------------------------------------------------------------
+# Sampling uncertainty (notebook 16)
+# --------------------------------------------------------------------------------------
+# A mean computed from data is itself a random number: another sample would give another value.
+# The standard error (SE) is the typical size of that sampling error. Confidence intervals here:
+# - analytic: mean +- z * SE, with z from the normal (1.96 at 95%); assumes independent draws;
+# - bootstrap: resample the data many times, recompute the statistic, and take the middle
+#   ``level`` share of the results (percentile interval). The i.i.d. bootstrap draws single
+#   observations; the **circular block** bootstrap draws runs of ``block_len`` consecutive
+#   observations (wrapping from the end back to the start), so short-range dependence such as
+#   volatility clustering survives inside each block.
+
+
+def standard_error(x):
+    """Standard error of the mean: sample sigma (ddof=1) / sqrt(n). NaNs are ignored."""
+    arr = _clean(x)
+    if arr.size < 2:
+        raise ValueError("need at least 2 non-NaN values")
+    return float(arr.std(ddof=1) / np.sqrt(arr.size))
+
+
+def _z_of_level(level):
+    if not 0 < level < 1:
+        raise ValueError("level must be between 0 and 1")
+    return _STD_NORMAL.inv_cdf(0.5 + level / 2)
+
+
+def mean_ci(x, level=0.95):
+    """Analytic confidence interval of the mean: ``(mean, low, high)`` with mean +- z * SE.
+
+    z comes from the normal distribution (1.96 at 95%). Valid for independent observations and
+    a large enough n; NaNs are ignored.
+    """
+    arr = _clean(x)
+    z = _z_of_level(level)
+    se = standard_error(arr)
+    m = float(arr.mean())
+    return m, m - z * se, m + z * se
+
+
+def resample_indices(n, block_len=None, rng=None):
+    """Positions ``0..n-1`` of one bootstrap resample of a series of length ``n``.
+
+    ``block_len=None``: i.i.d., each position drawn independently and uniformly.
+    ``block_len=b``: circular blocks, ceil(n / b) blocks of b consecutive positions, each starting
+    at a uniform random position and wrapping past ``n - 1`` back to 0; cut to length n.
+    """
+    rng = np.random.default_rng(rng)
+    if n < 1:
+        raise ValueError("n must be >= 1")
+    if block_len is None:
+        return rng.integers(0, n, size=n)
+    if int(block_len) != block_len or block_len < 1:
+        raise ValueError("block_len must be a positive integer or None")
+    block_len = int(block_len)
+    n_blocks = -(-n // block_len)                       # ceil(n / block_len)
+    starts = rng.integers(0, n, size=n_blocks)
+    idx = (starts[:, None] + np.arange(block_len)[None, :]) % n
+    return idx.ravel()[:n]
+
+
+def bootstrap_ci(x, stat=np.mean, n_boot=5_000, level=0.95, block_len=None, seed=None):
+    """Bootstrap percentile interval of ``stat``: ``(estimate, low, high)``.
+
+    ``estimate`` = ``stat`` on the original data. Each of the ``n_boot`` resamples has the same
+    length n as the data (``resample_indices``); ``low`` / ``high`` are the (1 - level) / 2 and
+    (1 + level) / 2 quantiles of the resampled statistics. ``seed`` makes the result reproducible.
+    NaNs are dropped first, so pass a series without gaps when ``block_len`` is used.
+    ``stat`` receives a 1-D NumPy array. To bootstrap a statistic of several aligned columns,
+    pass ``x = np.arange(n)`` and let ``stat`` index the columns with the resampled positions.
+    """
+    arr = _clean(x)
+    if np.issubdtype(np.asarray(x).dtype, np.integer):
+        arr = arr.astype(np.int64)                       # positions stay usable as indices
+    _z_of_level(level)
+    if n_boot < 1:
+        raise ValueError("n_boot must be >= 1")
+    rng = np.random.default_rng(seed)
+    stats = np.array([stat(arr[resample_indices(arr.size, block_len, rng)]) for _ in range(n_boot)],
+                     dtype=float)
+    alpha = (1 - level) / 2
+    low, high = np.quantile(stats, [alpha, 1 - alpha])
+    return float(stat(arr)), float(low), float(high)
+
+
+def years_needed(sharpe_annual, t_target=2.0):
+    """Years of data for the mean return to reach a t-statistic of ``t_target``.
+
+    The t-statistic of a mean return is ``Sharpe per period * sqrt(n periods)``, which in years is
+    ``sharpe_annual * sqrt(years)`` (the per-period count cancels). Solving for years gives
+    ``(t_target / sharpe_annual) ** 2``. Assumes independent returns with a constant Sharpe.
+
+    A Sharpe ratio <= 0 never reaches a positive target t, so it returns NaN (not a positive number
+    of years, which squaring would otherwise give). Works element-wise on arrays.
+    """
+    sr = np.asarray(sharpe_annual, dtype=float)
+    with np.errstate(divide="ignore"):
+        out = np.where(sr > 0, (t_target / np.where(sr > 0, sr, 1.0)) ** 2, np.nan)
+    return float(out) if out.ndim == 0 else out

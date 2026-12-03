@@ -178,3 +178,44 @@ def test_hourly_returns_of_a_utc_day_compound_to_its_daily_return():
     daily = step_returns(daily_close, DAY)
     compounded = (1 + hourly).groupby(hourly.index.floor("D")).prod() - 1
     assert compounded.loc[daily.index].to_numpy() == pytest.approx(daily.to_numpy())
+
+
+# --- One-step forecasts and losses (notebook 16) ----------------------------------------
+
+from src.volatility import ewma_variance_forecast, half_life, mse_variance_loss, qlike_loss  # noqa: E402
+
+
+def test_ewma_by_hand_uses_only_the_past():
+    r = pd.Series([0.1, -0.1, 0.2, 0.0, 0.3])
+    f = ewma_variance_forecast(r, lam=0.5, init=2)
+    assert f.iloc[:2].isna().all()
+    assert f.iloc[2] == pytest.approx(0.01)                     # mean of 0.01, 0.01
+    assert f.iloc[3] == pytest.approx(0.5 * 0.01 + 0.5 * 0.04)  # adds r[2]**2
+    assert f.iloc[4] == pytest.approx(0.5 * 0.025 + 0.5 * 0.0)  # adds r[3]**2
+    # changing a later return never changes an earlier forecast
+    r2 = r.copy()
+    r2.iloc[4] = 5.0
+    assert ewma_variance_forecast(r2, lam=0.5, init=2).equals(f)
+
+
+def test_ewma_rejects_bad_input():
+    with pytest.raises(ValueError):
+        ewma_variance_forecast(pd.Series([0.1, np.nan, 0.2, 0.1]), init=1)
+    with pytest.raises(ValueError):
+        ewma_variance_forecast(pd.Series([0.1, 0.2]), lam=1.0, init=1)
+
+
+def test_qlike_is_smallest_at_the_true_variance():
+    rv = 0.04
+    grid = np.array([0.01, 0.02, 0.04, 0.08, 0.16])
+    losses = qlike_loss(rv, grid)
+    assert np.argmin(losses) == 2
+    assert qlike_loss(0.04, 0.04) == pytest.approx(math.log(0.04) + 1)
+    assert mse_variance_loss(0.04, 0.01) == pytest.approx(0.0009)
+
+
+def test_half_life():
+    assert half_life(0.5) == pytest.approx(1.0)
+    assert half_life(0.9) == pytest.approx(6.5788, abs=1e-4)
+    with pytest.raises(ValueError):
+        half_life(1.0)

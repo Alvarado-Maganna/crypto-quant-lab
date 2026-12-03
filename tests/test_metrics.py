@@ -167,3 +167,106 @@ def test_consecutive_log_returns_rejects_bad_input():
     idx = pd.to_datetime(["2024-01-01 01:00", "2024-01-01 00:00"], utc=True)
     with pytest.raises(ValueError):
         consecutive_log_returns(pd.Series([100.0, 101.0], index=idx), pd.Timedelta(hours=1))
+
+
+# --- Sampling uncertainty (notebook 16) -------------------------------------------------
+
+from src.metrics import bootstrap_ci, mean_ci, resample_indices, standard_error, years_needed  # noqa: E402
+
+
+def test_standard_error_by_hand_and_ignores_nan():
+    # x = [1, 2, 3, 4]: mean 2.5, sample variance 5/3, SE = sqrt(5/3) / 2
+    assert standard_error([1, 2, 3, 4]) == pytest.approx(math.sqrt(5 / 3) / 2)
+    assert standard_error([1, 2, np.nan, 3, 4]) == pytest.approx(math.sqrt(5 / 3) / 2)
+
+
+def test_standard_error_needs_two_values():
+    with pytest.raises(ValueError):
+        standard_error([1.0])
+
+
+def test_mean_ci_by_hand():
+    m, lo, hi = mean_ci([1, 2, 3, 4], level=0.95)
+    se = math.sqrt(5 / 3) / 2
+    assert m == 2.5
+    assert lo == pytest.approx(2.5 - 1.959964 * se, abs=1e-6)
+    assert hi == pytest.approx(2.5 + 1.959964 * se, abs=1e-6)
+    _, lo90, hi90 = mean_ci([1, 2, 3, 4], level=0.90)
+    assert hi90 - lo90 < hi - lo                      # a lower level gives a narrower interval
+
+
+def test_resample_length_is_n():
+    for block_len in (None, 1, 7, 20, 60, 500):
+        assert len(resample_indices(101, block_len, rng=0)) == 101
+
+
+def test_block_resample_keeps_runs_of_consecutive_positions():
+    idx = resample_indices(50, block_len=10, rng=3)
+    steps = np.diff(idx) % 50                          # wrap-around counts as consecutive
+    # inside each block of 10 the next position is always +1 (mod n)
+    for b in range(5):
+        assert (steps[b * 10: b * 10 + 9] == 1).all()
+
+
+def test_resample_rejects_bad_block_len():
+    with pytest.raises(ValueError):
+        resample_indices(10, block_len=0)
+    with pytest.raises(ValueError):
+        resample_indices(10, block_len=2.5)
+
+
+def test_bootstrap_is_reproducible_with_seed():
+    x = np.random.default_rng(1).normal(size=200)
+    a = bootstrap_ci(x, np.mean, n_boot=300, block_len=10, seed=42)
+    b = bootstrap_ci(x, np.mean, n_boot=300, block_len=10, seed=42)
+    c = bootstrap_ci(x, np.mean, n_boot=300, block_len=10, seed=43)
+    assert a == b
+    assert a != c
+    assert a[0] == pytest.approx(x.mean())             # the estimate is the statistic on the data
+
+
+def test_block_len_1_matches_iid_in_distribution():
+    # a circular block of length 1 is one uniform draw: same distribution as the i.i.d. bootstrap
+    x = np.random.default_rng(2).normal(size=300)
+    _, lo_iid, hi_iid = bootstrap_ci(x, np.mean, n_boot=4_000, seed=5)
+    _, lo_b1, hi_b1 = bootstrap_ci(x, np.mean, n_boot=4_000, block_len=1, seed=6)
+    width = hi_iid - lo_iid
+    assert hi_b1 - lo_b1 == pytest.approx(width, rel=0.08)
+    assert lo_b1 == pytest.approx(lo_iid, abs=0.05 * width)
+
+
+def test_coverage_is_about_95_percent_on_simulated_normals():
+    rng = np.random.default_rng(7)
+    true_mean, n, trials = 0.3, 80, 400
+    hits_analytic = hits_boot = 0
+    for i in range(trials):
+        x = rng.normal(true_mean, 1.0, n)
+        _, lo, hi = mean_ci(x)
+        hits_analytic += lo <= true_mean <= hi
+        if i < 150:                                     # bootstrap is slower: fewer trials
+            _, lo, hi = bootstrap_ci(x, np.mean, n_boot=400, seed=i)
+            hits_boot += lo <= true_mean <= hi
+    assert 0.91 <= hits_analytic / trials <= 0.98
+    assert 0.87 <= hits_boot / 150 <= 0.99
+
+
+def test_bootstrap_of_several_columns_through_positions():
+    a = np.array([1.0, 2.0, 3.0, 4.0])
+    b = np.array([10.0, 20.0, 30.0, 40.0])
+    est, lo, hi = bootstrap_ci(np.arange(4), lambda i: (b[i] - a[i]).mean(), n_boot=200, seed=0)
+    assert est == pytest.approx(22.5)
+    assert lo <= est <= hi
+
+
+def test_years_needed():
+    assert years_needed(1.0) == 4
+    assert years_needed(2.0) == pytest.approx(1.0)
+    assert years_needed(0.5, t_target=3.0) == pytest.approx(36.0)
+    assert list(years_needed(np.array([1.0, 2.0]))) == [4.0, 1.0]
+
+
+def test_years_needed_is_nan_for_non_positive_sharpe():
+    assert math.isnan(years_needed(0.0))
+    assert math.isnan(years_needed(-1.0))                 # not 4 years: squaring must not hide the sign
+    out = years_needed(np.array([-0.5, 0.0, 0.5]))
+    assert np.isnan(out[0]) and np.isnan(out[1]) and out[2] == pytest.approx(16.0)
