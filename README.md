@@ -43,6 +43,12 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   −51.9% from the high; round trip 20.0 bps spot vs 10.0 bps perp (taker, VIP 0, 1,000 USDT); perp funding
   3.16 bps/day since 2020-01-27 but 0.96 in the last 12 months, so the spot/perp break-even is 3.2 or
   10.4 days (DERIVED: assumed fees, measured spread and funding, no cost of capital).
+- [16 · A statistical tour of BTC](notebooks/16_btc_statistical_tour.ipynb): a descriptive tour of Binance
+  spot BTC/USDT, 2017-08-17 → 2025-11-30: sampling noise (analytic and block-bootstrap intervals), autocorrelation,
+  stationarity, volatility forecasts (rolling σ, EWMA, GARCH) and BTC–ETH / perp–spot co-movement, with a one-page
+  portrait. Key numbers: mean daily return 10.1 bps with t = 1.53 (a 0.53 Sharpe needs ~14 years to reach t = 2);
+  |r| autocorrelated at all 50 daily lags while r is not; GARCH persistence 0.972 (24-day half-life); BTC–ETH
+  return correlation 0.79 but no cointegration (Engle-Granger p ≈ 0.3).
 
 ## Decisions
 
