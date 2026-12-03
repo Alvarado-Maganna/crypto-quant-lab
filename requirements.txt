@@ -7,4 +7,5 @@ ipykernel==7.4.0      # lets VS Code / Jupyter run notebooks with this .venv
 ccxt==4.5.92          # unified client for crypto exchange APIs (OHLCV candles)
 pyarrow==26.0.1       # engine pandas uses to read/write Parquet files
 statsmodels==0.15.0   # statistical models and tests for time series (Phase 2)
+arch==9.0.0           # GARCH volatility models (notebook 16)
 pytest==9.2.0         # runs the unit tests in tests/
