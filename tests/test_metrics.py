@@ -270,3 +270,105 @@ def test_years_needed_is_nan_for_non_positive_sharpe():
     assert math.isnan(years_needed(-1.0))                 # not 4 years: squaring must not hide the sign
     out = years_needed(np.array([-0.5, 0.0, 0.5]))
     assert np.isnan(out[0]) and np.isnan(out[1]) and out[2] == pytest.approx(16.0)
+
+
+# --- Performance metrics (notebook 17) ---------------------------------------------------------
+
+from src.metrics import (annualize_sharpe, cagr, calmar, downside_deviation,  # noqa: E402
+                         drawdown_durations, drawdown_series, max_drawdown, psr, sharpe,
+                         sharpe_standard_error, sortino)
+
+RET_C = [0.07, -0.01, -0.01, -0.01]
+RET_D = [0.03, 0.03, 0.03, -0.05]
+
+
+def test_cagr_round_trip_to_start_is_zero():
+    assert cagr([1000, 2000, 1000], years=2) == pytest.approx(0.0)
+
+
+def test_cagr_doubling_in_one_year():
+    assert cagr([1000, 1500, 2000], years=1) == pytest.approx(1.0)
+    assert cagr([1000, 4000], years=2) == pytest.approx(1.0)        # x4 in 2 years = x2 per year
+
+
+def test_max_drawdown_and_durations_class_example():
+    eq = [1000, 1200, 900, 1100, 1300]
+    assert max_drawdown(eq) == pytest.approx(-0.25)
+    assert np.allclose(drawdown_series(eq), [0, 0, -0.25, 1100 / 1200 - 1, 0])
+    ep = drawdown_durations(eq)
+    assert len(ep) == 1
+    row = ep.iloc[0]
+    assert row["depth"] == pytest.approx(-0.25)
+    assert row["peak_to_trough"] == 1 and row["peak_to_recovery"] == 3 and row["recovered"]
+    assert (row["peak"], row["trough"], row["recovery"]) == (1, 2, 4)
+
+
+def test_drawdown_not_recovered_is_censored():
+    eq = pd.Series([100, 120, 90, 80, 110],
+                   index=pd.date_range("2024-01-01", periods=5, freq="D", tz="UTC"))
+    ep = drawdown_durations(eq)
+    row = ep.iloc[0]
+    assert not row["recovered"] and row["recovery"] is None
+    assert row["peak_to_trough"] == 2
+    assert row["peak_to_recovery"] == 3                   # peak (day 1) -> last day (day 4): censored
+    assert row["peak"] == eq.index[1] and row["trough"] == eq.index[3]
+
+
+def test_drawdown_episodes_sorted_by_depth():
+    ep = drawdown_durations([100, 90, 100, 50, 100, 101])
+    assert list(ep["depth"]) == pytest.approx([-0.5, -0.1])
+    assert ep["recovered"].all()
+
+
+def test_sharpe_same_for_c_and_d_but_sortino_differs():
+    assert sharpe(RET_C) == pytest.approx(0.25)
+    assert sharpe(RET_D) == pytest.approx(0.25)
+    assert sortino(RET_C) == pytest.approx(1.1547, abs=1e-4)
+    assert sortino(RET_D) == pytest.approx(0.40)
+    assert downside_deviation(RET_D) == pytest.approx(0.025)       # sqrt(0.05**2 / 4): ALL days
+
+
+def test_annualization_uses_sqrt_of_periods():
+    assert sharpe(RET_C, periods_per_year=365) == pytest.approx(0.25 * math.sqrt(365))
+    assert annualize_sharpe(0.25) == pytest.approx(0.25 * math.sqrt(365))
+    assert np.allclose(annualize_sharpe(np.array([0.1, 0.2]), 4), [0.2, 0.4])
+
+
+def test_calmar_class_example():
+    assert calmar(0.20, -0.40) == pytest.approx(0.5)
+
+
+def test_psr_and_lo_standard_errors():
+    rng = np.random.default_rng(0)
+    r = rng.normal(0.001, 0.02, 2_000)
+    # PSR = 0.5 exactly when the benchmark equals the estimate
+    assert psr(r, sr_star=sharpe(r)) == pytest.approx(0.5)
+    # PSR grows with n for a positive Sharpe: the same returns repeated 4 times
+    r_pos = r - r.mean() + 0.002
+    assert psr(np.tile(r_pos, 4)) > psr(r_pos) > 0.5
+    # the PSR error is Lo's error plus a skewness and a kurtosis term; both vanish at skew 0, kurt 3
+    m = moments(r)
+    sr = m["mean"] / m["sigma"]
+    extra = -m["skewness"] * sr + (m["raw kurtosis"] - 3) / 4 * sr ** 2
+    se_psr, se_lo = sharpe_standard_error(r, "psr"), sharpe_standard_error(r, "lo")
+    assert se_psr ** 2 == pytest.approx(se_lo ** 2 + extra / (m["n"] - 1), rel=1e-12)
+    assert se_lo == pytest.approx(math.sqrt((1 + sr ** 2 / 2) / (m["n"] - 1)))
+
+
+def test_psr_error_equals_lo_with_skew_0_and_kurtosis_3(monkeypatch):
+    import src.metrics as mt
+    fake = {"n": 1_000, "mean": 0.001, "sigma": 0.02, "skewness": 0.0, "excess kurtosis": 0.0,
+            "raw kurtosis": 3.0}
+    monkeypatch.setattr(mt, "moments", lambda _: fake)
+    assert mt.sharpe_standard_error([0.0], "psr") == pytest.approx(mt.sharpe_standard_error([0.0], "lo"))
+
+
+def test_fat_tails_widen_the_psr_error():
+    rng = np.random.default_rng(1)
+    r = rng.standard_t(3, 3_000) * 0.01 + 0.001
+    assert sharpe_standard_error(r, "psr") > sharpe_standard_error(r, "lo")
+
+
+def test_sharpe_standard_error_rejects_unknown_method():
+    with pytest.raises(ValueError):
+        sharpe_standard_error(RET_C, "bootstrap")
