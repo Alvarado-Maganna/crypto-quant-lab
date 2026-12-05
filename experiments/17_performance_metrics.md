@@ -12,7 +12,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Title:** Performance metrics (Phase 2, M8): buy & hold, SMA(20) and a random benchmark graded with the same
   metrics, on the same window, after costs
 - **Date created:** 2026-12-05
-- **Status:** done (pre-registered; 4 hypotheses: 4 confirmed, H1 and H4 at the edge of simulation noise)
+- **Status:** done (pre-registered; 4 hypotheses: 4 confirmed, H1 and H4 at the edge of simulation noise; H4 "at the threshold"). Reviewer report: `experiments/17_performance_metrics_review.md`
 - **Related notebook(s):** `notebooks/17_performance_metrics.ipynb`; code in `src/metrics.py` (`annualize_sharpe`,
   `sharpe`, `sortino`, `downside_deviation`, `cagr`, `drawdown_series`, `max_drawdown`, `drawdown_durations`,
   `calmar`, `sharpe_standard_error`, `psr`) and `src/long_flat.py` (`close_at_end`); tests in
@@ -73,7 +73,7 @@ four hypotheses were fixed in the brief before any code ran (translated from Spa
   shuffled separately and interleaved from the same first state (`shuffle_spells`), so the number of trades and
   the time in the market are exactly the SMA's.
 - **Costs:** `src/costs.py`, spot taker: fee 0.10% per side (assumed, Binance VIP 0) plus the measured spread +
-  impact at the traded size (notebook 07; about 0.0008 bps per side at 1,000 USDT, negligible). Buy & hold pays
+  impact at the traded size (notebook 07; ≤ ~0.1 bps per side at the traded sizes, negligible). Buy & hold pays
   the entry on the first day and the exit on the last; the SMA and the random paths pay on every position
   change, and a position open on the last day is sold then (`close_at_end`). No funding (spot).
 - **Sizing:** 100% of equity while long (`fraction_all_in`), 1x, no leverage.
@@ -98,9 +98,9 @@ four hypotheses were fixed in the brief before any code ran (translated from Spa
 | Hypothesis | Confirmed | Refuted | Inconclusive |
 |---|---|---|---|
 | H1 | SMA net Sharpe < 95th percentile of the random runs | SMA net Sharpe ≥ 95th percentile | — |
-| H2 | B&H PSR(simple) > 0.95 and PSR(log) ≤ 0.95 | both on the same side of 0.95 (or the opposite split) | — |
+| H2 | B&H PSR(simple) > 0.95 and PSR(log) ≤ 0.95 | both on the same side of 0.95; *(post-inspection: added when coding, not in the brief)* also the opposite split (simple ≤ 0.95 < log) | — |
 | H3 | SMA max DD shallower **and** paired 95% CI of the Sharpe difference contains 0 | SMA DD equal or worse, or CI excludes 0 | — |
-| H4 | analytic vs bootstrap within ±20% for B&H **and** > 20% apart for the SMA | the opposite, or within ±20% for both | > 20% apart for both (not covered by the refutation rule) |
+| H4 | analytic vs bootstrap within ±20% for B&H **and** > 20% apart for the SMA | the opposite, or within ±20% for both | *(post-inspection: added when coding, not in the brief)* > 20% apart for both |
 
 ## 6. Variants log
 
@@ -126,7 +126,7 @@ missing candles, signal truncation test 9 cuts / 0 mismatches. Simulated 1,000 U
 | SMA(20): final equity, CAGR | 17,617 USDT; 41.7% | 3,007 days | measured |
 | Buy & hold: max DD | −83.2% (3,640 USDT lost from a 4,374 peak, 2017-12-17 → 2018-12-16); 364 days to the trough, 1,074 to recovery | 1 episode | measured |
 | SMA(20): max DD | −66.8% (16,621 USDT lost from a 24,879 peak, 2021-02-22 → 2023-01-06); 683 days to the trough, **not recovered** (≥ 1,742 days, censored) | 1 episode | measured |
-| Sharpe (rf = 0, simple) ± analytic SE; PSR | B&H 0.88 ± 0.35, PSR 0.994; SMA 0.98 ± 0.34, PSR 0.998 | 3,007 days | measured; SE DERIVED |
+| Sharpe (rf = 0, simple) ± analytic SE; PSR | B&H 0.88, standard error 0.35 (95% interval ±0.69), PSR 0.994; SMA 0.98, standard error 0.34, PSR 0.998 | 3,007 days | measured; SE DERIVED |
 | Sortino; Calmar | B&H 1.30, 0.53; SMA 1.58, 0.62 | 3,007 days / 1 episode | measured |
 | Costs paid | B&H 21.95 USDT (2 sides); SMA 3,421.02 USDT (332 sides) | sides | measured (fee assumed) |
 | Random: median Sharpe [p5, p95] | 0.56 [0.15, 1.00]; SMA at the 94.6th percentile, 5.4% of random ≥ SMA | 1,000 paths | measured (simulated) |
@@ -157,24 +157,26 @@ missing candles, signal truncation test 9 cuts / 0 mismatches. Simulated 1,000 U
 
 | Change (post-inspection) | Reason | Effect on result |
 |---|---|---|
-| Section 7b: binomial band of the share of random ≥ SMA, and the bootstrap / analytic ratio with 10 other seeds (18–27) | H1 and H4 landed next to their thresholds | None on the verdicts (they stay as pre-registered). H1 band 4.0%–6.8% straddles 5%; the SMA ratio ranges 1.142–1.217 and crosses 1.20 in 2 of 10 seeds, so with most seeds H4 would read "refuted". |
-| `close_at_end` added to `src/long_flat.py` (not a post-inspection change: written before the first run) | `run_long_flat` marks an open position without an exit cost; the brief asks buy & hold to pay its exit on the last day | Buy & hold pays ≈ 20.75 USDT more; the SMA and random paths pay their exit if long on the last day |
-| Spread + impact included next to the 0.10% fee (choice before running) | `src/costs.py` spot taker, as in notebook 12 | ≈ 0.0008 bps per side at 1,000 USDT: negligible |
+| Section 7b: binomial band of the share of random ≥ SMA; after review, sensitivity only, the bootstrap / analytic ratio with 5 additional seeds (18–22) | H1 and H4 landed next to their thresholds | None on the verdicts (they stay as pre-registered). H1 band 4.0%–6.8% straddles 5%. SMA ratio 1.142–1.217: 1 seed above 1.20, 4 at or below (buy & hold 1.018–1.055: 0 above). H4 labeled "at the threshold" in Findings. |
+| Verdict branches H2 "refuted (opposite split)" and H4 "inconclusive" | added when coding, not in the brief (reviewer point 8) | None: neither branch applies |
+| Random benchmark recovery durations: median / percentiles from recovered paths only, with the share not recovered (38.6% for the max DD, 50.3% for the longest time under water) | reviewer point 3: unrecovered durations are only lower bounds | Labeled "optimistic bias"; no verdict uses them |
+| `close_at_end` added to `src/long_flat.py` (not a post-inspection change: written before the first run) | `run_long_flat` marks an open position without an exit cost; the brief asks buy & hold to pay its exit on the last day | Buy & hold pays ≈ 20.95 USDT more (fee + spread at ≈ 20.8k USDT); the SMA and random paths pay their exit if long on the last day |
+| Spread + impact included next to the 0.10% fee (choice before running) | `src/costs.py` spot taker, as in notebook 12 | ≤ ~0.1 bps per side at the traded sizes (up to ≈ 25k USDT): negligible |
 
 ## 9. Conclusion
 
 - **Verdict:** H1 confirmed (SMA Sharpe 0.985 < random p95 0.997); H2 confirmed (B&H PSR 0.994 simple vs 0.933
   log); H3 confirmed (max DD −66.8% vs −83.2%, Sharpe difference CI [−0.41, 0.59] contains 0); H4 confirmed (ratio
-  1.054 for B&H, 1.201 for the SMA). H1 and H4 sit inside their simulation noise (section 8).
+  1.054 for B&H, 1.201 for the SMA: **at the threshold**). H1 and H4 sit inside their simulation noise (section 8).
 - **Multiple testing:** one rule, no search; the four hypotheses are descriptive checks, not trading claims.
 - **Key takeaways** *(max 5, each backed by a number):*
   1. Buy & hold ended richer (20,754 vs 17,617 USDT) with a deeper drawdown (−83.2% vs −66.8%); the SMA paid
      3,421 USDT of costs over 332 sides and its max drawdown is not recovered after ≥ 1,742 days.
-  2. Sharpe ratios carry ≈ ±0.35 of error on 3,007 days; the paired difference (0.10, CI −0.41 to 0.59) is noise.
+  2. Sharpe ratios have a standard error of 0.35 on 3,007 days (95% interval ±0.69); the paired difference (0.10, CI −0.41 to 0.59) is noise.
   3. The SMA's timing is at the 94.6th percentile of random timing with the same exposure: at the edge of luck.
   4. Simple vs log returns change buy & hold's Sharpe from 0.88 to 0.53 and its PSR from 0.994 to 0.933.
   5. The analytic and bootstrap errors agree for buy & hold (1.05) and less for the SMA (1.20), but that last gap
-     is within seed noise (1.14–1.22).
+     is at the threshold: 4 of 5 additional seeds (18–22) give 1.20 or less (range 1.14–1.22).
 - **What would change my mind:** an SMA Sharpe clearly above the random 95th percentile on the seen block, or a
   paired Sharpe difference whose interval excludes 0.
 - **Next step:** reuse these metrics in the Phase 4 backtester; grade any future rule against the same three

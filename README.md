@@ -54,7 +54,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   a random benchmark with the SMA's exact trades and exposure, graded with the same metrics (CAGR, drawdown and its
   durations, Sharpe, Sortino, Calmar, Sharpe error, PSR) on BTC/USDT spot 2017-09-06 → 2025-11-30, after costs, on
   1,000 USDT. Key numbers: buy & hold 20,754 USDT (Sharpe 0.88, max DD −83.2%) vs SMA 17,617 USDT (Sharpe 0.98,
-  max DD −66.8%, 3,421 USDT of costs); Sharpe error ≈ ±0.35, paired difference 0.10 [−0.41, 0.59]; the SMA sits
+  max DD −66.8%, 3,421 USDT of costs); Sharpe standard error 0.35 (95% interval ±0.69), paired difference 0.10 [−0.41, 0.59]; the SMA sits
   at the 94.6th percentile of random timing; all four pre-registered hypotheses confirmed, H1 and H4 at the edge of
   simulation noise.
 
