@@ -372,3 +372,30 @@ def test_fat_tails_widen_the_psr_error():
 def test_sharpe_standard_error_rejects_unknown_method():
     with pytest.raises(ValueError):
         sharpe_standard_error(RET_C, "bootstrap")
+
+
+def test_sortino_and_downside_deviation_refuse_empty_input():
+    with pytest.raises(ValueError):
+        sortino([])
+    with pytest.raises(ValueError):
+        downside_deviation([np.nan])
+
+
+def test_sortino_with_a_nonzero_threshold():
+    # excess over 0.01: [0.01, -0.02]; downside deviation = sqrt((0 + 0.02**2) / 2) over ALL days
+    r = [0.02, -0.01]
+    assert downside_deviation(r, threshold=0.01) == pytest.approx(math.sqrt(0.0002))
+    assert sortino(r, threshold=0.01) == pytest.approx((0.005 - 0.01) / math.sqrt(0.0002))
+
+
+def test_cagr_is_minus_one_when_the_account_is_wiped_out():
+    assert cagr([1000, 500, 0], years=1) == -1.0
+    assert cagr([1000, -10], years=2) == -1.0
+
+
+def test_sharpe_standard_error_refuses_a_non_positive_variance_term(monkeypatch):
+    import src.metrics as mt
+    fake = {"n": 100, "mean": 2.0, "sigma": 1.0, "skewness": 5.0, "excess kurtosis": 0.0, "raw kurtosis": 3.0}
+    monkeypatch.setattr(mt, "moments", lambda _: fake)       # 1 - 5*2 + 0.5*4 = -7 < 0
+    with pytest.raises(ValueError):
+        mt.sharpe_standard_error([0.0], "psr")

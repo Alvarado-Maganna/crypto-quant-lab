@@ -140,7 +140,8 @@ class Run:
     """Result of ``run_long_flat``. All money in USDT; series indexed by segment start."""
     seg: pd.DataFrame          # the segments used
     equity: pd.Series          # equity at each segment end (marked at its exit price)
-    costs: pd.DataFrame        # cost parts paid at each segment start (fee, spread_impact, stress)
+    costs: pd.DataFrame        # cost parts paid at each segment start (fee, spread_impact, stress);
+                               # after close_at_end, the last row also holds the exit paid at its END
     funding: pd.Series         # funding paid during each segment (negative = received)
     trades: pd.DataFrame       # one row per side traded
     initial: float
@@ -324,7 +325,9 @@ def close_at_end(run, cost=None):
     ``run_long_flat`` marks an open position at the last exit price with no exit cost; this charges
     the exit so every account ends in cash. Returns a new ``Run``: the last equity value is reduced
     by the cost, the cost is added to the last row of ``costs`` and a "sell" row is appended to
-    ``trades`` (time = the last segment's end). A flat run is returned unchanged. Spot only: a run
+    ``trades`` (time = the last segment's end). Note: ``costs`` is indexed by segment START, so this
+    exit cost sits on the last row's start time although it is paid at the segment's END (totals
+    are right; read the timing from ``trades``). A flat run is returned unchanged. Spot only: a run
     with funding is refused (its quantity drifts, and the perpetual exit is not modelled here).
     """
     if run.funding is not None and float(np.abs(run.funding).sum()) > 0:

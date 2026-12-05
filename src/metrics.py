@@ -450,6 +450,8 @@ def sharpe_standard_error(returns, method="psr"):
         var = 1 - m["skewness"] * sr + (m["raw kurtosis"] - 1) / 4 * sr ** 2
     else:
         raise ValueError("method must be 'psr' or 'lo'")
+    if var <= 0:
+        raise ValueError(f"variance term {var:.4g} <= 0 (extreme skewness for this Sharpe): no standard error")
     return float(np.sqrt(var / (n - 1)))
 
 

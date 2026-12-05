@@ -331,3 +331,13 @@ def test_close_at_end_leaves_a_flat_run_unchanged():
     cost = partial(per_side_parts, venue=SPOT, spread_impact=False)
     run = run_long_flat(seg_from([1, 0, 0], [100, 110, 80, 50]), cost=cost)
     assert close_at_end(run, cost) is run
+
+
+def test_close_at_end_refuses_a_run_with_funding():
+    from dataclasses import replace
+
+    from src.long_flat import close_at_end
+    run = run_long_flat(seg_from([1, 1, 1], [100, 110, 99, 120]))
+    with_funding = replace(run, funding=pd.Series(1.0, index=run.equity.index))
+    with pytest.raises(ValueError):
+        close_at_end(with_funding)
