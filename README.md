@@ -50,6 +50,13 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   |r| autocorrelated at all 50 daily lags, r only weakly (6 of 50; 4 with a clustering-robust band); GARCH
   persistence 0.972 (24-day half-life), GARCH and EWMA close to each other; BTC–ETH return correlation 0.79 (0.80 on
   BTC's worst 5% days) but no cointegration (Engle-Granger p ≈ 0.3).
+- [17 · Performance metrics](notebooks/17_performance_metrics.ipynb): buy & hold, the SMA(20) of notebook 12 and
+  a random benchmark with the SMA's exact trades and exposure, graded with the same metrics (CAGR, drawdown and its
+  durations, Sharpe, Sortino, Calmar, Sharpe error, PSR) on BTC/USDT spot 2017-09-06 → 2025-11-30, after costs, on
+  1,000 USDT. Key numbers: buy & hold 20,754 USDT (Sharpe 0.88, max DD −83.2%) vs SMA 17,617 USDT (Sharpe 0.98,
+  max DD −66.8%, 3,421 USDT of costs); Sharpe error ≈ ±0.35, paired difference 0.10 [−0.41, 0.59]; the SMA sits
+  at the 94.6th percentile of random timing; all four pre-registered hypotheses confirmed, H1 and H4 at the edge of
+  simulation noise.
 
 ## Decisions
 
