@@ -129,6 +129,7 @@ missing candles, signal truncation test 9 cuts / 0 mismatches. Simulated 1,000 U
 | Sharpe (rf = 0, simple) ± analytic SE; PSR | B&H 0.88, standard error 0.35 (95% interval ±0.69), PSR 0.994; SMA 0.98, standard error 0.34, PSR 0.998 | 3,007 days | measured; SE DERIVED |
 | Sortino; Calmar | B&H 1.30, 0.53; SMA 1.58, 0.62 | 3,007 days / 1 episode | measured |
 | Costs paid | B&H 21.95 USDT (2 sides); SMA 3,421.02 USDT (332 sides) | sides | measured (fee assumed) |
+| Final equity before costs (same runs at cost 0; post-inspection) | B&H 20,795 USDT; SMA 24,574 USDT; random median 5,019 [p5 886, p95 29,248] | 3,007 days | measured |
 | Random: median Sharpe [p5, p95] | 0.56 [0.15, 1.00]; SMA at the 94.6th percentile, 5.4% of random ≥ SMA | 1,000 paths | measured (simulated) |
 | Sharpe SMA − B&H, paired block bootstrap 95% | 0.10 [−0.41, 0.59] | 3,007 days, 5,000 resamples | measured |
 | SE bootstrap / analytic | B&H 1.054; SMA 1.201 | 5,000 resamples | measured |
@@ -161,6 +162,10 @@ missing candles, signal truncation test 9 cuts / 0 mismatches. Simulated 1,000 U
 | Verdict branches H2 "refuted (opposite split)" and H4 "inconclusive" | added when coding, not in the brief (reviewer point 8) | None: neither branch applies |
 | Random benchmark recovery durations: median / percentiles from recovered paths only, with the share not recovered (38.6% for the max DD, 50.3% for the longest time under water) | reviewer point 3: unrecovered durations are only lower bounds | Labeled "optimistic bias"; no verdict uses them |
 | `close_at_end` added to `src/long_flat.py` (not a post-inspection change: written before the first run) | `run_long_flat` marks an open position without an exit cost; the brief asks buy & hold to pay its exit on the last day | Buy & hold pays ≈ 20.95 USDT more (fee + spread at ≈ 20.8k USDT); the SMA and random paths pay their exit if long on the last day |
+| Table A1: final equity before costs (same runs, cost 0) | owner's post-inspection request: show what costs took, compounded | None on any figure or verdict. SMA 24,574 → 17,617 USDT net; B&H 20,795 → 20,754 |
+| Findings: firmness column (computed from section 7b) | owner's post-inspection request | None on the verdicts: H2 and H3 firm; H1 and the SMA part of H4 at the threshold |
+| Limitations: reconciliation with notebook 12 | owner's post-inspection request: 12 reported B&H 34.67% and SMA 23.1% | None. Same costs per side; different windows: 12's 34.67% is spot B&H on its perp window (2020-01-27 → 2026-11-16), its 23.1% the 1d SMA on its spot full window (2018-01-08 → 2026-11-16, B&H 17.03% there); here 2017-09-06 → 2025-11-30 |
+| Key takeaway 1: USDT lost from the peak | owner's post-inspection request | None: wording; the SMA lost more USDT (16,621 vs 3,640) despite a shallower % drawdown |
 | Spread + impact included next to the 0.10% fee (choice before running) | `src/costs.py` spot taker, as in notebook 12 | ≤ ~0.1 bps per side at the traded sizes (up to ≈ 25k USDT): negligible |
 
 ## 9. Conclusion
@@ -170,7 +175,8 @@ missing candles, signal truncation test 9 cuts / 0 mismatches. Simulated 1,000 U
   1.054 for B&H, 1.201 for the SMA: **at the threshold**). H1 and H4 sit inside their simulation noise (section 8).
 - **Multiple testing:** one rule, no search; the four hypotheses are descriptive checks, not trading claims.
 - **Key takeaways** *(max 5, each backed by a number):*
-  1. Buy & hold ended richer (20,754 vs 17,617 USDT) with a deeper drawdown (−83.2% vs −66.8%); the SMA paid
+  1. Buy & hold ended richer (20,754 vs 17,617 USDT) with a deeper drawdown in % (−83.2% vs −66.8%) but a smaller
+     one in USDT lost from the peak (3,640 vs 16,621, from a 4,374 vs a 24,879 USDT peak); the SMA paid
      3,421 USDT of costs over 332 sides and its max drawdown is not recovered after ≥ 1,742 days.
   2. Sharpe ratios have a standard error of 0.35 on 3,007 days (95% interval ±0.69); the paired difference (0.10, CI −0.41 to 0.59) is noise.
   3. The SMA's timing is at the 94.6th percentile of random timing with the same exposure: at the edge of luck.
