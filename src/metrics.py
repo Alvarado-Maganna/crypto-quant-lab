@@ -498,8 +498,9 @@ def expected_max_sharpe(n_trials, sharpe_variance):
     ``sharpe_variance`` V is the variance of the trials' Sharpe ratios (per period, e.g. daily).
     Assumes the N Sharpe ratios are independent and normal; it approximates the expected maximum of N
     standard normals (about 2% high at N = 10, under 1% at N = 100). ``n_trials`` may be a non-integer
-    (an "effective" N); N = 1 returns 0 (one trial: no selection). Just above 1 the approximation
-    is poor (it turns negative near N = 1). Raises ``ValueError`` if N < 1 or V < 0.
+    (an "effective" N); N = 1 returns 0 (one trial: no selection). Just above N = 1 the raw formula
+    turns negative (a poor approximation there), so the result is clipped at 0: the best of N >= 1
+    trials is never expected below a single trial. Raises ``ValueError`` if N < 1 or V < 0.
     """
     if n_trials < 1:
         raise ValueError("n_trials must be >= 1")
@@ -509,13 +510,14 @@ def expected_max_sharpe(n_trials, sharpe_variance):
         return 0.0
     g = EULER_GAMMA
     z = (1 - g) * _STD_NORMAL.inv_cdf(1 - 1 / n_trials) + g * _STD_NORMAL.inv_cdf(1 - 1 / (n_trials * np.e))
-    return float(np.sqrt(sharpe_variance) * z)
+    return float(np.sqrt(sharpe_variance) * max(0.0, z))
 
 
-def deflated_sharpe(sharpe, n_obs, skew, kurtosis, n_trials, sharpe_variance):
+def deflated_sharpe(sr, n_obs, skew, kurtosis, n_trials, sharpe_variance):
     """Deflated Sharpe Ratio: the PSR with ``SR* = expected_max_sharpe(n_trials, sharpe_variance)``.
 
-    **Everything per period** (for daily returns: the DAILY Sharpe, ``n_obs`` = number of days and
+    ``sr`` is the selected strategy's Sharpe ratio. **Everything per period** (for daily returns: the
+    DAILY Sharpe, ``n_obs`` = number of days and
     ``sharpe_variance`` = variance of the trials' DAILY Sharpe ratios). Never mix in annualized values:
     an annual Sharpe with a daily n gives a wrong answer without any error.
     ``skew`` and ``kurtosis`` are the selected strategy's sample skewness and RAW kurtosis (normal = 3),
@@ -523,7 +525,7 @@ def deflated_sharpe(sharpe, n_obs, skew, kurtosis, n_trials, sharpe_variance):
     With ``n_trials = 1`` it equals ``psr`` with SR* = 0.
     """
     sr_star = expected_max_sharpe(n_trials, sharpe_variance)
-    return _psr_from_moments(sharpe, n_obs, skew, kurtosis, sr_star)
+    return _psr_from_moments(sr, n_obs, skew, kurtosis, sr_star)
 
 
 def effective_n_trials(returns=None, *, corr=None):

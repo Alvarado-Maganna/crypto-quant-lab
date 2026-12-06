@@ -423,6 +423,16 @@ def test_expected_max_grows_with_n_and_with_the_variance():
     assert expected_max_sharpe(10, 0.0) == 0.0
 
 
+def test_expected_max_is_clipped_at_zero_just_above_one_trial():
+    # raw formula at N = 1.01: 0.42278 * Phi^-1(0.0099) + 0.57722 * Phi^-1(0.6358) < 0 -> clipped to 0
+    assert expected_max_sharpe(1.01, 1.0) == 0.0
+    assert expected_max_sharpe(1.2, 0.5) == 0.0
+    assert expected_max_sharpe(2, 1.0) > 0                       # from N = 2 on the clip is inactive
+    ns = np.linspace(1, 3, 201)
+    vals = [expected_max_sharpe(n, 1.0) for n in ns]
+    assert all(v >= 0 for v in vals) and all(a <= b for a, b in zip(vals, vals[1:]))   # continuous at 1, rising
+
+
 def test_expected_max_scales_with_the_standard_deviation():
     assert expected_max_sharpe(12, 0.25) == pytest.approx(0.5 * expected_max_sharpe(12, 1.0))
 
@@ -442,7 +452,7 @@ def test_expected_max_matches_monte_carlo_of_standard_normals(n):
 
 
 def test_dsr_falls_as_the_number_of_trials_grows():
-    args = dict(sharpe=0.05, n_obs=3_000, skew=-0.2, kurtosis=6.0, sharpe_variance=0.02 ** 2)
+    args = dict(sr=0.05, n_obs=3_000, skew=-0.2, kurtosis=6.0, sharpe_variance=0.02 ** 2)
     dsr = [deflated_sharpe(n_trials=n, **args) for n in (1, 5, 12, 100)]
     assert all(a > b for a, b in zip(dsr, dsr[1:]))
     assert all(0 < d < 1 for d in dsr)
