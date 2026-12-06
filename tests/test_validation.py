@@ -69,6 +69,25 @@ def test_rolling_respects_its_length():
         assert train.size in (730, 731)                              # 365 + 365 or 365 + 366 days
 
 
+def test_expanding_respects_a_later_train_start():
+    later = pd.Timestamp("2019-01-01", tz="UTC")                     # after the first day of DAYS
+    splits = walk_forward_splits(DAYS, YEARS, "expanding", later)
+    for train, test in splits:
+        assert DAYS[train].min() == later
+        assert DAYS[train].max() == DAYS[test].min() - pd.Timedelta(days=1)
+    assert splits[0][0].size == 365                                  # 2019 only
+
+
+def test_rolling_window_across_29_february():
+    start = pd.Timestamp("2024-02-29", tz="UTC")                     # a leap day: 2 years back does not exist
+    train, test = walk_forward_splits(DAYS, [("2024-02-29", "2024-03-01")], "rolling", "2018-03-05",
+                                      rolling_years=2)[0]
+    assert DAYS[test].tolist() == [start]
+    assert DAYS[train].min() == pd.Timestamp("2022-02-28", tz="UTC")  # DateOffset rolls back to 28 February
+    assert DAYS[train].max() == pd.Timestamp("2024-02-28", tz="UTC")
+    assert train.size == 731                                         # 2022-02-28 → 2024-02-28 inclusive
+
+
 def test_walk_forward_rejects_bad_input():
     with pytest.raises(ValueError):
         walk_forward_splits(DAYS, YEARS, "rolling", "2018-03-05")                 # no rolling_years
@@ -137,6 +156,10 @@ def test_purged_rejects_bad_input():
         purged_kfold_splits(DAYS, 6, label_horizon=-1)
     with pytest.raises(ValueError):
         purged_kfold_splits(DAYS[::-1], 6)                            # not sorted
+    with pytest.raises(ValueError):
+        purged_kfold_detail(DAYS, 6, label_horizon=1, embargo=2.5)    # not a whole number of days
+    with pytest.raises(ValueError):
+        purged_kfold_detail(DAYS, 6, label_horizon=1.5, embargo=20)
 
 
 # --- shuffled k-fold ---------------------------------------------------------------------------------

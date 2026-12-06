@@ -12,7 +12,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Title:** Time-series validation (Phase 2, M10): choose the best SMA length on some days, grade it on others,
   with three splitters (shuffled k-fold, purged k-fold with embargo, walk-forward)
 - **Date created:** 2026-12-06
-- **Status:** done (pre-registered; H1, H2, H3 and H4 refuted, all at the threshold). Reviewer: not run yet (needs the owner's go-ahead)
+- **Status:** done (pre-registered; H1, H2, H3 and H4 refuted, all at the threshold). Reviewer: run 2026-12-06 on commits e0fce22 + bb57631, "request changes" (1 blocking: a wrong count in takeaway 3; the rest minor); report in `experiments/19_time_series_validation_review.md`, all points 1–9 applied
 - **Related notebook(s):** `notebooks/19_time_series_validation.ipynb`; code in `src/validation.py`; tests in
   `tests/test_validation.py`; holdout policy in `experiments/holdout-log.md`.
 - **Branch / PR:** `feat/19-time-series-validation`
@@ -176,6 +176,7 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
 | k-fold out-of-sample Sharpe | shuffled seeds 19–23: 0.893, 1.044, 0.914, 1.215, 0.900; purged (emb. 20 and 200): 0.893 | common | measured |
 | SMA(40) chosen | shuffled: 23 of 30 folds (5 seeds); purged: 4 of 6; expanding WF: 3 of 6 | — | measured |
 | DSR of notebook 18's winner, V (b) | N = 12: 0.962 (= 18's (b)); N = 18 (cumulative): 0.943 | common | DERIVED (data, not a verdict) |
+| Precomputed series (start 2018-03-05) vs fresh accounts (start 2020-01-01), Sharpe difference [paired 95% CI] | oracle SMA(40) −0.00002 [−0.00003, −0.00001]; SMA(20) +0.00040 [−0.00000, +0.00130]; buy & hold +0.00027 [−0.00000, +0.00088] | WF days | measured (table K2, added after review) |
 
 ### In-sample vs out-of-sample (the meta-rule)
 
@@ -207,6 +208,15 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
 | H1's difference printed with 5 decimals (and the count of seeds above 0) | at 3 decimals the seed-19 difference showed as "−0.000"; checked: the two out-of-sample series differ on 737 days and their Sharpe ratios differ by −0.00001 (a real tie, not a bug) | display only; the verdict follows the rule (shuffled ≤ purged → refuted) |
 | Figure layout (legends below the plots, shorter tick labels) | labels overlapped | none |
 | Data load stops instead of downloading if the cache is missing | the brief says "do not download" | none (the cache was present) |
+| **After review (1, blocking):** takeaway 3 corrected: the rolling window chose 100, 30, 40, 100, 200, 40 = four different lengths, switching five times (it said "five different lengths"); also in section 9 here | reviewer point 1 | wording; no number in any table changes |
+| **After review (2):** Limitations: the "±0.4" error replaced by the formula SE ≈ 1/√years (Lo, daily data, annual Sharpe near 1); "the difference is small" (precomputed series starting 2018-03-05) replaced by a measurement: new table K2, Sharpe difference precomputed − fresh account on the walk-forward days for the three fixed comparators, paired block bootstrap (20 days, 5,000, seed 19) | reviewer point 2; owner: measure it if it is a Sharpe difference | K2: differences ≤ 0.0004 Sharpe, every CI within ±0.0014; no verdict changes |
+| **After review (3):** H1's seed range in the verdict table printed with 5 decimals (−0.00001 to +0.32211) | reviewer point 3 | display only; seed 19 stays ≤ 0, so H1's firmness stays "at the threshold" (pre-registered: firm only if the 5 seeds fall on the same side); verdict unchanged (refuted) |
+| **After review (4):** status line updated; this table; full review saved in `experiments/19_time_series_validation_review.md` | reviewer point 4 | none |
+| **After review (5):** takeaway 4 reworded: shuffling moved the grade by 0.00 to +0.32 depending on the seed (median +0.02; the largest ≈ 0.9 standard errors), instead of "barely changed" | reviewer point 5 | wording |
+| **After review (6):** a paragraph in section 5 and sentences in takeaways 2 and 5: walk-forward optimism mixes the selection bonus with a change of regime (choosing days are earlier, 2018–2019 never measured), so it is not comparable one-to-one with k-fold optimism, least of all for the rolling window | reviewer point 6 | wording |
+| **After review (7):** `purged_kfold_detail` docstring and the notebook's definition explain that label horizon 1 is conservative (consecutive labels only touch at one endpoint) | reviewer point 7 | none |
+| **After review (8):** three tests added: a later `train_start` in expanding mode, a rolling window whose test starts on 29 February (2 years back = 28 February), and non-integer embargo / label horizon rejected | reviewer point 8 (optional; owner asked for them) | test cases 29 → 31 (all pass) |
+| **After review (9):** comment in `choose()`: an exact tie goes to the earlier length in the grid | reviewer point 9 | none (no tie occurred) |
 
 ## 9. Conclusion
 
@@ -221,8 +231,9 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
      SMA(40) and 1.53 for the oracle SMA(40) on the same days; buy & hold has 1.01 there.
   2. In USDT on 1,000 from 2020-01-01: walk-forward 7,310, buy & hold 12,595, fixed SMA(20) 4,149, oracle SMA(40)
      27,166. Optimism (DERIVED, not compounded): 114 USDT (expanding) and 253 USDT (rolling).
-  3. The best length moves: 100, 150, 40, 100, 40, 40 (expanding); five different lengths in six years (rolling).
-  4. Shuffled vs purged: a tie with seed 19, up to +0.32 with other seeds; shuffling picks SMA(40) in 23 of 30 folds.
+  3. The best length moves: 100, 150, 40, 100, 40, 40 (expanding); 100, 30, 40, 100, 200, 40 (rolling): four different lengths, switching five times in six years.
+  4. Shuffled vs purged: the grade moved by 0.00 to +0.32 depending on the seed (median +0.02; a tie with seed 19);
+     shuffling picks SMA(40) in 23 of 30 folds.
   5. Rolling vs expanding: indistinguishable (CI [−0.34, +0.43]); the rolling window flatters itself more in-sample
      (1.58 vs 1.23).
 - **What would change my mind:** a walk-forward Sharpe clearly above buy & hold's on the same days, across other

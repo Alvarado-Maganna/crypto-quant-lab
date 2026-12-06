@@ -128,6 +128,10 @@ def purged_kfold_detail(index, k, label_horizon=0, embargo=0):
     - **embargoed**: the next ``embargo`` positions after the purged zone, ``b + h`` to ``b + h + embargo - 1``
       (cut at the end of the data), because what follows the test block may still be correlated with it;
     - **train**: everything else.
+
+    Choosing ``label_horizon``: for daily returns from the open of day t to the open of day t+1, day t's label
+    ends exactly where day t+1's begins, so consecutive labels only touch. ``label_horizon = 1`` treats that
+    shared endpoint as an overlap: a conservative choice that purges one extra day on each side of the block.
     """
     idx = _check_index(index)
     n = len(idx)
