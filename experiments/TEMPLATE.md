@@ -67,6 +67,21 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 | **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
 | **Inconclusive** | *anything in between, or fewer than N trades* |
 
+## 5b. Trials
+
+> *Blocks selection bias: the best of N tries looks good even with no edge. Count the tries BEFORE running, and keep
+> counting across experiments that reuse the same data (the Deflated Sharpe Ratio needs this N).*
+
+- **Written on:** YYYY-MM-DD *(before running)*
+- **N (this experiment) and the variants tested:** *e.g. N = 12: SMA lengths 5, 10, ..., 200.*
+- **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
+- **Cumulative trials on the SAME dataset** *(every earlier test on these data counts, including inherited ones;
+  "N unknown" is allowed but must be written):*
+
+| Experiment | Dataset (exchange, symbol, frequency) | Dates (UTC) | Variants (N) | Cumulative N |
+|---|---|---|---|---|
+| | | | | |
+
 ## 6. Variants log
 
 > *Blocks hidden multiple testing. With n independent variants and no edge, P(at least one looks significant at 5%) = 1 − 0.95^n

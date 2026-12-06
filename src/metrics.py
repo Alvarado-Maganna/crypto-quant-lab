@@ -15,7 +15,9 @@ VaR / ES, and log returns that skip gaps. Notebook 16 adds sampling uncertainty:
 analytic and bootstrap confidence intervals (i.i.d. or circular block), and the years of data a
 Sharpe ratio needs to reach a target t-statistic. Notebook 17 (M8) adds performance metrics of an
 equity curve: CAGR, drawdowns and their durations, Sharpe, Sortino, Calmar, the standard error of the
-Sharpe ratio and the Probabilistic Sharpe Ratio (PSR).
+Sharpe ratio and the Probabilistic Sharpe Ratio (PSR). Notebook 18 (M9) adds multiple-testing tools:
+the expected maximum Sharpe of N skill-less trials, the Deflated Sharpe Ratio (DSR) and the
+effective number of trials.
 """
 
 from __future__ import annotations
@@ -441,18 +443,25 @@ def sharpe_standard_error(returns, method="psr"):
     Both use ``n - 1`` (as the PSR paper) so they coincide exactly when skew = 0 and kurt = 3; Lo
     writes n, a difference of 1/(2n) in relative terms. Neither accounts for autocorrelation.
     """
+    if method not in ("psr", "lo"):
+        raise ValueError("method must be 'psr' or 'lo'")
     m = moments(returns)
     sr = m["mean"] / m["sigma"]
-    n = m["n"]
     if method == "lo":
-        var = 1 + sr ** 2 / 2
-    elif method == "psr":
-        var = 1 - m["skewness"] * sr + (m["raw kurtosis"] - 1) / 4 * sr ** 2
-    else:
-        raise ValueError("method must be 'psr' or 'lo'")
+        return _sharpe_se_from_moments(sr, m["n"], 0.0, 3.0)
+    return _sharpe_se_from_moments(sr, m["n"], m["skewness"], m["raw kurtosis"])
+
+
+def _sharpe_se_from_moments(sr, n_obs, skew, kurtosis):
+    """``sqrt((1 - skew * SR + (kurtosis - 1) / 4 * SR**2) / (n - 1))``: the formula behind
+    ``sharpe_standard_error`` from summary numbers (per-period SR, RAW kurtosis: normal = 3).
+    With skew = 0 and kurtosis = 3 it is Lo's ``sqrt((1 + SR**2 / 2) / (n - 1))``."""
+    if n_obs < 2:
+        raise ValueError("need n_obs >= 2")
+    var = 1 - skew * sr + (kurtosis - 1) / 4 * sr ** 2
     if var <= 0:
         raise ValueError(f"variance term {var:.4g} <= 0 (extreme skewness for this Sharpe): no standard error")
-    return float(np.sqrt(var / (n - 1)))
+    return float(np.sqrt(var / (n_obs - 1)))
 
 
 def psr(returns, sr_star=0.0):
@@ -462,5 +471,84 @@ def psr(returns, sr_star=0.0):
     ``sharpe_standard_error(returns, "psr")``. A probability between 0 and 1 (0.5 when SR equals
     ``sr_star``; it grows with n when SR > sr_star).
     """
-    sr = sharpe(returns)
-    return float(_STD_NORMAL.cdf((sr - sr_star) / sharpe_standard_error(returns, "psr")))
+    m = moments(returns)
+    return _psr_from_moments(sharpe(returns), m["n"], m["skewness"], m["raw kurtosis"], sr_star)
+
+
+def _psr_from_moments(sr, n_obs, skew, kurtosis, sr_star):
+    """PSR from summary numbers: ``Phi((SR - sr_star) / SE)``, SE from ``_sharpe_se_from_moments``."""
+    return float(_STD_NORMAL.cdf((sr - sr_star) / _sharpe_se_from_moments(sr, n_obs, skew, kurtosis)))
+
+
+# --------------------------------------------------------------------------------------
+# Multiple testing: Deflated Sharpe Ratio (notebook 18, M9)
+# --------------------------------------------------------------------------------------
+# Trying N variants and keeping the best one inflates its Sharpe even when none has an edge: the
+# maximum of N noisy Sharpe ratios grows with N. The Deflated Sharpe Ratio (Bailey & Lopez de Prado
+# 2014) is the PSR with the benchmark SR* raised to the Sharpe that the best of N skill-less trials
+# is expected to reach. Everything here is PER PERIOD (daily Sharpe, n_obs = number of days).
+
+EULER_GAMMA = 0.5772156649015329          # Euler-Mascheroni constant
+
+
+def expected_max_sharpe(n_trials, sharpe_variance):
+    """Expected maximum of ``n_trials`` skill-less Sharpe ratios (true Sharpe 0), Bailey & Lopez de
+    Prado (2014): ``sqrt(V) * ((1 - g) * Phi^-1(1 - 1/N) + g * Phi^-1(1 - 1/(N e)))``, g = Euler's gamma.
+
+    ``sharpe_variance`` V is the variance of the trials' Sharpe ratios (per period, e.g. daily).
+    Assumes the N Sharpe ratios are independent and normal; it approximates the expected maximum of N
+    standard normals (about 2% high at N = 10, under 1% at N = 100). ``n_trials`` may be a non-integer
+    (an "effective" N); N = 1 returns 0 (one trial: no selection). Just above 1 the approximation
+    is poor (it turns negative near N = 1). Raises ``ValueError`` if N < 1 or V < 0.
+    """
+    if n_trials < 1:
+        raise ValueError("n_trials must be >= 1")
+    if sharpe_variance < 0:
+        raise ValueError("sharpe_variance must be >= 0")
+    if n_trials == 1:
+        return 0.0
+    g = EULER_GAMMA
+    z = (1 - g) * _STD_NORMAL.inv_cdf(1 - 1 / n_trials) + g * _STD_NORMAL.inv_cdf(1 - 1 / (n_trials * np.e))
+    return float(np.sqrt(sharpe_variance) * z)
+
+
+def deflated_sharpe(sharpe, n_obs, skew, kurtosis, n_trials, sharpe_variance):
+    """Deflated Sharpe Ratio: the PSR with ``SR* = expected_max_sharpe(n_trials, sharpe_variance)``.
+
+    **Everything per period** (for daily returns: the DAILY Sharpe, ``n_obs`` = number of days and
+    ``sharpe_variance`` = variance of the trials' DAILY Sharpe ratios). Never mix in annualized values:
+    an annual Sharpe with a daily n gives a wrong answer without any error.
+    ``skew`` and ``kurtosis`` are the selected strategy's sample skewness and RAW kurtosis (normal = 3),
+    the same convention as ``psr`` / ``sharpe_standard_error``. Returns P(true Sharpe > SR*), 0 to 1.
+    With ``n_trials = 1`` it equals ``psr`` with SR* = 0.
+    """
+    sr_star = expected_max_sharpe(n_trials, sharpe_variance)
+    return _psr_from_moments(sharpe, n_obs, skew, kurtosis, sr_star)
+
+
+def effective_n_trials(returns=None, *, corr=None):
+    """Effective number of independent trials: ``rho + (1 - rho) * N``, clipped to [1, N].
+
+    ``rho`` is the mean of the off-diagonal correlations of the N trials. Pass either ``returns`` (a
+    DataFrame, one column per trial, or a 2-D array with trials in columns; Pearson correlation on
+    the rows without NaN) or ``corr`` (an N x N correlation matrix). rho = 0 gives N (independent
+    trials), rho = 1 gives 1 (all the same trial). A rough rule of thumb, not an exact count.
+    """
+    if (returns is None) == (corr is None):
+        raise ValueError("pass exactly one of returns or corr")
+    if corr is None:
+        df = returns if isinstance(returns, pd.DataFrame) else pd.DataFrame(np.asarray(returns, dtype=float))
+        c = df.dropna().corr().to_numpy()
+    else:
+        c = np.asarray(corr, dtype=float)
+        if c.ndim != 2 or c.shape[0] != c.shape[1]:
+            raise ValueError("corr must be a square matrix")
+        if not np.allclose(c, c.T) or not np.allclose(np.diag(c), 1.0):
+            raise ValueError("corr must be symmetric with ones on the diagonal")
+    n = c.shape[0]
+    if n < 2:
+        raise ValueError("need at least 2 trials")
+    if np.isnan(c).any():
+        raise ValueError("correlation undefined (a trial with zero variance?)")
+    rho = float((c.sum() - np.trace(c)) / (n * (n - 1)))
+    return float(np.clip(rho + (1 - rho) * n, 1, n))
