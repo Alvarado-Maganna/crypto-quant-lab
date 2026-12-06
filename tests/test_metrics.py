@@ -399,3 +399,96 @@ def test_sharpe_standard_error_refuses_a_non_positive_variance_term(monkeypatch)
     monkeypatch.setattr(mt, "moments", lambda _: fake)       # 1 - 5*2 + 0.5*4 = -7 < 0
     with pytest.raises(ValueError):
         mt.sharpe_standard_error([0.0], "psr")
+
+
+# --------------------------------------------------------------------------------------
+# Multiple testing: expected maximum Sharpe, Deflated Sharpe, effective N (notebook 18)
+# --------------------------------------------------------------------------------------
+from src.metrics import deflated_sharpe, effective_n_trials, expected_max_sharpe  # noqa: E402
+
+
+def test_one_trial_has_no_selection_bonus_and_dsr_equals_psr():
+    assert expected_max_sharpe(1, 0.5) == 0.0
+    rng = np.random.default_rng(18)
+    r = rng.standard_t(4, 2_500) * 0.02 + 0.001
+    m = moments(r)
+    dsr = deflated_sharpe(sharpe(r), m["n"], m["skewness"], m["raw kurtosis"], n_trials=1, sharpe_variance=0.01)
+    assert dsr == pytest.approx(psr(r, sr_star=0.0), rel=1e-12)
+
+
+def test_expected_max_grows_with_n_and_with_the_variance():
+    vals = [expected_max_sharpe(n, 1.0) for n in (2, 5, 10, 100, 1_000)]
+    assert all(a < b for a, b in zip(vals, vals[1:]))
+    assert expected_max_sharpe(10, 0.04) < expected_max_sharpe(10, 0.09)
+    assert expected_max_sharpe(10, 0.0) == 0.0
+
+
+def test_expected_max_is_clipped_at_zero_just_above_one_trial():
+    # raw formula at N = 1.01: 0.42278 * Phi^-1(0.0099) + 0.57722 * Phi^-1(0.6358) < 0 -> clipped to 0
+    assert expected_max_sharpe(1.01, 1.0) == 0.0
+    assert expected_max_sharpe(1.2, 0.5) == 0.0
+    assert expected_max_sharpe(2, 1.0) > 0                       # from N = 2 on the clip is inactive
+    ns = np.linspace(1, 3, 201)
+    vals = [expected_max_sharpe(n, 1.0) for n in ns]
+    assert all(v >= 0 for v in vals) and all(a <= b for a, b in zip(vals, vals[1:]))   # continuous at 1, rising
+
+
+def test_expected_max_scales_with_the_standard_deviation():
+    assert expected_max_sharpe(12, 0.25) == pytest.approx(0.5 * expected_max_sharpe(12, 1.0))
+
+
+def test_expected_max_by_hand():
+    # N = 10, V = 0.04 (sigma = 0.2): Phi^-1(0.9) = 1.28155, Phi^-1(1 - 1/(10 e)) = Phi^-1(0.96321) = 1.78924
+    # 0.2 * (0.42278 * 1.28155 + 0.57722 * 1.78924) = 0.2 * 1.57460 = 0.31492
+    assert expected_max_sharpe(10, 0.04) == pytest.approx(0.31492, abs=1e-5)
+
+
+@pytest.mark.parametrize("n", [10, 100])
+def test_expected_max_matches_monte_carlo_of_standard_normals(n):
+    rng = np.random.default_rng(n)
+    sims = 200_000
+    mc = np.mean(np.max(rng.standard_normal((sims, n)), axis=1))
+    assert expected_max_sharpe(n, 1.0) == pytest.approx(mc, rel=0.03)
+
+
+def test_dsr_falls_as_the_number_of_trials_grows():
+    args = dict(sr=0.05, n_obs=3_000, skew=-0.2, kurtosis=6.0, sharpe_variance=0.02 ** 2)
+    dsr = [deflated_sharpe(n_trials=n, **args) for n in (1, 5, 12, 100)]
+    assert all(a > b for a, b in zip(dsr, dsr[1:]))
+    assert all(0 < d < 1 for d in dsr)
+
+
+def test_effective_n_trials_at_the_corners():
+    def equicorr(rho, n):
+        return np.full((n, n), rho) + (1 - rho) * np.eye(n)
+
+    assert effective_n_trials(corr=equicorr(0.0, 12)) == pytest.approx(12)
+    assert effective_n_trials(corr=equicorr(1.0, 12)) == pytest.approx(1)
+    assert effective_n_trials(corr=equicorr(0.8, 20)) == pytest.approx(4.8)
+    assert effective_n_trials(corr=equicorr(-0.05, 5)) == pytest.approx(5)     # clipped to N
+
+
+def test_effective_n_trials_from_returns():
+    rng = np.random.default_rng(3)
+    common = rng.standard_normal(5_000)
+    df = pd.DataFrame({f"s{i}": common + rng.standard_normal(5_000) for i in range(6)})   # rho ~ 0.5
+    expected = effective_n_trials(corr=df.corr().to_numpy())
+    assert effective_n_trials(df) == pytest.approx(expected)
+    assert effective_n_trials(df.to_numpy()) == pytest.approx(expected)
+    assert 3.0 < expected < 4.0                                                          # 0.5 + 0.5 * 6 = 3.5
+
+
+@pytest.mark.parametrize("call", [
+    lambda: expected_max_sharpe(0.5, 1.0),
+    lambda: expected_max_sharpe(10, -0.1),
+    lambda: deflated_sharpe(0.05, 1_000, 0.0, 3.0, n_trials=0, sharpe_variance=0.01),
+    lambda: deflated_sharpe(0.05, 1, 0.0, 3.0, n_trials=5, sharpe_variance=0.01),
+    lambda: effective_n_trials(),
+    lambda: effective_n_trials(np.ones((5, 2)), corr=np.eye(2)),
+    lambda: effective_n_trials(corr=np.ones((2, 3))),
+    lambda: effective_n_trials(corr=np.array([[1.0, 0.2], [0.3, 1.0]])),
+    lambda: effective_n_trials(corr=np.eye(1)),
+])
+def test_multiple_testing_input_errors(call):
+    with pytest.raises(ValueError):
+        call()

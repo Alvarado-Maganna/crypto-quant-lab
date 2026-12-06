@@ -57,6 +57,11 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   max DD −66.8%, 3,421 USDT of costs); Sharpe standard error 0.35 (95% interval ±0.69), paired difference 0.10 [−0.41, 0.59]; the SMA sits
   at the 94.6th percentile of random timing; all four pre-registered hypotheses confirmed, H1 and H4 at the edge of
   simulation noise.
+- [18 · Overfitting and the Deflated Sharpe Ratio](notebooks/18_overfitting_and_deflated_sharpe.ipynb): 12 SMA
+  lengths searched on purpose on BTC/USDT spot 2018-03-05 → 2025-11-30 (common window), after costs, on 1,000 USDT,
+  then deflated three ways: a noise curve (best of N random strategies), the DSR and the best of 12 random
+  strategies. Key numbers: winner SMA(40) Sharpe 1.21 (SMA(20) 0.76, buy & hold 0.74); DSR 0.994 (N = 12), and the
+  winner sits only just above the 95th percentile of the best of 12 random (95.5th, a stricter-than-fair test); the SMA(20)'s DSR drops below 0.95 from N = 4.
 
 ## Decisions
 
