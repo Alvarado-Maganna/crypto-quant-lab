@@ -29,7 +29,7 @@ Four building blocks, kept separate so each one can be tested on its own:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -140,7 +140,8 @@ class Run:
     """Result of ``run_long_flat``. All money in USDT; series indexed by segment start."""
     seg: pd.DataFrame          # the segments used
     equity: pd.Series          # equity at each segment end (marked at its exit price)
-    costs: pd.DataFrame        # cost parts paid at each segment start (fee, spread_impact, stress)
+    costs: pd.DataFrame        # cost parts paid at each segment start (fee, spread_impact, stress);
+                               # after close_at_end, the last row also holds the exit paid at its END
     funding: pd.Series         # funding paid during each segment (negative = received)
     trades: pd.DataFrame       # one row per side traded
     initial: float
@@ -316,6 +317,40 @@ def run_long_flat(seg, cost=None, funding=None, initial=10_000.0, fraction=fract
                funding_rate=pd.Series(funding_rate, index=idx, name="funding_rate"),
                leverage=pd.Series(leverage, index=idx, name="leverage"),
                liquidation=liquidation)
+
+
+def close_at_end(run, cost=None):
+    """Sell a position still open at the end, at the last exit price, paying ``cost`` (notebook 17).
+
+    ``run_long_flat`` marks an open position at the last exit price with no exit cost; this charges
+    the exit so every account ends in cash. Returns a new ``Run``: the last equity value is reduced
+    by the cost, the cost is added to the last row of ``costs`` and a "sell" row is appended to
+    ``trades`` (time = the last segment's end). Note: ``costs`` is indexed by segment START, so this
+    exit cost sits on the last row's start time although it is paid at the segment's END (totals
+    are right; read the timing from ``trades``). A flat run is returned unchanged. Spot only: a run
+    with funding is refused (its quantity drifts, and the perpetual exit is not modelled here).
+    """
+    if run.funding is not None and float(np.abs(run.funding).sum()) > 0:
+        raise ValueError("close_at_end supports runs without funding only")
+    if run.seg["exposure"].iloc[-1] != 1.0 or run.liquidation is not None:
+        return run
+    eq_last = float(run.equity.iloc[-1])
+    value = float(run.leverage.iloc[-1]) * eq_last           # qty * last exit price, in USDT
+    parts = {p: 0.0 for p in COST_PARTS} if cost is None else {
+        p: value * float(v) for p, v in cost(value).items()}
+    paid = sum(parts.values())
+    equity = run.equity.copy()
+    equity.iloc[-1] = eq_last - paid
+    costs = run.costs.copy()
+    for p in COST_PARTS:
+        costs.iloc[-1, costs.columns.get_loc(p)] += parts[p]
+    sell = pd.DataFrame([{"time": run.seg["end"].iloc[-1], "side": "sell",
+                          "price": float(run.seg["exit_price"].iloc[-1]), "notional": value,
+                          "equity_before": eq_last, **parts}])
+    trades = pd.concat([run.trades, sell], ignore_index=True) if len(run.trades) else sell
+    leverage = run.leverage.copy()
+    leverage.iloc[-1] = 0.0
+    return replace(run, equity=equity, costs=costs, trades=trades, leverage=leverage)
 
 
 # --- 4. Metrics ------------------------------------------------------------------------------

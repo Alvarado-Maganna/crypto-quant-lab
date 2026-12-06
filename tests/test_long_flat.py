@@ -308,3 +308,36 @@ def test_margin_mode_is_causal_under_truncation():
                                                                prices[1:]))
     full, cut = go(300), go(170)
     assert cut.equity.to_numpy() == pytest.approx(full.equity.to_numpy()[:170])
+
+
+# --- closing the final position (notebook 17) ---
+
+def test_close_at_end_charges_the_exit_fee():
+    from src.long_flat import close_at_end
+    cost = partial(per_side_parts, venue=SPOT, spread_impact=False)
+    run = close_at_end(run_long_flat(seg_from([1, 1, 1], [100, 110, 99, 120]), cost=cost,
+                                     initial=10_000), cost)
+    n = 10_000 / 1.001                                    # entry notional (fee fits in the cash)
+    final = n / 100 * 120 * (1 - 0.001)                   # sold at the last price, fee paid
+    assert run.equity.iloc[-1] == pytest.approx(final)
+    assert run.equity.iloc[-2] == pytest.approx(n / 100 * 99)   # earlier points untouched
+    assert run.costs["fee"].sum() == pytest.approx(n * 0.001 + n / 100 * 120 * 0.001)
+    assert run.trades["side"].tolist() == ["buy", "sell"]
+    assert round_trips(run)["net_ret"].iloc[0] == pytest.approx(final / 10_000 - 1)
+
+
+def test_close_at_end_leaves_a_flat_run_unchanged():
+    from src.long_flat import close_at_end
+    cost = partial(per_side_parts, venue=SPOT, spread_impact=False)
+    run = run_long_flat(seg_from([1, 0, 0], [100, 110, 80, 50]), cost=cost)
+    assert close_at_end(run, cost) is run
+
+
+def test_close_at_end_refuses_a_run_with_funding():
+    from dataclasses import replace
+
+    from src.long_flat import close_at_end
+    run = run_long_flat(seg_from([1, 1, 1], [100, 110, 99, 120]))
+    with_funding = replace(run, funding=pd.Series(1.0, index=run.equity.index))
+    with pytest.raises(ValueError):
+        close_at_end(with_funding)

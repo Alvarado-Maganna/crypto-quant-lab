@@ -13,7 +13,9 @@ check for missing periods before computing returns (a gap would hide a multi-per
 Notebook 15 adds distribution tools: moments, normal tail probabilities, historical and normal
 VaR / ES, and log returns that skip gaps. Notebook 16 adds sampling uncertainty: standard error,
 analytic and bootstrap confidence intervals (i.i.d. or circular block), and the years of data a
-Sharpe ratio needs to reach a target t-statistic. Performance metrics come in M8.
+Sharpe ratio needs to reach a target t-statistic. Notebook 17 (M8) adds performance metrics of an
+equity curve: CAGR, drawdowns and their durations, Sharpe, Sortino, Calmar, the standard error of the
+Sharpe ratio and the Probabilistic Sharpe Ratio (PSR).
 """
 
 from __future__ import annotations
@@ -290,3 +292,175 @@ def years_needed(sharpe_annual, t_target=2.0):
     with np.errstate(divide="ignore"):
         out = np.where(sr > 0, (t_target / np.where(sr > 0, sr, 1.0)) ** 2, np.nan)
     return float(out) if out.ndim == 0 else out
+
+
+# --------------------------------------------------------------------------------------
+# Performance metrics (notebook 17, M8)
+# --------------------------------------------------------------------------------------
+# Conventions:
+# - ``equity``: account value (e.g. USDT) at the end of each period, oldest first, starting with
+#   the initial value. ``returns``: per-period returns (simple or log, the caller decides).
+# - The risk-free rate is 0 everywhere ("Sharpe with rf = 0"); sigma uses ddof = 1.
+# - Per-period ratios are annualized by sqrt(periods_per_year) (365 for daily crypto data).
+# - Drawdowns are negative fractions (-0.25 = 25% below the running peak).
+
+
+def annualize_sharpe(sharpe_per_period, periods_per_year=365):
+    """Per-period Sharpe ratio (or its standard error) -> annual: ``x * sqrt(periods_per_year)``.
+
+    Assumes independent periods (the mean scales with n and sigma with sqrt(n)).
+    """
+    out = np.asarray(sharpe_per_period, dtype=float) * np.sqrt(periods_per_year)
+    return float(out) if out.ndim == 0 else out
+
+
+def sharpe(returns, periods_per_year=1):
+    """Sharpe ratio with rf = 0: ``mean / sigma (ddof=1) * sqrt(periods_per_year)``.
+
+    ``periods_per_year=1`` (default) gives the per-period ratio; 365 gives the annual ratio of daily
+    returns. Unitless. NaNs are ignored.
+    """
+    arr = _clean(returns)
+    if arr.size < 2:
+        raise ValueError("need at least 2 non-NaN returns")
+    sd = arr.std(ddof=1)
+    if sd == 0:
+        raise ValueError("sigma is 0: the Sharpe ratio is undefined")
+    return float(arr.mean() / sd * np.sqrt(periods_per_year))
+
+
+def downside_deviation(returns, threshold=0.0):
+    """``sqrt(mean(min(r - threshold, 0)**2))``, the mean taken over ALL periods (not only losing ones)."""
+    arr = _clean(returns)
+    return float(np.sqrt(np.mean(np.minimum(arr - threshold, 0.0) ** 2)))
+
+
+def sortino(returns, periods_per_year=1, threshold=0.0):
+    """Sortino ratio: ``(mean - threshold) / downside_deviation * sqrt(periods_per_year)``.
+
+    Like the Sharpe ratio, but only periods below ``threshold`` (default 0) count as risk, and the
+    downside deviation divides by ALL periods. Unitless; NaNs are ignored.
+    """
+    arr = _clean(returns)
+    dd = downside_deviation(arr, threshold)
+    if dd == 0:
+        raise ValueError("no period below the threshold: the Sortino ratio is undefined")
+    return float((arr.mean() - threshold) / dd * np.sqrt(periods_per_year))
+
+
+def cagr(equity, years):
+    """Compound annual growth rate: ``(final / initial) ** (1 / years) - 1`` (a fraction per year).
+
+    ``equity``: the account value over time (first = initial, last = final). ``years``: length of
+    the period in years (for daily data, number of days / 365). Only the two ends matter.
+    """
+    eq = np.asarray(equity, dtype=float)
+    if years <= 0:
+        raise ValueError("years must be > 0")
+    if eq[0] <= 0:
+        raise ValueError("initial equity must be > 0")
+    if eq[-1] <= 0:
+        return -1.0
+    return float((eq[-1] / eq[0]) ** (1 / years) - 1)
+
+
+def drawdown_series(equity):
+    """``equity / running max - 1`` at each point: 0 on a new high, negative below it (a fraction).
+
+    Keeps the type of the input (a Series keeps its index). Same formula as
+    ``regimes.drawdown_from_running_max``, which applies it to prices.
+    """
+    if isinstance(equity, pd.Series):
+        return equity / equity.cummax() - 1
+    eq = np.asarray(equity, dtype=float)
+    return eq / np.maximum.accumulate(eq) - 1
+
+
+def max_drawdown(equity):
+    """Deepest drawdown as a negative fraction (-0.25 = the account fell 25% from a peak).
+
+    ``sizing.max_drawdown`` returns the same depth as a positive number; this one keeps the sign
+    of ``drawdown_series``.
+    """
+    return float(np.min(np.asarray(drawdown_series(equity), dtype=float)))
+
+
+def drawdown_durations(equity):
+    """One row per drawdown episode (a fall below a peak, until the peak is reached again).
+
+    Columns: ``peak``, ``trough``, ``recovery`` (labels from the index; ``recovery`` is None if the
+    episode is still open at the end), ``depth`` (negative fraction), ``peak_to_trough`` and
+    ``peak_to_recovery`` in **periods** (rows: days for a daily curve), and ``recovered``.
+    An episode not recovered at the end is **censored**: ``peak_to_recovery`` then counts the
+    periods from the peak to the last point (a lower bound of the true duration).
+    Recovery = the first point back at or above the peak value. Sorted by depth (deepest first).
+    """
+    s = equity if isinstance(equity, pd.Series) else pd.Series(np.asarray(equity, dtype=float))
+    v = s.to_numpy(dtype=float)
+    peak_val = np.maximum.accumulate(v)
+    under = v < peak_val
+    rows = []
+    i, n = 0, len(v)
+    while i < n:
+        if not under[i]:
+            i += 1
+            continue
+        p = i - 1                                   # last point at the peak before the fall
+        j = i
+        while j < n and under[j]:
+            j += 1
+        seg = v[i:j]
+        t = i + int(np.argmin(seg))
+        recovered = j < n
+        end = j if recovered else n - 1
+        rows.append({"peak": s.index[p], "trough": s.index[t],
+                     "recovery": s.index[j] if recovered else None,
+                     "depth": float(v[t] / v[p] - 1), "peak_to_trough": t - p,
+                     "peak_to_recovery": end - p, "recovered": recovered})
+        i = j
+    cols = ["peak", "trough", "recovery", "depth", "peak_to_trough", "peak_to_recovery", "recovered"]
+    out = pd.DataFrame(rows, columns=cols)
+    return out.sort_values("depth", kind="stable").reset_index(drop=True)
+
+
+def calmar(cagr_value, max_dd):
+    """Calmar ratio: ``CAGR / |max drawdown|`` (both fractions, over the same window). Unitless."""
+    if max_dd == 0:
+        raise ValueError("max drawdown is 0: the Calmar ratio is undefined")
+    return float(cagr_value / abs(max_dd))
+
+
+def sharpe_standard_error(returns, method="psr"):
+    """Standard error of the **per-period** Sharpe ratio (rf = 0). Annualize with ``annualize_sharpe``.
+
+    - ``"lo"``: Lo (2002), i.i.d. normal returns: ``sqrt((1 + SR**2 / 2) / (n - 1))``.
+    - ``"psr"``: Mertens (2002) / Bailey & Lopez de Prado (2012), i.i.d. but non-normal returns:
+      ``sqrt((1 - skew * SR + (kurt - 1) / 4 * SR**2) / (n - 1))`` with the sample skewness and
+      RAW kurtosis (normal = 3) of ``moments``. Fat tails (kurt > 3) and negative skew widen it.
+
+    Both use ``n - 1`` (as the PSR paper) so they coincide exactly when skew = 0 and kurt = 3; Lo
+    writes n, a difference of 1/(2n) in relative terms. Neither accounts for autocorrelation.
+    """
+    m = moments(returns)
+    sr = m["mean"] / m["sigma"]
+    n = m["n"]
+    if method == "lo":
+        var = 1 + sr ** 2 / 2
+    elif method == "psr":
+        var = 1 - m["skewness"] * sr + (m["raw kurtosis"] - 1) / 4 * sr ** 2
+    else:
+        raise ValueError("method must be 'psr' or 'lo'")
+    if var <= 0:
+        raise ValueError(f"variance term {var:.4g} <= 0 (extreme skewness for this Sharpe): no standard error")
+    return float(np.sqrt(var / (n - 1)))
+
+
+def psr(returns, sr_star=0.0):
+    """Probabilistic Sharpe Ratio: P(true Sharpe > ``sr_star``) = ``Phi((SR - sr_star) / SE)``.
+
+    SR and ``sr_star`` are **per period** (daily for daily returns, NOT annual); SE is
+    ``sharpe_standard_error(returns, "psr")``. A probability between 0 and 1 (0.5 when SR equals
+    ``sr_star``; it grows with n when SR > sr_star).
+    """
+    sr = sharpe(returns)
+    return float(_STD_NORMAL.cdf((sr - sr_star) / sharpe_standard_error(returns, "psr")))
