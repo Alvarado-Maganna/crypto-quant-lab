@@ -1,3 +1,4 @@
+Follows docs/evaluation-protocol.md v1.0 — complete its checklist.
 # Experiment <ID>: <title>
 
 <!--
@@ -38,7 +39,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Frequency and window (UTC):**
 - **Known data issues** *(gaps, timestamp units, delistings / survivorship):*
 - **In-sample:** YYYY-MM-DD → YYYY-MM-DD
-- **Out-of-sample (final test):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
+- **Out-of-sample (final test = the holdout, protocol section 10):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
 - **Validation inside in-sample** *(if anything is fitted: walk-forward / purged CV; label horizon in bars and embargo length):*
 
 ## 4. Method
@@ -46,7 +47,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 > *Blocks tuning after the fact: every parameter is written down before the first run.*
 
 - **Rule:** *Entry, exit, and ALL parameters with their values.*
-- **Timing:** *Signal computed at the close of bar t; executed at bar t+1 at <price: open / VWAP / ...>.*
+- **Timing:** *Signal computed at the close of bar t; executed at the open of bar t+1 (protocol 2.1.e).*
 - **Costs** *(mark each as measured or assumed, and give the source):*
   - Fees (maker/taker):
   - Spread:
@@ -54,8 +55,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
   - Funding (perpetuals; interval and sign: who pays whom):
 - **Sizing:** *Scheme and parameters (`src/sizing.py` if used).*
 - **Risk controls:** *Max drawdown limit and kill-switch rule (what stops the strategy, and when).*
-- **Benchmarks:** *Buy & hold, a simple model, and random selection (same costs, same period).*
-- **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe if more than one variant.*
+- **Benchmarks:** *Buy & hold, fixed SMA(20), random with the same exposure, and max of N random (protocol section 6; same costs, same days).*
+- **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe (always; N = cumulative counter after this experiment).*
 
 ## 5. Success and failure criteria
 
@@ -63,7 +64,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 
 | Outcome | Criterion |
 |---|---|
-| **Supports** the hypothesis | *e.g. lower bound of the 95% CI of net return per trade > 0 bps, beats every benchmark, and Deflated Sharpe > 0.95 if more than one variant was tried* |
+| **Confirms** the hypothesis | *e.g. lower bound of the 95% CI of net return per trade > 0 bps, beats every benchmark, and Deflated Sharpe > 0.95 (always; N = cumulative counter after this experiment)* |
 | **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
 | **Inconclusive** | *anything in between, or fewer than N trades* |
 
@@ -75,6 +76,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Written on:** YYYY-MM-DD *(before running)*
 - **N (this experiment) and the variants tested:** *e.g. N = 12: SMA lengths 5, 10, ..., 200.*
 - **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
+- **Cumulative counter before:** *trials on this dataset before this experiment (write "≥" if it is a floor).*
+- **Cumulative counter after:** *before + N; this is the N of the DSR. If it is a floor ("≥"), the DSR is an upper bound.*
 - **Cumulative trials on the SAME dataset** *(every earlier test on these data counts, including inherited ones;
   "N unknown" is allowed but must be written):*
 
@@ -126,7 +129,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - [ ] No look-ahead *(result, e.g. "truncation test: 0 differences")*
 - [ ] No survivorship bias
 - [ ] Costs realistic (all four in section 4)
-- [ ] Variants counted; Deflated Sharpe if n > 1
+- [ ] Variants counted; Deflated Sharpe (always; N = cumulative counter after)
 
 ## 8. Deviations (post-inspection)
 
@@ -141,7 +144,7 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
-- **Verdict:** supported | refuted | inconclusive — *cite the section 5 criterion it meets.*
+- **Verdict:** confirmed | refuted | inconclusive — *cite the section 5 criterion it meets.*
 - **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*
 - **Key takeaways** *(max 5, each backed by a number):*
   1.

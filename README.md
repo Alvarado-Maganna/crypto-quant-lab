@@ -63,6 +63,10 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   strategies. Key numbers: winner SMA(40) Sharpe 1.21 (SMA(20) 0.76, buy & hold 0.74); DSR 0.994 (N = 12), and the
   winner sits only just above the 95th percentile of the best of 12 random (95.5th, a stricter-than-fair test); the SMA(20)'s DSR drops below 0.95 from N = 4.
 
+## Evaluation protocol
+
+- [Evaluation protocol v1.0](docs/evaluation-protocol.md): what every Phase 4–5 experiment must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist.
+
 ## Decisions
 
 - [Exchange and instruments](docs/decisions/exchange-and-instruments.md): Binance + Bybit for data; spot first for real money (provisional).
