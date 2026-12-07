@@ -169,6 +169,7 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
 | Walk-forward rolling 2y, annual | Sharpe 1.00 ± 0.41; 7,606 USDT; max DD −53.7%; 512 USDT of costs | WF days | measured (simulated) |
 | Walk-forward 6-month (expanding / rolling) | Sharpe 0.99 / 1.00; 7,650 / 7,572 USDT | WF days | measured (simulated) |
 | Buy & hold (same days, flat on 2020-01-01) | Sharpe 1.01 ± 0.42; 12,595 USDT; max DD −76.6% | WF days | measured (simulated) |
+| Walk-forward expanding (annual) − buy & hold, Sharpe [paired 95% CI] | −0.035 [−0.628, +0.513] (CI includes 0); −5,284 USDT on 1,000 | WF days | measured (simulated; table K3, added post-inspection) |
 | Fixed SMA(20) | Sharpe 0.78 ± 0.41; 4,149 USDT; max DD −66.8%, not recovered (≥ 1,742 days) | WF days | measured (simulated) |
 | "Oracle" fixed SMA(40) (chosen with look-ahead) | Sharpe 1.53 ± 0.40; 27,166 USDT; max DD −50.5% | WF days | measured (simulated, look-ahead) |
 | Lengths chosen | expanding 100, 150, 40, 100, 40, 40; rolling 100, 30, 40, 100, 200, 40 | WF days | measured |
@@ -217,6 +218,8 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
 | **After review (7):** `purged_kfold_detail` docstring and the notebook's definition explain that label horizon 1 is conservative (consecutive labels only touch at one endpoint) | reviewer point 7 | none |
 | **After review (8):** three tests added: a later `train_start` in expanding mode, a rolling window whose test starts on 29 February (2 years back = 28 February), and non-integer embargo / label horizon rejected | reviewer point 8 (optional; owner asked for them) | test cases 29 → 31 (all pass) |
 | **After review (9):** comment in `choose()`: an exact tie goes to the earlier length in the grid | reviewer point 9 | none (no tie occurred) |
+| **Owner, post-inspection (1):** new table K3: Sharpe difference walk-forward expanding (annual) − buy & hold on 2020-01-01 → 2025-11-30, paired circular block bootstrap (blocks of 20, 5,000 resamples, seed 19); a row in Findings; takeaway 1 reworded to the result | the takeaway said "no more than buy & hold" from two point values (0.97 vs 1.01) without testing the gap | −0.035, 95% CI [−0.628, +0.513]: includes 0, so the two cannot be told apart in Sharpe; the walk-forward ends with 5,284 USDT less (7,310 vs 12,595). No verdict changes (not a pre-registered hypothesis) |
+| **Owner, post-inspection (2):** Limitations: H2's threshold (0.8612) was pre-registered against SMA(40)'s in-sample Sharpe on 2018-03-05 → 2025-11-30, a different window from the walk-forward's; the like-for-like comparison is the oracle SMA(40) on the same days: 1.525 vs 0.972 (≈ 1.4 standard errors) | the threshold and the value it is compared to come from different windows | wording; the mechanical verdict of H2 does not change |
 
 ## 9. Conclusion
 
@@ -228,7 +231,8 @@ from the reproduced values: 1.2147 − 0.3535 = 0.8612. Simulated 1,000 USDT acc
   V (b), notebook 18's winner has a DSR of 0.943 (data only; 18's verdict stays with N = 12).
 - **Key takeaways:**
   1. Out of sample the meta-rule gets a Sharpe of 0.97 ± 0.41 (expanding, annual), against 1.21 in-sample for
-     SMA(40) and 1.53 for the oracle SMA(40) on the same days; buy & hold has 1.01 there.
+     SMA(40) and 1.53 for the oracle SMA(40) on the same days. It cannot be told apart from buy & hold in Sharpe
+     (difference −0.035, paired 95% CI [−0.63, +0.51]) and ends with 5,284 USDT less (7,310 vs 12,595).
   2. In USDT on 1,000 from 2020-01-01: walk-forward 7,310, buy & hold 12,595, fixed SMA(20) 4,149, oracle SMA(40)
      27,166. Optimism (DERIVED, not compounded): 114 USDT (expanding) and 253 USDT (rolling).
   3. The best length moves: 100, 150, 40, 100, 40, 40 (expanding); 100, 30, 40, 100, 200, 40 (rolling): four different lengths, switching five times in six years.
