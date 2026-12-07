@@ -1,3 +1,4 @@
+Follows docs/evaluation-protocol.md v1.0 — complete its checklist.
 # Experiment <ID>: <title>
 
 <!--
