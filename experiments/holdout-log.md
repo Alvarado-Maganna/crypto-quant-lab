@@ -5,7 +5,7 @@ The data are split in time (UTC) into three blocks, defined in `src/validation.p
 | Block | Dates (UTC) | Use |
 |---|---|---|
 | Development | up to 2025-11-30 (`DEV_END`) | build, choose and grade rules |
-| Seen | 2025-12-01 (`SEEN_START`) → 2026-11-30 | a former holdout, already looked at; not used yet |
+| Seen | 2025-12-01 (`SEEN_START`) → 2026-11-30 | a former holdout, already looked at; descriptive only |
 | Holdout | from 2026-12-01 (`HOLDOUT_START`) | never loaded until a frozen rule is ready (policy below) |
 
 Every opening of the holdout is logged in the table at the end of this file, **before** its result is known (date,
@@ -21,7 +21,7 @@ rule, card), and its result is added right after. An opening that is not logged 
 4. Every opening is **logged here** and **adds to the trials counter**.
 5. What has been opened becomes **"seen"**; the new holdout starts the next day.
 6. **Every notebook calls `assert_no_holdout`.**
-7. A holdout of 1–2 years answers **"did it collapse?"**, not **"does it have an edge?"**.
+7. A holdout of 1–2 years answers **"did it collapse?"**, not **"does it have an edge?"** (SE of Sharpe ≈ 1/√years).
 
 ## Openings
 
