@@ -1,8 +1,8 @@
 # Model catalog
 
-**v1.0 — 2026-12-09 · Phase 3 deliverable · No backtest results**
+**Catalog version 1 (2026-12-09) · Phase 3 deliverable · No backtest results**
 
-This catalog lists and ranks the candidate models for BTC/USDT (Binance/Bybit, reference capital 1,000 USDT)
+This catalog lists and ranks the candidate models for BTC/USDT (Binance/Bybit, reference capital 1,000 USDT, as defined in protocol 3.1.f and 9.a)
 **without testing any of them**. Every card is scored with a rubric fixed before any family was reviewed. No number
 in this document comes from a new backtest: "seen" figures come from earlier notebooks (Phases 1–2) and are quoted
 as they were published. The BTCUSDT spot 1d trial counter stays at **≥ 18** (unchanged), and the holdout was not
@@ -10,6 +10,7 @@ touched.
 
 Contents:
 [How to read this catalog](#how-to-read-this-catalog) ·
+[Key to codes](#key-to-codes) ·
 [Scoring rubric](#scoring-rubric) ·
 [Interpretation rules v2](#interpretation-rules-v2) ·
 [Results](#results) ·
@@ -53,13 +54,49 @@ Every figure keeps its label.
 | supuesto | assumed |
 | DERIVED | derived |
 | publicado, no verificado aquí | published, not verified here |
-| visto | seen (already seen in earlier phases; counts in the BTCUSDT spot 1d trial counter ≥ 18) |
+| visto | seen (cited from earlier notebooks; BTC spot 1d trials are in the ≥ 18 counter) |
+| estimate | estimate |
+| documented | documented |
+| DERIVED a mano | derived by hand |
+
+Notation: '×2' means the stress rule (costs doubled); '20 bps (40 ×2)' = 20 bps at ×1, 40 bps at ×2.
 
 ### Two distinctions
 
 - **"Out" = not judgeable with what we have.** It does not mean "doesn't work".
 - **Family ≠ model ≠ variant.** A family groups models; a model is one card (e.g. F4.1); a variant is one version
   of a model. **A variant is a trial.**
+
+---
+
+## Key to codes
+
+**(a) N-codes → evaluation protocol v1.0**, mapped by content:
+
+| Code | Meaning | Protocol section |
+|---|---|---|
+| N1 | Mechanical robustness (firmness) | 8.2–8.3 |
+| N2 | DSR with N = trial counter | 5.2, 5.3.g |
+| N5 | Minimum sample: ≥ 2 years and ≥ 30 out-of-sample round trips | 4.3.b (and 8.2.b) |
+| N6 | Costs ×2 (funding not doubled) | 2.3.a |
+| N7 | "Mixed" verdict | 8.4.b |
+| N8 | Fixed SMA(20) as the reference | 6 (benchmark 2) |
+| N10 | Every change = new version + 1 trial | 5.5 |
+
+**(b) Phase 3 decisions D1–D5:**
+
+| Code | Decision |
+|---|---|
+| D1 | Scope: ~25–30 models, 8 families; out models listed with reason |
+| D2 | Depth and evidence labels |
+| D3 | No notebook computes P&L or predictive power |
+| D4 | Reuse of `src/` |
+| D5 | Selection: fixed rubric, Phase 4 trio as backtester tests, Phase 5 shortlist of 4–6 with trial budget |
+
+**(c) M0–M9** = the modules of Phase 3.
+
+**(d) Rules:** rules 1–10 and H1–H3 are the **interpretation rules** of this catalog (written "interpretation
+rule 7"), as opposed to **"lab rule 8"** (kill switch).
 
 ---
 
@@ -79,8 +116,8 @@ Fixed on **2026-12-07 17:45, before any family was reviewed**. The weights may n
 
 - **Filters:** 0 on D or 0 on E = out. **Tie-break:** lower complexity, then fewer trials.
 - Trials in E = the model's own trials; the BTC spot 1d counter ≥ 18 is penalized in P.
-- **If something looks wrong:** weights may not change; both scores are reported and the original rules govern.
-- "Evaluable" column: 80% power, one-sided (~2.49 SE), consistent with DSR ≥ 0.95.
+- **If something looks wrong:** weights may not change; both scores are reported and the original score governs.
+- "Evaluable" column: power is one-tailed (~2.49 SE), consistent with DSR ≥ 0.95; nb 21 reports the two-tailed 2.8 as reference.
 
 ---
 
@@ -96,14 +133,14 @@ governs**.
 |---|---|
 | 1 | N5 to the letter: round trip = opening and closing both legs; collecting funding is not a trade. Carry always on → E = 0. Carry with an exit rule, pooling BTC and ETH, with the card's assumed figure (4 cycles/year × 4.2 years × 2 ≈ 34) → E = 1 (assumed). Counting funding periods as observations = proposal for v1.1 |
 | 2 | F5.4 + F6.1 = a single economic model; the entry threshold fixed in advance = +1 trial; k thresholds = k trials. E with the committed variant. F6.3 separate. At most one model from this return source enters the shortlist |
-| 3 | Perp signal traded on spot → counter of the traded series (BTC spot, ≥ 18). History cut by the signal (from 2019-09; walk-forward ~4.2 years, SE ≈ 0.49, DSR hurdle with N = 18 ≈ 0.90). What was tested on spot still counts on perp (no "laundering"). "Does the perp counter start at 1?" remains open, only for signals that never went through spot |
+| 3 | Perp signal traded on spot → counter of the traded series (BTC spot, ≥ 18). History cut by the signal (from 2019-09; walk-forward ~4.2 years, SE ≈ 0.49, DSR hurdle (expected max Sharpe of N trials, derived) with N = 18 ≈ 0.90). What was tested on spot still counts on perp (no "laundering"). "Does the perp counter start at 1?" remains open, only for signals that never went through spot |
 | 4 | Data not measured → D = 1 literal (governs); D = 0 as second score. D = the worst of the sources the model needs. If something with unmeasured data reaches the shortlist, auditing metadata is the first step of Phase 5 |
 | 5 | Cross-asset → D = 1 (point-in-time universe unresolved). F5.3 = only ETH/BTC fixed in advance: D = 1 (chosen knowing ETH survived), 1 trial declared |
 | 6 | The fixed portfolio (weights fixed in advance among strategies that already passed on their own; 1 trial; inherits its components' counters) is the default combination and the fair rival of F7.5 and F8.5. F7.5 and F8.5 are scored but **cannot enter the shortlist** until their components pass on their own |
 | 7 | One global kill switch (lab rule 8), the same for all strategies, written before any backtest: outside the rubric and the DSR; changing it = new version (N10). F7.4 is scored only as stops + DD limit |
 | 8 | ML: the inherited counter of features already searched goes to P and to the DSR; own trials go to E. ML N = Σ feature counters + declared grid (hyperparameters × feature sets × labels) |
 | 9 | Seeds: average over a set fixed in advance = 1 trial; if a single seed is traded, each seed looked at = 1 trial; changing the set = N10; the dispersion is reported |
-| 10 | Overlays: the overlay's own costs; E = N5 of the reference signal (F4.1 with fixed SMA(20), BTC spot long/flat, holding assumed weeks–months) + the overlay's own trials; P ≤ 1 if it brings no new source. "Out" cards are scored, but D1 governs (they stay out even if they pass the filters). The "overlay" versions of F6.2 and F6.4 = 2 trials of their alpha card |
+| 10 | Overlays: the overlay's own costs; E = N5 of the reference signal (F4.1 with fixed SMA(20), BTC spot long/flat, holding assumed weeks–months) + the overlay's own trials; P ≤ 1 if it brings no new source. "Out" cards are scored, but phase decision D1 governs (they stay out even if they pass the filters). The "overlay" versions of F6.2 and F6.4 = 2 trials of their alpha card |
 | H1 | > 20 own trials → E = 1 (the anchor does not cover it: second score). "Countable" = finite grid declared in advance; if it cannot be counted → E = 0 |
 | H2 | Fees from `src/costs.py` ×2; the number of trades with its label. No annual figure nor assumed count in the card → C = 0. No fee table (options) → C = 0 |
 | H3 | Ranges in a card → the committed variant is scored; without commitment, the worst end; the best goes as second score |
@@ -119,32 +156,34 @@ Final scores, applied to the 29 cards at once. "Alt" = the second score; the lit
 | 1 | F4.1 Moving-average crossover | 2 | 3 | 3 | 3 | 0 | 76.7 | — | Phase 4 trio (backtester test) |
 | 2 | F4.2 TSMOM | 2 | 3 | 3 | 3 | 0 | 76.7 | — | Phase 4 trio (backtester test) |
 | 3 | F7.3 Trend filter | 3 | 2 | 2 | 3 | 1 | 75.0 | — | Shortlist, conditional overlay C1 |
-| 4 | F7.2 σ filter | 3 | 2 | 2 | 3 | 1 | 75.0 | (2nd scorer: 60.0) | Shortlist, conditional overlay C2; cost via proxy (assumed) |
+| 4 | F7.2 σ filter | 3 | 2 | 2 | 3 | 1 | 75.0 | second scorer: 60.0 (C2 · E2 · H1 · D3 · P1), reading each change as a round trip; owner kept C = 3 | Shortlist, conditional overlay C2; cost via proxy (assumed) |
 | 5 | F4.4 Short-term reversal | 0 | 3 | 3 | 3 | 2 | 70.0 | — | Phase 4 trio (backtester test) |
-| 6 | F6.1 Funding carry | 2 | 1 | 3 | 2 | 3 | 70.0 | 45.0 (always on, E = 0 → out) | Shortlist #1 |
+| 6 | F6.1 Funding carry | 2 | 1 | 3 | 2 | 3 | 70.0 | 70.0, out (always-on: 1 cycle/yr ≈ 0.60% → C = 3; E = 0) | Shortlist #1 |
 | 7 | F6.3 Quarterly basis | 2 | 1 | 3 | 1 | 3 | 65.0 | out (D = 0) | Not selected (same return source as F6.1; data not measured) |
 | 8 | F6.2 Extreme funding | 2 | 1 | 3 | 2 | 2 | 65.0 | out (E = 0 with a single asset) | Shortlist #2 |
 | 9 | F8.1 Linear/logistic regression | 0 | 3 | 2 | 3 | 1 | 58.3 | 75.0 (monthly label, C = 2) | Shortlist #3 |
 | 10 | F4.3 Breakouts | 0 | 2 | 3 | 3 | 1 | 56.7 | 81.7 (C = 2, E = 3) | Shortlist #4 |
 | 11 | F5.1 Cross-sectional momentum | 1 | 1 | 3 | 1 | 3 | 56.7 | — | Not selected; first to enter if a point-in-time universe exists |
-| 12 | F5.4 Perp–spot basis | 0 | 1 | 3 | 2 | 3 | 53.3 | 78.3 (1 cycle/year, C = 3) | Inside F6.1 as a trial (rule 2) |
+| 12 | F5.4 Perp–spot basis | 0 | 1 | 3 | 2 | 3 | 53.3 | 78.3 (1 cycle/year, C = 3) | Inside F6.1 as a trial (interpretation rule 2) |
 | 13 | F7.4 Stops / DD limit | 0 | 2 | 2 | 3 | 1 | 50.0 | — | Not selected; the global kill switch goes with everything that reaches real money (Phase 6) |
 | 14 | F7.1 Volatility targeting | 0 | 2 | 2 | 3 | 1 | 50.0 | 66.7 (10% adjustment, C = 2) | Not selected; already in `src/sizing.py` (with/without check once the backtester exists) |
 | 15 | F5.2 Cross-sectional reversal | 0 | 1 | 3 | 1 | 3 | 48.3 | — | Not selected |
 | 16 | F4.5 Calendar (Sunday) | 0 | 1 | 2 | 3 | 2 | 46.7 | 63.3 (E = 3 if it were a prior hypothesis) | Not selected |
-| 17 | F7.5 Regime switch | 0 | 1 | 2 | 3 | 1 | 41.7 | — | Not eligible (rule 6) |
-| 18 | F8.5 Meta-model | 0 | 1 | 2 | 2 | 1 | 36.7 | — | Not eligible (rule 6) |
+| 17 | F7.5 Regime switch | 0 | 1 | 2 | 3 | 1 | 41.7 | — | Not eligible (interpretation rule 6) |
+| 18 | F8.5 Meta-model | 0 | 1 | 2 | 2 | 1 | 36.7 | — | Not eligible (interpretation rule 6) |
 | 19 | F5.3 ETH/BTC pairs | 0 | 1 | 1 | 1 | 3 | 35.0 | — | Not selected |
-| 20 | F8.3 Sequence models | 0 | 1 | 1 | 3 | 1 | 35.0 | out (E = 0 if the grid is not declared) | Not selected (D1: "maybe Phase 5") |
+| 20 | F8.3 Sequence models | 0 | 1 | 1 | 3 | 1 | 35.0 | out (E = 0 if the grid is not declared) | Not selected (phase decision D1: "maybe Phase 5") |
 | 21 | F8.2 Gradient boosting | 0 | 1 | 2 | 1 | 1 | 31.7 | — | Not selected |
-| — | F8.10 Events (listings) | 0 | 1 | 3 | 1 | 3 | 48.3 | halving: E = 0 → out | **Out** (D1) |
-| — | F8.9 On-chain and sentiment | 0 | 1 | 3 | 1 | 2 | 43.3 | out (D = 0) | **Out** (D1) |
-| — | F8.7 Arbitrage | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + D1) |
-| — | F8.8 L2 order book | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + D1) |
-| — | F8.6 Market making / HFT | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + D1) |
+| — | F8.10 Events (listings) | 0 | 1 | 3 | 1 | 3 | 48.3 | halving: E = 0 → out | **Out** (phase decision D1) |
+| — | F8.9 On-chain and sentiment | 0 | 1 | 3 | 1 | 2 | 43.3 | out (D = 0) | **Out** (phase decision D1) |
+| — | F8.7 Arbitrage | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + phase decision D1) |
+| — | F8.8 L2 order book | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + phase decision D1) |
+| — | F8.6 Market making / HFT | 0 | 0 | 3 | 1 | 3 | 40.0 | — | **Out** (E filter + phase decision D1) |
 | — | F6.4 OI and cascades | 0 | 0 | 3 | 1 | 2 | 35.0 | 43.3 (E = 1) | **Out** (E filter: no prior event count) |
-| — | F8.11 Options | 0 | 0 | 3 | 1 | 2 | 35.0 | — | **Out** (E filter + D1) |
-| — | F8.4 RL | 0 | 0 | 0 | 1 | 0 | 5.0 | — | **Out** (E filter + D1) |
+| — | F8.11 Options | 0 | 0 | 3 | 1 | 2 | 35.0 | — | **Out** (E filter + phase decision D1) |
+| — | F8.4 RL | 0 | 0 | 0 | 1 | 0 | 5.0 | — | **Out** (E filter + phase decision D1) |
+
+Tie-break note: F4.4 ranks first: its Phase 4 variant is committed (1 trial, rule H3) vs ≤ 4 for F6.1.
 
 ### Short reasons per card (figures with their label)
 
@@ -166,10 +205,10 @@ Final scores, applied to the 29 cards at once. "Alt" = the second score; the lit
 - **F5.4:** C "plenty of round trips if intraday" × 0.60% per cycle ×2 (derived) → > 10% · E perp history · D
   2019-09; mark 2019-12-23 (measured).
 - **F6.1:** C 4 cycles ≈ 2.4% ×2 (derived; cycles assumed) · E pooling BTC+ETH ≈ 34 (assumed) · H complete risk
-  premium · D 2019 (measured).
+  premium · D 2019 (measured). Alt (always on): 1 cycle/yr ≈ 0.60% → C = 3; E = 0 → out (70.0).
 - **F6.2:** C 6 events × 0.40% ≈ 2.4% (assumed) · E 6 × 4.2 ≈ 25 < 30 with one asset; pooling two ≈ 50 → 1
   (assumed) · P same asset, another source.
-- **F6.3:** C ≈ 2.4% ×2 (assumed) · E notebook `21` measured 23.7 < 30 on one asset (derived); pooling → 1 · D not
+- **F6.3:** C ≈ 2.4% ×2 (assumed) · E derived in notebook `21`: 23.7 < 30 on one asset; pooling → 1 · D not
   measured → 1 literal.
 - **F6.4:** C no annual figure → 0 (H2) · E no prior event count → 0 · D OI partial, liquidations not measured → 1.
 - **F7.1:** C 10.4% (50% weekly adjustment, worst end) vs 2.1% (10%) (derived) · E N5 of the reference + 3–9 trials
@@ -185,7 +224,7 @@ Final scores, applied to the 29 cards at once. "Alt" = the second score; the lit
 - **F8.3:** C hourly/daily 146% (derived) · E "hundreds" of trials, countable → 1 · H vague.
 - **F8.4:** E uncountable trials → 0 · H none of its own · D the simulator would need L2 → 1.
 - **F8.5:** C inherits its components' costs · E > 20 trials · D the shortest component (perp).
-- **F8.6:** C thousands of trades per day; maker ≈ 4 bps vs spread 0.0016 bps (derived / measured) · E impossible
+- **F8.6:** C thousands of trades per day; maker ≈ 4 bps vs spread 0.0016 bps (derived / measured, nb 07) · E impossible
   without an order-book simulator.
 - **F8.7:** C ≈ 30 bps per cycle, many cycles (derived) · E the candles invent opportunities.
 - **F8.8:** C seconds–minutes · E no L2 history.
@@ -211,7 +250,7 @@ kept, with a written reason; F8.4 and F8.10 are out in both cases.
 | F4.2 | TSMOM, N = 20 days fixed on 2026-12-09, daily review, long/flat, same data | Twin of F4.1: very different results = bug | +1 |
 | F4.4 | z-score = distance of the price to its SMA(20) in units of 20-day σ (past only); buy at z ≤ −2, exit at z ≥ 0 (conventional threshold, assumed); long/flat, spot 1d | Asymmetric entry/exit, rare signals, rolling σ without look-ahead; if it comes out "inconclusive" by N5, it is still useful | +1 |
 
-BTC spot 1d trial counter after Phase 4: ≥ 18 → ≥ 20 (DSR hurdle ≈ 0.76 → ≈ 0.78). The verdict is about the
+BTC spot 1d trial counter after Phase 4: ≥ 18 → ≥ 20 (DSR hurdle (expected max Sharpe of N trials, derived) ≈ 0.76 → ≈ 0.78). The verdict is about the
 backtester, not about the strategy. None of the three is spot → perp.
 
 ---
@@ -220,11 +259,11 @@ backtester, not about the strategy. None of the three is spot → perp.
 
 In order.
 
-| # | Model | Dataset | Trial budget / DSR hurdle (significance threshold, derived) | What would refute it | Spot → perp |
+| # | Model | Dataset | Trial budget / DSR hurdle (expected max Sharpe of N trials, derived) | What would refute it | Spot → perp |
 |---|---|---|---|---|---|
 | 1 | F6.1 Funding carry (includes F5.4 as a trial) | BTC and ETH: spot + Binance USDⓈ-M perp; 8 h funding since 2019-09-10; mark since 2019-12-23 (measured); walk-forward ~4.2 years, SE ≈ 0.49; pooling BTC and ETH | ≤ 4 (exit rule 1 + up to 3 entry thresholds). Counter from 1: N = 4 → 0.52; inheriting 18: N = 22 → 0.95 | Funding − two-leg costs ×2 − negative periods ≤ 0 in walk-forward; one event wipes out the accumulated gains (worst DD in USDT); DSR < 0.95 with the declared N; < 30 round trips pooled → inconclusive (assumed ≈ 34, little margin) | Always crosses; "does the perp counter start at 1?" applies here → resolve in v1.1 before the first trial |
-| 2 | F6.2 Extreme funding | Signal: Binance funding since 2019-09-10; trade: BTC and ETH spot 1d long/flat; ~4.2 years | ≤ 4 (threshold and exit; overlay version = 2 of those 4). BTC spot counter: ≥ 20 + 4 = N 24, SE 0.49 → ≈ 0.97 | Return after an extreme not different from normal with costs ×2; everything from one period (2021–2022); < 30 events pooling BTC and ETH → inconclusive (assumed ≈ 50 from "6 per year") | Perp signal traded on spot → spot counter (rule 3) |
-| 3 | F8.1 Linear/logistic regression | BTC spot 1d since 2017 (measured); spot features only (≤ 5, each with a card); monthly label fixed on 2026-12-09 | 5 (regularization × 1 set × 1 label). Inherits the counter: ≥ 20 + 5 = N 25, SE 0.412 → ≈ 0.82 | Does not beat the best single feature nor equal weights out-of-sample; DSR < 0.95 | Spot; with a perp feature → ~4.2 years and rule 3 |
+| 2 | F6.2 Extreme funding | Signal: Binance funding since 2019-09-10; trade: BTC and ETH spot 1d long/flat; ~4.2 years | ≤ 4 (threshold and exit; overlay version = 2 of those 4). BTC spot counter: ≥ 20 + 4 = N 24, SE 0.49 → ≈ 0.97 | Return after an extreme not different from normal with costs ×2; everything from one period (2021–2022); < 30 events pooling BTC and ETH → inconclusive (assumed ≈ 50 from "6 per year") | Perp signal traded on spot → spot counter (interpretation rule 3) |
+| 3 | F8.1 Linear/logistic regression | BTC spot 1d since 2017 (measured); spot features only (≤ 5, each with a card); monthly label fixed on 2026-12-09 | 5 (regularization × 1 set × 1 label). Inherits the counter: ≥ 20 + 5 = N 25, SE 0.412 → ≈ 0.82 | Does not beat the best single feature nor equal weights out-of-sample; DSR < 0.95 | Spot; with a perp feature → ~4.2 years and interpretation rule 3 |
 | 4 | F4.3 Breakouts | BTC spot 1d since 2017 (measured) | ≤ 4 (entry/exit N fixed; holding committed in the prior card). ≥ 20 + 4 = N 24 → ≈ 0.82 | Return after a breakout no better than any other day with costs ×2; almost the same as F4.1/F4.2 (adds nothing); DSR < 0.95 | Spot long/flat; the short version would be perp (outside this list) |
 | C1 | F7.3 Trend filter (conditional) | Spot MA200 (measured) | 2 (MA200 + ±2% band, fixed in advance), added to the counter of the signal underneath | With filter = without filter within the error, on the same signal; improvement from a single period | If it sits on the carry, it crosses (inherits its counter) |
 | C2 | F7.2 σ filter (conditional) | No new data (measured) | 2 (simple σ, one window and one threshold fixed in advance; GARCH = another trial) | As C1; all the improvement comes from the regime change 4.40% → 2.20% (n ≈ 1) | Does not cross unless σ is read from the perp |
@@ -259,20 +298,20 @@ each title comes from [Results](#results); "Target phase" is the M9 status of th
 ### Common blocks (M4–M6)
 
 - **Spot (M4):** Binance spot 1d/1h since 2017-08-17, complete; 1h with 128 h missing in 2017–2018 (worst gap 33 h,
-  2018-02-08) (measured). Walk-forward 5.92 years: SE 0.412, one-sided significance threshold 0.677, DSR hurdle with
-  N = 18 0.762; DSR ≥ 0.95 with N = 18 ≈ 1.44 (≈ 1.7 with autocorrelation) (derived). N5: holding ≤ 72 days (f = 1)
+  2018-02-08) (measured). Walk-forward 5.92 years: SE 0.412, one-tailed significance threshold (z × SE) 0.677, DSR hurdle (expected max Sharpe of N trials, derived)
+  with N = 18 0.762; DSR ≥ 0.95 with N = 18 ≈ 1.44 (≈ 1.7 with autocorrelation (derived by hand: floor × 1.2, assumed; not in nb 21)) (derived). N5: holding ≤ 72 days (f = 1)
   or ≤ 36 (f = 0.5) (derived). Cost drag ×2 spot: 1 day 146%, 1 week 20.9%, 1 month 4.8% (f = 1) (derived).
 - **Perps (M5, M6):** Binance USDⓈ-M since 2019-09-08; Bybit linear since 2020-03-25; 8 h funding since 2019-09-10;
   Binance mark since 2019-12-23; Bybit ETHUSDT 145 days of funding without candles (measured). Survivorship (floor):
   Binance spot 258/793 retired; USDⓈ-M 136/913; Bybit perps 319 closed; Bybit spot does not expose them; Binance
   serves `BREAK` candles; 2020 listings on Binance spot, 63% retired (measured). Cost drag ×2 perp per leg: daily
-  73%, weekly 10.4%, monthly 2.4% (derived). Hurdle after 2 years of training: 0.83 (counter from 1) / 1.76
-  (inherits 18) (derived). Measured spread negligible (0.0016 bps) on the series of notebook `20`; the spread of
-  small coins not measured.
+  73%, weekly 10.4%, monthly 2.4% (derived). Sharpe needed for DSR ≥ 0.95 after 2 years of training (nb 21, Table 5b): 0.83 if the perp
+  counter starts at 1, 1.76 if it inherits 18 (derived). Measured spread negligible (0.0016 bps, BTC spot; notebook 07 / `src/costs.py`, one 45-min window, a
+  lower bound); the spread of small coins not measured.
 - **Current perp assumptions:** funding on mark and execution on last (assumed → Phase 6); v1.0 only 1x
   (`from_position`); isolated-margin discount (open question); exchange risk outside the backtest.
 - **Spot → perp nuance and "does the perp counter start at 1?":** noted in every card that crosses; unresolved.
-- **Hand-derived figures used in the cards** (verified by independent arithmetic; none changes rank): DSR hurdle
+- **Hand-derived figures used in the cards** (verified by independent arithmetic; none changes rank): DSR hurdle (expected max Sharpe of N trials, derived)
   (SE 0.412) N = 38 ≈ 0.89, N = 45 ≈ 0.92, N = 118 ≈ 1.07, N = 186 ≈ 1.13, N = 1,018 ≈ 1.34; SE with perps (~4.2
   years) ≈ 0.49; walk-forward with Bybit OI ~3.3 years; weekly rotation 10% / 50% / 100% on perp ×2 ≈ 1.0% / 5.2% /
   10.4%; two legs 30.02 bps ≈ 3.0 USDT per cycle (6.0 ×2) → minimum basis ~0.60%; funding 0.01%/8h = 10.95% per year
@@ -374,7 +413,7 @@ Score: 46.7 (C0 · E1 · H2 · D3 · P2)
 | Data | Spot 1h (measured; 128 h missing in 2017–2018) |
 | Frequency & costs | One weekly cell ≈ 20.8% ×2 spot; one daily hour = 146% (derived by hand) |
 | Statistical assumptions | Stable pattern; independent cells (they are not) |
-| Evaluability | With one fixed cell: plenty of round trips. Search = 168 trials: DSR hurdle ≈ 0.76 → ≈ 1.13 (derived by hand) |
+| Evaluability | With one fixed cell: plenty of round trips. Search = 168 trials: DSR hurdle (expected max Sharpe of N trials, derived) ≈ 0.76 → ≈ 1.13 (derived by hand) |
 | Typical biases | Multiple comparisons; time zones |
 | Prior evidence | Seen: Sunday 22–23 UTC (unresolved). Published, not verified here: day-of-week effects in BTC, mixed |
 | Portfolio value | Another horizon, little capital at work |
@@ -463,7 +502,7 @@ Score: 53.3 (C0 · E1 · H3 · D2 · P3)
 | Prior evidence | Published, not verified here: wide basis in bull periods. Seen: no cointegration |
 | Portfolio value | Another source (neutral); overlaps with F6.1 |
 | Spot → perp nuance | The one that crosses most (both datasets at once); only a positive basis is tradable (no short on spot) |
-| Target phase | Inside F6.1 as a trial (rule 2) |
+| Target phase | Inside F6.1 as a trial (interpretation rule 2) |
 
 ### Derivatives (M6)
 
@@ -482,7 +521,7 @@ Score: 70.0 (C2 · E1 · H3 · D2 · P3)
 | Data | Funding, spot and perp since 2019-09; mark since 2019-12-23 (measured) |
 | Frequency & costs | The cheapest: 1 cycle/year ≈ 0.60% ×2; 4 cycles ≈ 2.4% (derived by hand; cycles assumed) |
 | Statistical assumptions | Persistence of the funding sign (funding by period: open question); left tail (a high Sharpe can hide risk) |
-| Evaluability | Always on, it has almost no round trips → "inconclusive" by N5 (resolved in rule 1). Trials 1 (always on) or 2–4 (exit rule) |
+| Evaluability | Always on, it has almost no round trips → "inconclusive" by N5 (resolved in interpretation rule 1). Trials 1 (always on) or 2–4 (exit rule) |
 | Typical biases | Funding without subtracting both legs; liquidation of the short leg in rallies; a single exchange; mark/last misaligned |
 | Prior evidence | Seen: funding per year (notebook `13`). Published, not verified here: high carry/basis in bull markets, compressing |
 | Portfolio value | Another source (carry, neutral) |
@@ -506,7 +545,7 @@ Score: 65.0 (C2 · E1 · H3 · D2 · P2)
 | Typical biases | Threshold chosen with famous episodes (May 2021, November 2022); global percentile |
 | Prior evidence | Published, not verified here: isolated cases. Seen: funding per year (notebook `13`) |
 | Portfolio value | Same asset, another source (positioning) |
-| Spot → perp nuance | Crosses: perp signal, trade on spot → spot counter (rule 3) |
+| Spot → perp nuance | Crosses: perp signal, trade on spot → spot counter (interpretation rule 3) |
 | Target phase | Shortlist #2 |
 
 #### F6.3 · Quarterly futures basis
@@ -522,7 +561,7 @@ Score: 65.0 (C2 · E1 · H3 · D1 · P3)
 | Data | Not measured: notebook `20` did not audit quarterlies nor expired contracts |
 | Frequency & costs | 4 cycles/year ≈ 1.2%, ≈ 2.4% ×2 assuming perp fees (assumed); settlement fee at expiry not measured |
 | Statistical assumptions | Contractual convergence; in between, the basis can widen and call for margin |
-| Evaluability | Measured in notebook `21`: quarterly = 23.7 round trips < 30 → "inconclusive" (N5); only by pooling assets. Trials 1 |
+| Evaluability | Derived in notebook `21`: quarterly = 23.7 round trips < 30 → "inconclusive" (N5); only by pooling assets. Trials 1 |
 | Typical biases | Contract survivorship; mixing quarterly with perp |
 | Prior evidence | Published, not verified here: high basis in 2020–2021, then compressed. Seen: nothing |
 | Portfolio value | Another source (carry), overlaps with F6.1 and F5.4 |
@@ -548,6 +587,7 @@ Score: 35.0 (C0 · E0 · H3 · D1 · P2)
 | Portfolio value | Another source (forced flow), short horizon |
 | Spot → perp nuance | Crosses |
 | Target phase | **Out** (E filter: no prior event count) |
+| What it would take | not filled (card drafted before scoring; out by the E filter) |
 
 ### Overlays (M7)
 
@@ -564,7 +604,7 @@ Score: 35.0 (C0 · E0 · H3 · D1 · P2)
   bps of slippage: ruin 33% → 54%; 10× liquidation ≈ −9.6% (notebook `11`).
 - Own costs: weekly rebalance 10% ≈ 2.1% ×2, 50% ≈ 10.4% ×2 on spot; perp half of that (derived by hand).
 - Evaluation: the same signal with overlay vs without overlay in the same walk-forward. N5 = that of the signal.
-  The overlay inherits the signal's counter and adds its own trials. On BTC spot: DSR hurdle 0.762 (N = 18), ≈ 0.89
+  The overlay inherits the signal's counter and adds its own trials. On BTC spot: DSR hurdle (expected max Sharpe of N trials, derived) 0.762 (N = 18), ≈ 0.89
   (N = 38), ≈ 0.92 (N = 45) (derived).
 - Reporting: an improvement in one figure that worsens another = "mixed" (N7).
 
@@ -599,7 +639,7 @@ Score: 75.0 (C3 · E2 · H2 · D3 · P1)
 | Alpha or overlay | Overlay |
 | Complexity (1–5) | 2 (simple σ); 3 (GARCH) |
 | Data | Common block (measured) |
-| Frequency & costs | Each regime change = a round trip: 40 bps ×2 on spot; depends on the whipsaw (65 vs 33 changes, seen in notebook `10`) |
+| Frequency & costs | Each regime change = one side (10 bps, from 65 changes = 650 bps seen in nb 10); a round trip = 2 changes = 20 bps, 40 bps ×2 on spot; depends on the whipsaw (65 vs 33 changes, seen in notebook `10`) |
 | Statistical assumptions | Regime change 4.40% → 2.20% (seen): a fixed threshold goes stale; expanding vs rolling 31.3% in disagreement (seen); GARCH magnet 77.5% (seen, open) |
 | Evaluability | N5 of the signal, with fewer trades. Own trials 4–12. σ vs GARCH = 2 trials, not 2 models |
 | Typical biases | Terciles from the whole sample (36.4%, seen); one regime change = n ≈ 1; acting on the same close |
@@ -619,7 +659,7 @@ Score: 75.0 (C3 · E2 · H2 · D3 · P1)
 | Alpha or overlay | Overlay only on top of another signal. "Buy & hold only above the MA200" is F4.1 (counter ≥ 18) |
 | Complexity (1–5) | 2 (length + band) |
 | Data | Common block (measured) |
-| Frequency & costs | Seen (notebook `10`): 33 episodes, median 5.5 days; with a ±2% band, 17 (58/41 days). Each change 40 bps ×2 on spot |
+| Frequency & costs | Seen (notebook `10`): 33 episodes, median 5.5 days; with a ±2% band, 17 (58/41 days). Each regime change = one side (10 bps, from 65 changes = 650 bps seen in nb 10); a round trip = 2 changes = 20 bps, 40 bps ×2 on spot |
 | Statistical assumptions | Strategies behave differently depending on direction (assumed); MA200 lag |
 | Evaluability | N5 of the signal underneath. Own trials 2–6. Another length = another trend trial |
 | Typical biases | 200 "because it is famous" after looking; band chosen by looking at the whipsaw |
@@ -641,12 +681,12 @@ Score: 50.0 (C0 · E2 · H2 · D3 · P1)
 | Data | Common block (measured); daily candles do not see slippage (floor) |
 | Frequency & costs | Tight stops multiply round trips; the kill switch is almost free (assumed) |
 | Statistical assumptions | Continuous price (false: jumps, tails); liquidation by mark before the stop (10× ≈ −9.6%, seen) |
-| Evaluability | The kill switch is not evaluated by Sharpe and adds no trials (rule 7). Stops/limits: own trials 3–6 if searched |
+| Evaluability | The kill switch is not evaluated by Sharpe and adds no trials (interpretation rule 7). Stops/limits: own trials 3–6 if searched |
 | Typical biases | Level chosen by looking at famous drops; backtest without slippage (ruin 33% → 54% with 100 bps, seen) |
 | Prior evidence | Seen: notebook `11`. Published, not verified here: stops lower return in trend, help in reversal (mixed) |
 | Portfolio value | Not another source; protects all of them |
 | Spot → perp nuance | On perp, liquidation before the stop: crosses |
-| Target phase | Not selected; the global kill switch goes with everything that reaches real money (Phase 6). Card: stops/limit not selected; global kill switch mandatory with every strategy that reaches real money (Phase 6), outside the rubric |
+| Target phase | Not selected; the global kill switch goes with everything that reaches real money (Phase 6), outside the rubric |
 
 #### F7.5 · Regime switch between strategies (regime switching)
 
@@ -661,18 +701,18 @@ Score: 41.7 (C0 · E1 · H2 · D3 · P1)
 | Data | Common block (measured) |
 | Frequency & costs | Those of the two strategies + one round trip per regime change |
 | Statistical assumptions | Regime detected in time (MA200 lags, vol targeting late: seen); regimes that repeat (few episodes in 8 years) |
-| Evaluability | Only after each strategy passes on its own. 27 combinations → N = 45, hurdle ≈ 0.92 (derived by hand). N5 risk |
+| Evaluability | Only after each strategy passes on its own. 27 combinations → N = 45, DSR hurdle (expected max Sharpe of N trials, derived) ≈ 0.92 (derived by hand). N5 risk |
 | Typical biases | Regimes from the whole sample; learning the two σ periods (n ≈ 1) |
 | Prior evidence | Published, not verified here: Markov models, mixed. Seen: nothing |
 | Portfolio value | Same asset; combines sources already catalogued |
 | Spot → perp nuance | Crosses if any of them is a perp strategy |
-| Target phase | Not eligible (rule 6) |
+| Target phase | Not eligible (interpretation rule 6) |
 
 **Note · Fixed portfolio of strategies (not a card):** weights fixed in advance (50/50 or equal risk with F7.1) among
 strategies that already passed on their own; 1 trial if the weights are equal; the fair rival of F7.5 and F8.5.
 
 **Note · "Overlay" versions of M6:** F6.2 as an overlay = do not open trend with extreme funding; F6.4 as an overlay
-= do not open with high OI. They are scored with their alpha card as 2 trials of the same model (rule 10).
+= do not open with high OI. They are scored with their alpha card as 2 trials of the same model (interpretation rule 10).
 
 ### Machine learning (M8)
 
@@ -684,7 +724,7 @@ strategies that already passed on their own; 1 trial if the weights are equal; t
   walk-forward ~4.2 years, SE ≈ 0.49 (derived by hand). With OI: ~3.3 years. Each perp feature shortens the history
   of the whole model.
 - Costs: set by the label horizon. Cost drag ×2 spot: daily 146%, weekly 20.9%, monthly 4.8%; perp half (derived).
-- Evaluability: trial floor = combinations × features × labels × families (× seeds). On BTC spot: N = 118 → ≈ 1.07;
+- Evaluability: trial floor = combinations × features × labels × families (× seeds). On BTC spot, DSR hurdle (expected max Sharpe of N trials, derived): N = 118 → ≈ 1.07;
   N = 1,018 → ≈ 1.34 (derived by hand). Purged CV mandatory. ~60 days per parameter with 50 features.
 - Seen: no ML.
 
@@ -721,7 +761,7 @@ Score: 31.7 (C0 · E1 · H2 · D1 · P1)
 | Data | Common block. Natural version: cross-asset (30 coins × days) → crosses to perp and brings the unresolved point-in-time universe |
 | Frequency & costs | Common block |
 | Statistical assumptions | Interactions that repeat; it does not extrapolate outside the range seen |
-| Evaluability | Parameters: thousands. A typical grid → 100+ trials (N = 118 → ≈ 1.07) |
+| Evaluability | Parameters: thousands. A typical grid → 100+ trials (N = 118 → DSR hurdle (expected max Sharpe of N trials, derived) ≈ 1.07) |
 | Typical biases | Grid tuned with the validation set; feature importance used to "improve"; leaks through overlapping labels |
 | Prior evidence | Published, not verified here: in stocks with thousands of assets and decades; in crypto, high Sharpes with publication bias |
 | Portfolio value | Same as F8.1 |
@@ -746,7 +786,7 @@ Score: 35.0 (C0 · E1 · H1 · D3 · P1)
 | Prior evidence | Published, not verified here: many crypto papers, few with honest costs and walk-forward |
 | Portfolio value | Same as F8.1 |
 | Spot → perp nuance | Common block |
-| Target phase | Not selected (D1: "maybe Phase 5") |
+| Target phase | Not selected (phase decision D1: "maybe Phase 5") |
 | What it would take | More data per parameter (many assets, or trades/L2); an F8.2 rival that has already passed; a trial budget fixed in advance, seeds included |
 
 #### F8.4 · Reinforcement learning (RL)
@@ -767,7 +807,7 @@ Score: 5.0 (C0 · E0 · H0 · D1 · P0)
 | Prior evidence | Published, not verified here: successes in games with perfect simulators; in trading, rarely replicated |
 | Portfolio value | Undefined |
 | Spot → perp nuance | Crosses if it trades short or with leverage |
-| Target phase | **Out** (E filter + D1). Card: out (D1): no simulator other than the same past; uncountable trials |
+| Target phase | **Out** (E filter + phase decision D1). Card: out (phase decision D1): no simulator other than the same past; uncountable trials |
 | What it would take | A simulator that generates new, credible paths (book and impact); declarable trials; a case where size and execution matter. The closest: RL only for executing an already-tested signal (Phase 6+) |
 
 #### F8.5 · Meta-model that combines signals
@@ -788,7 +828,7 @@ Score: 36.7 (C0 · E1 · H2 · D2 · P1)
 | Prior evidence | Published, not verified here: equal weights are usually hard to beat |
 | Portfolio value | Combines sources already catalogued |
 | Spot → perp nuance | Crosses if any component is a perp strategy |
-| Target phase | Not eligible (rule 6) |
+| Target phase | Not eligible (interpretation rule 6) |
 
 ### Out of scope (M8)
 
@@ -798,7 +838,8 @@ Score: 36.7 (C0 · E1 · H2 · D2 · P1)
   linear BTC; estimate); spot aggTrades API: rolling window of 730 days. L2, on-chain, sentiment and options: not
   audited.
 - Costs: taker round trip 20.00 bps spot / 10.02 bps perp; perp maker ≈ 4 bps round trip (assumes a maker fill).
-  Measured BTC spread 0.0016 bps (~2,500 times smaller than the maker fee).
+  Measured BTC spread (notebook 07 / `src/costs.py`, one 45-min window, a lower bound): perp maker ≈ 4 bps =
+  ~2,500× the BTC spot spread (0.0016 bps); ~250× the perp spread (0.0162 bps).
 - Five boxes: latency · infrastructure/capital · data (paid or revised) · tiny n · instrument outside the protocol.
   "Out" = not judgeable with what we have, not "doesn't work".
 
@@ -813,14 +854,14 @@ Score: 40.0 (C0 · E0 · H3 · D1 · P3)
 | Alpha or overlay | Alpha |
 | Complexity (1–5) | 5 |
 | Data | Trades in bulk files (measured); L2 not measured; candles are useless |
-| Frequency & costs | Thousands of trades per day. BTC spread 0.0016 bps vs maker ≈ 4 bps. Real MMs with zero or negative fees (published, not verified here) |
+| Frequency & costs | Thousands of trades per day. BTC spot spread 0.0016 bps (nb 07) vs maker ≈ 4 bps. Real MMs with zero or negative fees (published, not verified here) |
 | Statistical assumptions | Order queue, latency, impact: invisible in candles |
 | Evaluability | Impossible without an order-book simulator |
 | Typical biases | Fill at the candle price; ignoring adverse selection |
 | Prior evidence | Published, not verified here: firms with colocation |
 | Portfolio value | Another source (service), uncorrelated |
 | Spot → perp nuance | In both; crosses |
-| Target phase | **Out** (E filter + D1). Card: out: latency + fees + data |
+| Target phase | **Out** (E filter + phase decision D1). Card: out: latency + fees + data |
 | What it would take | Maker fee ≤ 0 (volume of millions per month); a server next to the exchange; L2 + trades with a queue simulator; capital for inventory |
 
 #### F8.7 · Cross-exchange and triangular arbitrage
@@ -841,7 +882,7 @@ Score: 40.0 (C0 · E0 · H3 · D1 · P3)
 | Prior evidence | Published, not verified here: large gaps in 2017–2018, then compressed |
 | Portfolio value | Another source (structural) |
 | Spot → perp nuance | Spot vs perp on the same exchange = F5.4 |
-| Target phase | **Out** (E filter + D1). Card: out: infrastructure, split capital, latency |
+| Target phase | **Out** (E filter + phase decision D1). Card: out: infrastructure, split capital, latency |
 | What it would take | Funded accounts on 2+ exchanges accessible from Mexico (Phase 6); synchronized trades/L2; a low-latency bot; measuring withdrawal fees. Bridge: the slow version = one more trial of F5.4 |
 
 #### F8.8 · L2 order book
@@ -862,7 +903,7 @@ Score: 40.0 (C0 · E0 · H3 · D1 · P3)
 | Prior evidence | Published, not verified here: prediction over seconds that is eaten by costs |
 | Portfolio value | Another source, very short horizon |
 | Spot → perp nuance | Crosses if it is the perp book |
-| Target phase | **Out** (E filter + D1). Card: out: data + latency |
+| Target phase | **Out** (E filter + phase decision D1). Card: out: data + latency |
 | What it would take | Record L2 from today (in 2 years it reaches N5, new history) or pay for data. Realistic use: execution overlay for a tested slow signal (Phase 6) |
 
 #### F8.9 · On-chain and sentiment
@@ -883,7 +924,7 @@ Score: 43.3 (C0 · E1 · H3 · D1 · P2)
 | Prior evidence | Published, not verified here: vendor reports (conflict of interest) |
 | Portfolio value | Another source on the same asset |
 | Spot → perp nuance | Does not cross if traded on spot |
-| Target phase | **Out** (D1). Card: out: paid or revised data |
+| Target phase | **Out** (phase decision D1). Card: out: paid or revised data |
 | What it would take | A source with documented point-in-time history, or record it from today; audit metadata; one metric with a hypothesis before looking |
 
 #### F8.10 · Events (listings, halvings)
@@ -904,7 +945,7 @@ Score: 48.3 (C0 · E1 · H3 · D1 · P3)
 | Prior evidence | Seen: halving, mechanism vs narrative (Phase 1). Published, not verified here: listing-day rises that reverse |
 | Portfolio value | Halving: nothing new. Listings: another source (attention) |
 | Spot → perp nuance | Perp listings: crosses |
-| Target phase | **Out** (D1). Card: out: tiny n (halving); point-in-time data and execution (listings) |
+| Target phase | **Out** (phase decision D1). Card: out: tiny n (halving); point-in-time data and execution (listings) |
 | What it would take | Halving: nothing (n = 2). Listings: historical record of announcements with time; spread and depth of new coins; execution within minutes. The closest on this list to "later" |
 
 #### F8.11 · Options (e.g. selling volatility)
@@ -925,15 +966,15 @@ Score: 35.0 (C0 · E0 · H3 · D1 · P2)
 | Prior evidence | Published, not verified here: implied > realized on average in BTC and stocks |
 | Portfolio value | Another source (volatility), but correlated on the worst days with everything long BTC |
 | Spot → perp nuance | Third instrument + hedge on perp |
-| Target phase | **Out** (E filter + D1). Card: out: instrument outside the protocol, data not measured, tail |
+| Target phase | **Out** (E filter + phase decision D1). Card: out: instrument outside the protocol, data not measured, tail |
 | What it would take | Protocol v1.x with options; metadata audit of options history; an options exchange accessible from Mexico (Phase 6); tail metrics (ES, worst day). Bridge: implied σ as a feature or overlay (F7.2) with point-in-time data |
 
 ---
 
 ## Carry-forward issues
 
-- Does the perp counter start at 1 or inherit 18? (hurdle after 2 years: 0.83 vs 1.76; for the carry 0.52 vs 0.95)
-  → v1.1.
+- Does the perp counter start at 1 or inherit 18? Sharpe needed for DSR ≥ 0.95 after 2 years of training (nb 21, Table 5b):
+  0.83 if the perp counter starts at 1, 1.76 if it inherits 18. Separately, for the carry, DSR hurdle (expected max Sharpe of N trials, derived): 0.52 vs 0.95. → v1.1.
 - Point-in-time universe across coins (Bybit spot does not expose retired pairs; no historical record of listings).
 - Binance OI files since 2020-09-01 with duplicated timestamps, not audited.
 - Not audited: quarterly futures, liquidation history, spread of small coins, L2, on-chain, sentiment, options.
@@ -950,6 +991,8 @@ Score: 35.0 (C0 · E0 · H3 · D1 · P2)
   [`src/costs.py`](../src/costs.py).
 - **Rules and terminology:** [Evaluation protocol v1.0](evaluation-protocol.md).
 - **Earlier notebooks cited as "seen":**
+  [07 · Execution costs](../notebooks/07_execution_costs.ipynb) (spreads),
+  [15 · Return distributions](../notebooks/15_return_distributions.ipynb) (kurtosis 15.5),
   [10 · Regimes](../notebooks/10_regimes.ipynb),
   [11 · Position sizing](../notebooks/11_position_sizing.ipynb),
   [13 · Market profile](../notebooks/13_market_profile.ipynb),
