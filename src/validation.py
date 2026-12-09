@@ -3,7 +3,8 @@
 The data are split in time into three blocks (all dates UTC):
 
 - **development** (up to ``DEV_END`` = 2025-11-30): everything a notebook may use to build and grade a rule;
-- **seen** (``SEEN_START`` = 2025-12-01 to 2026-11-30): a former holdout that has been opened; not used yet;
+- **seen** (``SEEN_START`` = 2025-12-01 to 2026-11-30): a former holdout that has been opened; descriptive only
+  (used to describe the data, never to choose or grade a rule);
 - **holdout** (from ``HOLDOUT_START`` = 2026-12-01): never loaded until a frozen rule is ready (see
   ``experiments/holdout-log.md``). ``assert_no_holdout`` enforces this in every notebook.
 
