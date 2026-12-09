@@ -67,6 +67,10 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 - [Evaluation protocol v1.0](docs/evaluation-protocol.md): what every Phase 4–5 experiment must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist.
 
+## Model catalog
+
+- [Model catalog (Phase 3)](docs/model-catalog.md): 29 candidate models scored with a fixed rubric; Phase 4 trio and Phase 5 shortlist. No backtest results.
+
 ## Decisions
 
 - [Exchange and instruments](docs/decisions/exchange-and-instruments.md): Binance + Bybit for data; spot first for real money (provisional).
