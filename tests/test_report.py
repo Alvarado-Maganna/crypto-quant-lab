@@ -19,6 +19,7 @@ from src.long_flat import round_trips as lf_round_trips                 # noqa: 
 from src.long_flat import shuffle_spells                                # noqa: E402
 from src.metrics import max_drawdown as metrics_max_drawdown            # noqa: E402
 from src.sizing import max_drawdown as sizing_max_drawdown              # noqa: E402
+from src.validation import HoldoutViolation                             # noqa: E402
 
 FRAC, USDT = 1e-9, 1e-6
 
@@ -59,6 +60,7 @@ def test_drawdown_hand_a():                                             # HAND
     assert d["max_dd_pct_peak_time"] == ts("2021-01-01")
     assert d["max_dd_pct_trough_time"] == ts("2021-01-02")
     assert d["recovered"] is False and d["open_days_at_end"] == 1 and d["peak_to_recovery_days"] is None
+    assert d["largest_usdt_fall"] == pytest.approx(260, abs=USDT)
 
 
 def test_drawdown_hand_b():                                             # HAND
@@ -66,9 +68,12 @@ def test_drawdown_hand_b():                                             # HAND
     assert d["max_dd_pct"] == pytest.approx(0.20, abs=FRAC)
     assert d["max_dd_pct_peak_time"] is None
     assert d["max_dd_pct_trough_time"] == ts("2021-01-01")
-    assert d["max_dd_usdt"] == pytest.approx(450, abs=USDT)
-    assert d["max_dd_usdt_peak_time"] == ts("2021-01-02")
-    assert d["max_dd_usdt_trough_time"] == ts("2021-01-03")
+    assert d["max_dd_usdt"] == pytest.approx(200, abs=USDT)          # the same fall, from its peak
+    assert d["max_dd_usdt_peak_time"] is None
+    assert d["max_dd_usdt_trough_time"] == ts("2021-01-01")
+    assert d["largest_usdt_fall"] == pytest.approx(450, abs=USDT)    # extra, not the table column
+    assert d["largest_usdt_fall_peak_time"] == ts("2021-01-02")
+    assert d["largest_usdt_fall_trough_time"] == ts("2021-01-03")
     assert d["recovered"] is True and d["peak_to_recovery_days"] == 2   # initial placed on 2020-12-31
 
 
@@ -257,9 +262,9 @@ def test_margins_and_mixed_hand():                                      # HAND
 
 
 def test_min_sample_hand():                                             # HAND
-    assert report.min_sample_check(730, 30)["inconclusive_forced"] is True
-    assert report.min_sample_check(731, 29)["inconclusive_forced"] is True
-    assert report.min_sample_check(731, 30)["inconclusive_forced"] is False
+    assert report.min_sample_check(729, 30)["inconclusive_forced"] is True
+    assert report.min_sample_check(730, 29)["inconclusive_forced"] is True
+    assert report.min_sample_check(730, 30)["inconclusive_forced"] is False
 
 
 def test_position_agreement_hand():                                     # HAND
@@ -365,3 +370,133 @@ def test_plot_smoke(full_report):
     fig = report.plot_equity_drawdown(full_report)
     assert len(fig.axes) == 2
     plt.close(fig)
+
+
+# --- after the independent review (findings 1, 11, 12, 15, 17) ------------------------------------
+
+def hand_result():
+    """Daily returns [0.10, -0.10, 0.10] on 1,000 USDT: 1,100 -> 990 -> 1,089 over 3 days."""
+    idx = pd.date_range("2021-01-01", periods=3, freq="D", tz="UTC")
+    d = pd.DataFrame({"target_position": 1.0, "executed_position": 1.0, "price": 100.0, "exit_price": 100.0,
+                      "cost_usdt": 0.0, "equity_usdt": [1100.0, 990.0, 1089.0]}, index=idx)
+    trades = pd.DataFrame(columns=list(backtest.TRADE_COLUMNS))
+    meta = {"start": idx[0], "end": ts("2021-01-04"), "initial": 1000.0, "n_days": 3}
+    return backtest.BacktestResult(daily=d, trades=trades, meta=meta)
+
+
+def test_metrics_row_hand():                                            # HAND
+    res = hand_result()
+    assert (res.meta["end"] - res.meta["start"]).days == 3                # years = 3 / 365
+    m = report.metrics_row(res)
+    assert m["cagr"] == pytest.approx(31992.275338198557, rel=1e-9)
+    assert m["max_dd_pct"] == pytest.approx(0.10, abs=FRAC)
+    assert m["calmar"] == pytest.approx(319922.753381986, rel=1e-9)
+    assert m["sharpe"] == pytest.approx(5.515130702591431, abs=FRAC)
+    assert m["sortino"] == pytest.approx(11.030261405182863, abs=FRAC)
+
+
+def test_report_buy_hold_pays_two_sides(full_report):
+    for ev in (full_report.base, full_report.x2):
+        t = ev["results"]["buy & hold"].trades
+        assert list(t["side"]) == ["buy", "sell"] and (t["cost_usdt"] > 0).all()
+
+
+def cost_ratio(trades):
+    per_side = np.array([sum(per_side_parts(float(n), SPOT, TAKER).values()) for n in trades["notional_usdt"]])
+    return trades["cost_usdt"].to_numpy() / (trades["notional_usdt"].to_numpy() * per_side)
+
+
+def test_costs_x2_exact_for_every_row(full_report):
+    for name in ("strategy", "buy & hold", "SMA(20) fixed"):
+        np.testing.assert_allclose(cost_ratio(full_report.x2["results"][name].trades), 2.0, rtol=0, atol=1e-9)
+        np.testing.assert_allclose(cost_ratio(full_report.base["results"][name].trades), 1.0, rtol=0, atol=1e-9)
+    bars = gbm_bars(21, n=850)
+    expo = full_report.base["results"]["strategy"].daily["executed_position"]
+    _, _, rnd = next(report._random_results(bars, expo, START, END, n_strategies=1, n_reps=1, seed=18,
+                                            cost_scale=2.0))
+    np.testing.assert_allclose(cost_ratio(rnd.trades), 2.0, rtol=0, atol=1e-9)
+
+
+def test_build_report_checks_bars_before_the_rule():
+    calls = []
+
+    def spy(b):
+        calls.append(b.index[-1])
+        return every5_rule(b)
+    holdout_bars = gbm_bars(1, n=811, start="2024-01-01")                # last bar 2026-03-21
+    assert holdout_bars.index[-1] >= ts("2026-03-19")
+    with pytest.raises(HoldoutViolation):
+        report.build_report(holdout_bars, spy, "2024-03-01", "2025-11-30", seeds=[1], n_trials_after=1,
+                            counter_is_floor=False, n_reps=2)
+    assert calls == []
+    naive = gbm_bars(1, n=200)
+    naive.index = naive.index.tz_localize(None)
+    with pytest.raises(ValueError):
+        report.build_report(naive, spy, "2018-02-01", "2018-06-01", seeds=[1], n_trials_after=1,
+                            counter_is_floor=False, n_reps=2)
+    assert calls == []
+
+
+@pytest.mark.parametrize("bad", [None, 1.5, "18", True])
+def test_build_report_rejects_bad_seeds(bad):
+    with pytest.raises(ValueError, match="seed"):
+        report.build_report(gbm_bars(3, n=200), every5_rule, "2018-01-25", "2018-06-01", seeds=[18, bad],
+                            n_trials_after=1, counter_is_floor=False, n_reps=2)
+
+
+def test_report_log_sensitivities_and_seeds(full_report):
+    u = full_report.base["uncertainty"]["strategy"]
+    res = full_report.base["results"]["strategy"]
+    assert u["sharpe_log"] == pytest.approx(report.log_sharpe(res), abs=FRAC)
+    assert 0 <= u["psr_log"] <= 1 and full_report.base["dsr_log"]["text"].startswith("DSR ≤ ")
+    assert set(u["ci_bootstrap_by_seed"]) == {18, 19}
+    b3 = full_report.base["random"]["benchmark 3"]
+    assert {"percentile_log", "threshold_sharpe_log"} <= set(b3)
+    md = full_report.to_markdown()
+    assert "log returns: percentile" in md and "NaN resamples" in md
+
+
+def test_report_mixed_flag(full_report):
+    rows, mx = full_report.base["rows"], full_report.base["mixed"]
+    assert mx["mixed"] == report.is_mixed(rows["strategy"]["sharpe"], rows["buy & hold"]["sharpe"],
+                                          rows["strategy"]["final_balance"], rows["buy & hold"]["final_balance"])
+    assert "mixed: " in full_report.to_markdown()
+
+
+def test_dsr_upper_bound_flag():
+    rng = np.random.default_rng(0)
+    idx = pd.date_range("2018-01-01", periods=900, freq="D", tz="UTC")
+    p = 100 * np.exp(np.cumsum(rng.normal(0.004, 0.01, 900)))           # strong drift: DSR near 1
+    bars = pd.DataFrame({"open": np.r_[100.0, p[:-1]], "high": p * 1.01, "low": p * 0.99, "close": p}, index=idx)
+    rep = report.build_report(bars, report._bh_rule, "2018-01-25", "2020-06-01", seeds=[1], n_trials_after=2,
+                              counter_is_floor=True, n_reps=3)
+    m = rep.base["margins"]["DSR vs threshold"]
+    assert rep.base["dsr"]["dsr_min"] >= 0.95 and m["upper_bound_only"] is True
+    assert "upper bound: the margin cannot show a firm pass" in rep.to_markdown()
+
+
+def gap_bars():
+    """Days 1, 2, 3, 5, 6, 7 of January 2018 (the 4th is missing)."""
+    idx = pd.DatetimeIndex([ts(f"2018-01-0{d}") for d in (1, 2, 3, 5, 6, 7)])
+    p = np.array([100.0, 101, 102, 103, 104, 105])
+    return pd.DataFrame({"open": p, "high": p, "low": p, "close": p}, index=idx)
+
+
+def test_exposure_weighted_by_duration_with_gap():
+    bars = gap_bars()
+    target = pd.Series([0.0, 1.0, 0.0, 0.0, 0.0, 0.0], index=bars.index)  # long only on the 3rd -> 5th row
+    with pytest.warns(UserWarning):
+        res = backtest.run_positions(bars, {"spot": target}, "2018-01-02", "2018-01-07")
+    assert list(res.daily["executed_position"]) == [0.0, 1.0, 0.0, 0.0]
+    assert report.metrics_row(res)["exposure"] == pytest.approx(40.0, abs=FRAC)   # 2 of 5 days, not 1 of 4 rows
+
+
+def test_drawdown_and_n5_with_missing_days():
+    eq = pd.Series([1100.0, 990.0, 1200.0], index=pd.DatetimeIndex([ts("2021-01-01"), ts("2021-01-02"),
+                                                                    ts("2021-01-05")]))
+    d = report.drawdown_stats(eq, 1000)
+    assert d["max_dd_pct_peak_time"] == ts("2021-01-01") and d["peak_to_recovery_days"] == 4
+    with pytest.warns(UserWarning):
+        res = backtest.run_positions(gap_bars(), {"spot": pd.Series(1.0, index=gap_bars().index)},
+                                     "2018-01-02", "2018-01-07")
+    assert res.meta["n_days"] == 4 and report.test_days(res) == 5
