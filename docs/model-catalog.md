@@ -340,6 +340,10 @@ Score: 76.7 (C2 · E3 · H3 · D3 · P0)
 | Spot → perp nuance | Only if long/short → perp; counter 1 or 18 unresolved |
 | Target phase | Phase 4 trio (backtester test). Card: minimal variant = one fixed SMA (N8: SMA(20)) |
 
+*Phase 4 note (2026-12-10): the fixed SMA(20) trial was already counted in notebook 17, so experiment 22 (a
+reproduction) added +0 ([`experiments/trial-counter.md`](../experiments/trial-counter.md)). Perpetual counter: see
+protocol v1.1, 5.2.e.*
+
 #### F4.2 · TSMOM
 
 Score: 76.7 (C2 · E3 · H3 · D3 · P0)
@@ -399,6 +403,11 @@ Score: 70.0 (C0 · E3 · H3 · D3 · P2)
 | Portfolio value | Same asset, another horizon and another source; the only M4 model that goes against the trend |
 | Spot → perp nuance | Perp halves the cost (73% vs 146%), but it crosses: counter 1 or 18 |
 | Target phase | Phase 4 trio (backtester test). Card: minimal variant = one indicator, threshold fixed in advance, slow horizon (days–weeks) |
+
+*Phase 4 note (2026-12-10): the z-score definition used is the one fixed in
+[card 24](../experiments/24_f44_zscore.md), section 4 and section 8 (σ of the price over 20 closes including day t,
+ddof 1, entry ≤ −2, exit ≥ 0, state carried; the state starts at the first bar where SMA20 and σ exist; σ = 0 keeps
+the state). Any other definition is another trial.*
 
 #### F4.5 · Calendar (day of the week, hour of the day)
 
