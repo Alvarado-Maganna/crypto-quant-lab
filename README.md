@@ -1,6 +1,6 @@
 # Crypto Quant Lab
 
-Rigorous, reproducible research on crypto trading strategies. (usign AI)
+Rigorous, reproducible research on crypto trading strategies. (using AI)
 
 The goal is to learn quantitative trading and applied data science properly: every strategy starts as an explicit hypothesis, is tested out-of-sample with realistic costs, and is compared against simple benchmarks. **Failed strategies are documented as carefully as successful ones** — an honest negative result is worth more than an inflated backtest.
 
@@ -25,15 +25,15 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 ## Roadmap
 
-| Phase | Topic | Output |
-|---|---|---|
-| 0 | Crypto fundamentals | 5 small notebooks + `docs/crypto-primer.md` |
-| 1 | Markets and trading | First data exploration notebook |
-| 2 | Data science for finance | Explanatory notebooks |
-| 3 | Model catalog | Catalog document |
-| 4 | Simple models | Own backtesting engine + first experiments |
-| 5 | Intermediate and advanced models | Documented experiments |
-| 6 | Production | Automation, paper trading, monitoring |
+| Phase | Topic | Output | Status |
+|---|---|---|---|
+| 0 | Crypto fundamentals | 5 small notebooks + `docs/crypto-primer.md` | ✅ done (2026-11-18) |
+| 1 | Markets and trading | First data exploration notebook | ✅ done (2026-11-30) |
+| 2 | Data science for finance | Explanatory notebooks | ✅ done (2026-12-06) |
+| 3 | Model catalog | Catalog document | ✅ done (2026-12-09) |
+| 4 | Simple models | Own backtesting engine + first experiments | ✅ done (2026-12-10) |
+| 5 | Intermediate and advanced models | Documented experiments | not started |
+| 6 | Production | Automation, paper trading, monitoring | not started |
 
 ## Notebooks (portfolio)
 
@@ -62,10 +62,44 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   then deflated three ways: a noise curve (best of N random strategies), the DSR and the best of 12 random
   strategies. Key numbers: winner SMA(40) Sharpe 1.21 (SMA(20) 0.76, buy & hold 0.74); DSR 0.994 (N = 12), and the
   winner sits only just above the 95th percentile of the best of 12 random (95.5th, a stricter-than-fair test); the SMA(20)'s DSR drops below 0.95 from N = 4.
+- [22 · F4.1 SMA(20) reproduction](notebooks/22_f41_sma20_reproduction.ipynb): a known-answer test of the new
+  backtester: the fixed SMA(20) and buy & hold re-run on the windows of notebooks 17–19 (BTC/USDT spot, after costs,
+  on 1,000 USDT). Key numbers: 17 of 17 criteria passed; buy & hold 20,753.56 USDT (Sharpe 0.884) on 2017-09-06 →
+  2025-11-30; SMA(20) 4,149.00 USDT (Sharpe 0.782, 127 round trips) on 2020-01-01 → 2025-11-30; on notebook 18's
+  window SMA(20) 6,203.75 and buy & hold 7,869.82 USDT; random-benchmark percentile 89.7, inside [86.1, 92.5].
+  Verdict: outcome 1, "A, B and C reproduce → the scale is calibrated" (about the engine, not the strategy).
+- [23 · F4.2 TSMOM(20)](notebooks/23_f42_tsmom20.ipynb): long when the 20-day return is positive, BTC/USDT spot 1d,
+  2020-01-01 → 2025-11-30 (2,160 days), after costs, on 1,000 USDT. Key numbers: net Sharpe 1.122331 (> 0.677), but
+  DSR ≤ 0.815 with N = 19 (< 0.95) and percentile 94.7 against its own random benchmark (< 95); 10,030.98 USDT vs
+  buy & hold 12,594.54 USDT (Sharpe 1.007); 116 round trips; same position as the SMA(20) on 84.58% of days.
+  Verdict: refuted, at threshold, mixed — not evidence of edge.
+- [24 · F4.4 z-score −2 / 0](notebooks/24_f44_zscore.ipynb): buy when the price is 2 σ below its 20-day mean, exit
+  back at the mean, same window and costs. Key numbers: net Sharpe 0.267479, DSR ≤ 0.102 with N = 20, percentile 38.7;
+  1,166.23 USDT vs buy & hold 12,594.54 USDT; 33 round trips (the minimum is 30), in the market 21.06% of days.
+  Verdict: refuted, at threshold (not mixed) — not evidence of edge.
+  [24b · first-bar check](notebooks/24b_f44_first_bar_check.ipynb): both readings of where the rule's state starts give
+  identical signals from 2019-12-31 to 2025-11-30, and σ > 0 on every bar (minimum 55.78 USDT).
 
 ## Evaluation protocol
 
-- [Evaluation protocol v1.0](docs/evaluation-protocol.md): what every Phase 4–5 experiment must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist.
+- [Evaluation protocol v1.1](docs/evaluation-protocol.md): what every Phase 4–5 experiment must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Its "Changes from v1.0" table lists every change of version 1.1, each tagged [v1.1] in the text.
+
+## Backtester
+
+- [The backtester](docs/backtester.md): design, verification and limits of the lab's own engine (`src/backtest.py` +
+  `src/report.py`).
+
+It turns a rule into a day-by-day USDT account: the signal is read at the close of day t, traded at the open of
+t+1, and every change of position pays fees, spread and impact. The report then computes every number the protocol
+asks for (metrics table, Sharpe uncertainty, DSR, four benchmarks, costs × 2). Scope today: Binance BTC/USDT spot,
+daily candles, long/flat (position 0 or 1), one fixed variant per experiment, development block only.
+
+Verification in Phase 4 (a verdict on the engine, not on strategies):
+
+- Reproduces known answers: yes (experiment 22, 17 of 17 criteria).
+- Tests pass: yes (synthetic data only).
+- Report complete: yes, for one fixed variant (several variants are not supported yet).
+- "Inconclusive": only shown on synthetic data; never triggered on real data.
 
 ## Model catalog
 

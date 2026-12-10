@@ -1,10 +1,15 @@
-Follows docs/evaluation-protocol.md v1.0 — complete its checklist.
+Follows docs/evaluation-protocol.md v1.1 — complete its checklist.
 # Experiment <ID>: <title>
 
 <!--
 Pre-registration template. Copy to experiments/<NN>_<short_name>.md.
 Write sections 1, 3, 4 and 5 BEFORE writing any code or looking at any result.
 Each section starts with the researcher bias it blocks; keep those lines when you copy the template.
+Sealing (protocol 8.1.c): after the pre-registration commit, only the header's Status and Related notebook(s) and
+sections 6-9 may change; any other change is logged as a deviation in section 8, with its reason.
+Commit the notebook without outputs (every code cell outputs: [] and execution_count: null) before running it
+(pre-run commit, protocol 8.1.b), then commit it with its outputs (run commit); section 7 cites both, and between
+them only outputs, execution counts and metadata may change.
 -->
 
 ## 0. Header
@@ -51,6 +56,10 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Number of days:** *(end − start, in calendar days, missing days included; = `meta["n_days"]` rows when no day is missing)*
 - **First bar passed to the rule:** *YYYY-MM-DD 00:00 UTC (fixed; a rule with memory depends on it); gaps counted in rows.*
 - **Warm-up:** *days of data before the start that the rule uses (e.g. SMA(20): 20 bars).*
+- **Non-candle inputs** *(protocol 1.2.c)*: *which series (funding, open interest, mark price, …), source and window
+  (UTC); each enters as an extra column of `bars` aligned to the daily index, after
+  `assert_no_holdout(obj, require_dev=True)`; the timestamp convention (which value is known at the close of day t,
+  e.g. which 8-hourly funding print). "None" if the rule reads only the candles.*
 - **The account starts in cash, with no position, at the start.** If the rule is long at the close before the
   start, it buys at the open of the start day and pays that entry.
 - **Not the holdout:** "Development window only; the holdout (from 2026-12-01) and the seen block (2025-12-01 →
@@ -63,6 +72,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Rule:** *Entry, exit, and ALL parameters with their values.*
 - **Exact variant** *(added in Phase 4)*: *the signal function and every parameter, and the definition written as a
   formula (e.g. `long_flat.sma_signal(close, window=20)`: 1 if close_t > mean(close_{t-19..t}), else 0).*
+- **Rules with memory / state** *(lesson of card 24)*: *the initial state, the first bar passed to the rule, and what
+  happens when an input is undefined (e.g. σ = 0 keeps the previous state). Any other choice = another trial (+1).*
 - **Timing:** *Signal computed at the close of bar t; executed at the open of bar t+1 (protocol 2.1.e).*
 - **Execution convention with file and line** *(added in Phase 4; from the module docstring of `src/backtest.py`)*:
   - Signal computed with data up to the close of day t: `src/long_flat.py:88-89`.
@@ -103,6 +114,14 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 | **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
 | **Inconclusive** | *anything in between, or fewer than N trades* |
 
+- **Firmness** *(protocol 8.3.c, v1.1)*: judged at the verdict level. Confirmed, firm = every criterion passes with a
+  margin ≥ 1 SE and none flips under any pre-registered sensitivity; refuted, firm = at least one failing criterion
+  fails by ≥ 1 SE and keeps failing under every sensitivity; otherwise "at threshold"; "inconclusive" has no firmness.
+- **Expected round trips** *(protocol 4.3.b, v1.1; every card)*: *the expected number of round trips, written before
+  running (DERIVED), computed once from the signal alone (positions, never returns or P&L); a parameter changed after
+  it = +1 trial; below 30 → say so and get the owner's go-ahead before the run; fewer than 30 in the run →
+  "inconclusive". Two-leg round trip = both legs opened and closed.*
+
 ### 5a. Pre-fixed outcomes and tolerance *(added in Phase 4)*
 
 > *Blocks deciding after the fact: the list of possible outcomes is closed before the run.*
@@ -126,6 +145,10 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
 - **Cumulative counter before:** *trials on this dataset before this experiment (write "≥" if it is a floor).*
 - **Cumulative counter after:** *before + N; this is the N of the DSR. If it is a floor ("≥"), the DSR is an upper bound.*
+- **Counter** *(protocol 5.2.e, by the return stream being graded)*: *which counter this card uses and why:
+  directional BTC exposure (spot or perpetual, whatever the signal reads) → BTCUSDT spot 1d development; delta-neutral
+  spot + perpetual carry → "BTCUSDT delta-neutral carry, development" (≥ 1 before its first experiment); partly hedged
+  or mixed → the higher; another coin → its own dataset; pooled coins → the highest.*
 - **Cumulative trials on the SAME dataset** *(every earlier test on these data counts, including inherited ones;
   "N unknown" is allowed but must be written):*
 
@@ -140,17 +163,17 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Seeds:** main = *...*; sensitivity = *... (4 more; protocol 8.3.a asks for 5 seeds)*.
 - **Report settings:** full repo commit = *hash* (not only `src/report.py`; a re-pin is logged as a deviation); `build_report(..., sharpe_threshold=..., dsr_threshold=0.95,
   percentile_threshold=95, n_variants=..., n_trials_after=..., counter_is_floor=..., seeds=[...], n_reps=1000)`.
-- **Drafts in use** (definitions protocol v1.0 does not fix; pending v1.1):
-  - B1 hit rate: net_ret > 0 strictly; the forced exit counts.
-  - B2 random row = median of each column.
-  - B3 non-binary random: consecutive 20-day blocks; the last, shorter block also enters.
-  - B4 Sharpe at the threshold = `np.quantile`, default method.
+- **Definitions (protocol v1.1)** (drafts under v1.0, rules since v1.1; the protocol section in brackets):
+  - B1 hit rate: net_ret > 0 strictly; the forced exit counts (3.2).
+  - B2 random row = median of each column (6, benchmark 3).
+  - B3 non-binary random: consecutive 20-day blocks; the last, shorter block also enters; provisional (6, benchmark 3).
+  - B4 percentile strictly below; Sharpe at the threshold = `np.quantile`, default method (6).
   - B5 drawdown as a positive magnitude (USDT and %); the running peak starts at the initial balance; the USDT
-    drawdown is the same fall as the deepest % drawdown, from its peak.
-  - B6 effective N = 1 with a single variant; counter unadjusted.
-  - B7 walk-forward optimism = not applicable without selection.
-  - B8 minimum sample (N5) in calendar days: 2 years = 2 × 365 = 730 days, missing days included.
-  - B9 Sharpe includes the days out of the market.
+    drawdown is the same fall as the deepest % drawdown, from its peak (3.2.b, 9.e).
+  - B6 effective N = 1 with a single variant; counter unadjusted (5.3.f).
+  - B7 walk-forward optimism = not applicable without selection (4.3.a).
+  - B8 minimum sample (N5) in calendar days: 2 years = 2 × 365 = 730 days, missing days included (4.3.b).
+  - B9 Sharpe includes the days out of the market (3.1.g).
 
 ## 6. Variants log
 
@@ -183,7 +206,9 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 
 ### Out-of-sample
 
-- **Run on:** YYYY-MM-DD *(once)*
+- **Run on:** YYYY-MM-DD *(once)*; pre-run commit *(notebook without outputs, protocol 8.1.b)*: *hash*; run commit
+  *(notebook with outputs)*: *hash*; branch: *name*; start and end (UTC): *as printed by the notebook's own output
+  (8.1.d)*
 
 | Metric | Strategy | Buy & hold | Simple model | Random |
 |---|---|---|---|---|
@@ -211,7 +236,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
-- **Verdict:** confirmed | refuted | inconclusive — *cite the section 5 criterion it meets.*
+- **Verdict:** confirmed | refuted | inconclusive · **Firmness:** firm | at threshold (not for inconclusive; protocol
+  8.3.c) · **Mixed:** yes | no (8.4.b) — *cite the section 5 criterion it meets.*
 - **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*
 - **Key takeaways** *(max 5, each backed by a number):*
   1.
