@@ -113,6 +113,46 @@ def test_engine_matches_reference_loop(seed, rule_name, cost_scale):
     assert sides > 0                                      # the case is not trivial
 
 
+SIZE_CASES = [(seed, initial) for seed in SEEDS[:3] for initial in (1e5, 3e6)]
+
+
+@pytest.mark.parametrize("seed,initial", SIZE_CASES)
+def test_engine_matches_reference_loop_with_size_dependent_costs(seed, initial):
+    """1e5 USDT lands on the interpolated spread/impact; 3e6 USDT is beyond 1M (beyond="clip")."""
+    bars = gbm_bars(seed)
+    start = bars.index[START_POS]
+    res = backtest.run(bars, sma20_rule, start, initial=initial)
+    dates, executed, equity, sides = reference_loop(bars, sma20_rule(bars), start, initial, 1.0)
+    assert res.daily.index.equals(dates)
+    np.testing.assert_array_equal(res.daily["executed_position"].to_numpy(), executed)
+    np.testing.assert_allclose(res.daily["equity_usdt"].to_numpy(), equity, rtol=0, atol=1e-6)
+    assert len(res.trades) == sides and sides > 0
+
+
+@pytest.mark.parametrize("seed", SEEDS[:2])
+def test_engine_matches_reference_loop_with_end_mid_history(seed):
+    bars = gbm_bars(seed)
+    start, end = bars.index[START_POS], bars.index[350]
+    res = backtest.run(bars, sma20_rule, start, end=end)
+    cut = bars.loc[:end]                                  # the reference sees only the data up to end
+    dates, executed, equity, sides = reference_loop(cut, sma20_rule(cut), start, 1_000.0, 1.0)
+    assert res.daily.index.equals(dates) and dates.max() < end
+    np.testing.assert_array_equal(res.daily["executed_position"].to_numpy(), executed)
+    np.testing.assert_allclose(res.daily["equity_usdt"].to_numpy(), equity, rtol=0, atol=1e-6)
+    assert len(res.trades) == sides and sides > 0
+
+
+def test_cost_per_side_grows_with_size():
+    bars = gbm_bars(8)
+    start = bars.index[START_POS]
+    target = {"spot": pd.Series(1.0, index=bars.index)}
+    small = backtest.run_positions(bars, target, start, initial=1_000.0).trades.iloc[0]
+    large = backtest.run_positions(bars, target, start, initial=3e6).trades.iloc[0]
+    assert small["side"] == large["side"] == "buy"
+    bps = lambda tr: 1e4 * tr["cost_usdt"] / tr["notional_usdt"]   # noqa: E731
+    assert bps(large) > bps(small)
+
+
 def test_cost_scale_two_costs_more():
     bars = gbm_bars(7)
     start = bars.index[START_POS]
