@@ -48,7 +48,8 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 
 - **Start (UTC):** YYYY-MM-DD 00:00 *(first day the account can hold a position: the open of that day)*
 - **End (UTC):** YYYY-MM-DD 00:00 *(last exit / valuation open; `backtest.run(..., end=...)`)*
-- **Number of days:** *(end − start, in days; = `meta["n_days"]` when no day is missing)*
+- **Number of days:** *(end − start, in calendar days, missing days included; = `meta["n_days"]` rows when no day is missing)*
+- **First bar passed to the rule:** *YYYY-MM-DD 00:00 UTC (fixed; a rule with memory depends on it); gaps counted in rows.*
 - **Warm-up:** *days of data before the start that the rule uses (e.g. SMA(20): 20 bars).*
 - **The account starts in cash, with no position, at the start.** If the rule is long at the close before the
   start, it buys at the open of the start day and pays that entry.
@@ -137,16 +138,18 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 > *Blocks seed shopping and setting tuning: seeds and report parameters are fixed before the run.*
 
 - **Seeds:** main = *...*; sensitivity = *... (4 more; protocol 8.3.a asks for 5 seeds)*.
-- **Report settings:** commit of `src/report.py` = *hash*; `build_report(..., sharpe_threshold=..., dsr_threshold=0.95,
+- **Report settings:** full repo commit = *hash* (not only `src/report.py`; a re-pin is logged as a deviation); `build_report(..., sharpe_threshold=..., dsr_threshold=0.95,
   percentile_threshold=95, n_variants=..., n_trials_after=..., counter_is_floor=..., seeds=[...], n_reps=1000)`.
 - **Drafts in use** (definitions protocol v1.0 does not fix; pending v1.1):
   - B1 hit rate: net_ret > 0 strictly; the forced exit counts.
   - B2 random row = median of each column.
   - B3 non-binary random: consecutive 20-day blocks; the last, shorter block also enters.
   - B4 Sharpe at the threshold = `np.quantile`, default method.
-  - B5 drawdown as a positive magnitude (USDT and %).
+  - B5 drawdown as a positive magnitude (USDT and %); the running peak starts at the initial balance; the USDT
+    drawdown is the same fall as the deepest % drawdown, from its peak.
   - B6 effective N = 1 with a single variant; counter unadjusted.
   - B7 walk-forward optimism = not applicable without selection.
+  - B8 minimum sample (N5) in calendar days: 2 years = 2 × 365 = 730 days, missing days included.
   - B9 Sharpe includes the days out of the market.
 
 ## 6. Variants log
