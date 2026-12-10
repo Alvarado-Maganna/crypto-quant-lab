@@ -42,17 +42,51 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 - **Out-of-sample (final test = the holdout, protocol section 10):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
 - **Validation inside in-sample** *(if anything is fitted: walk-forward / purged CV; label horizon in bars and embargo length):*
 
+### 3b. Exact dates *(added in Phase 4)*
+
+> *Blocks window shopping: the exact days are fixed before the run, so the start cannot be moved to where the result looks good.*
+
+- **Start (UTC):** YYYY-MM-DD 00:00 *(first day the account can hold a position: the open of that day)*
+- **End (UTC):** YYYY-MM-DD 00:00 *(last exit / valuation open; `backtest.run(..., end=...)`)*
+- **Number of days:** *(end − start, in days; = `meta["n_days"]` when no day is missing)*
+- **Warm-up:** *days of data before the start that the rule uses (e.g. SMA(20): 20 bars).*
+- **The account starts in cash, with no position, at the start.** If the rule is long at the close before the
+  start, it buys at the open of the start day and pays that entry.
+- **Not the holdout:** "Development window only; the holdout (from 2026-12-01) and the seen block (2025-12-01 →
+  2026-11-30) are not touched."
+
 ## 4. Method
 
 > *Blocks tuning after the fact: every parameter is written down before the first run.*
 
 - **Rule:** *Entry, exit, and ALL parameters with their values.*
+- **Exact variant** *(added in Phase 4)*: *the signal function and every parameter, and the definition written as a
+  formula (e.g. `long_flat.sma_signal(close, window=20)`: 1 if close_t > mean(close_{t-19..t}), else 0).*
 - **Timing:** *Signal computed at the close of bar t; executed at the open of bar t+1 (protocol 2.1.e).*
+- **Execution convention with file and line** *(added in Phase 4; from the module docstring of `src/backtest.py`)*:
+  - Signal computed with data up to the close of day t: `src/long_flat.py:88-89`.
+  - Exposure of segment t = signal of t−1 (`timing="next_open"`): `src/long_flat.py:97-98`, `:120`.
+  - Execution and valuation open to open: entry at open[t], exit / valuation at open[t+1]; trades happen at
+    open[t]: `src/long_flat.py:115-116`, `:228`, `:281`.
+  - Account: cash + quantity; qty = notional / price: `src/long_flat.py:239`, `:256`, `:281`.
+  - Costs only when the exposure changes, `costs.per_side_parts(notional, SPOT, TAKER)` per side; notional =
+    min(f·E, E/(1 + c)), c guessed at f·E and recomputed at the final notional: `src/long_flat.py:225-247`,
+    `src/costs.py:150`.
+  - End: `close_at_end` sells the open position at the last exit price and pays that sale: `src/long_flat.py:338-343`.
+  - Capital 1,000 USDT, f = 1 (100% of equity): notebook 17, cell index (0-based) 2, line 35.
+  - Daily return = equity_t / equity_{t−1} − 1: notebook 17, cell index (0-based) 12; notebook 19, cell index
+    (0-based) 6, line 9.
+  - `build_segments` drops the first and the last candle: `src/long_flat.py:122`. Missing days are not filled
+    (a row spans until the next available open): `src/long_flat.py:112`; see `meta["gap_days"]`.
 - **Costs** *(mark each as measured or assumed, and give the source):*
   - Fees (maker/taker):
   - Spread:
   - Slippage:
   - Funding (perpetuals; interval and sign: who pays whom):
+- **Costs ×1 and ×2** *(added in Phase 4)*: ×1 = `costs.per_side_parts`, spot, taker on both sides (fees: Binance
+  VIP 0, no BNB discount, ASSUMED, `costs.FEE_SOURCE`; spread + impact: `costs.spread_impact_bps`, source in
+  `costs.cost_components()`). ×2 = every part doubled (`fee`, `spread_impact`, `stress`), protocol 2.3.a,
+  `cost_scale=2`. Additional slippage beyond spread + impact = 0 (ASSUMED). Funding: not doubled (perpetuals only).
 - **Sizing:** *Scheme and parameters (`src/sizing.py` if used).*
 - **Risk controls:** *Max drawdown limit and kill-switch rule (what stops the strategy, and when).*
 - **Benchmarks:** *Buy & hold, fixed SMA(20), random with the same exposure, and max of N random (protocol section 6; same costs, same days).*
@@ -68,12 +102,25 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 | **Refutes** the hypothesis | *e.g. upper bound of the 95% CI of net return per trade < X bps, or mean ≤ 0 bps* |
 | **Inconclusive** | *anything in between, or fewer than N trades* |
 
+### 5a. Pre-fixed outcomes and tolerance *(added in Phase 4)*
+
+> *Blocks deciding after the fact: the list of possible outcomes is closed before the run.*
+
+- **Pre-fixed outcomes:** *a closed list of every possible outcome and what follows from each. "Decide after
+  seeing" is not an allowed outcome.*
+- **Tolerance** *(known-answer tests only)*: *for each known figure: the figure, its window, the notebook and cell
+  index (0-based) where it appears, and the numeric criterion (e.g. balance ± 1 USDT; Sharpe equal to 2 decimals).*
+
 ## 5b. Trials
 
 > *Blocks selection bias: the best of N tries looks good even with no edge. Count the tries BEFORE running, and keep
 > counting across experiments that reuse the same data (the Deflated Sharpe Ratio needs this N).*
 
 - **Written on:** YYYY-MM-DD *(before running)*
+- **Unit** *(added in Phase 4)*: **trial** = one variant (rule + parameters + dataset) evaluated once. **Trades** =
+  round trips (buy + sell; the forced exit at the end counts) and, reported apart, position changes (sides).
+  The same variant re-run after a bug fix adds 0 but is logged; any other variant adds +1.
+- **Trials added by this experiment, counter before / after:** *also add the row to `experiments/trial-counter.md`.*
 - **N (this experiment) and the variants tested:** *e.g. N = 12: SMA lengths 5, 10, ..., 200.*
 - **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
 - **Cumulative counter before:** *trials on this dataset before this experiment (write "≥" if it is a floor).*
@@ -84,6 +131,23 @@ Each section starts with the researcher bias it blocks; keep those lines when yo
 | Experiment | Dataset (exchange, symbol, frequency) | Dates (UTC) | Variants (N) | Cumulative N |
 |---|---|---|---|---|
 | | | | | |
+
+## 5c. Seeds and report settings *(added in Phase 4)*
+
+> *Blocks seed shopping and setting tuning: seeds and report parameters are fixed before the run.*
+
+- **Seeds:** main = *...*; sensitivity = *... (4 more; protocol 8.3.a asks for 5 seeds)*.
+- **Report settings:** commit of `src/report.py` = *hash*; `build_report(..., sharpe_threshold=..., dsr_threshold=0.95,
+  percentile_threshold=95, n_variants=..., n_trials_after=..., counter_is_floor=..., seeds=[...], n_reps=1000)`.
+- **Drafts in use** (definitions protocol v1.0 does not fix; pending v1.1):
+  - B1 hit rate: net_ret > 0 strictly; the forced exit counts.
+  - B2 random row = median of each column.
+  - B3 non-binary random: consecutive 20-day blocks; the last, shorter block also enters.
+  - B4 Sharpe at the threshold = `np.quantile`, default method.
+  - B5 drawdown as a positive magnitude (USDT and %).
+  - B6 effective N = 1 with a single variant; counter unadjusted.
+  - B7 walk-forward optimism = not applicable without selection.
+  - B9 Sharpe includes the days out of the market.
 
 ## 6. Variants log
 
