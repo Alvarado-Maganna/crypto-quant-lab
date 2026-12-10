@@ -24,9 +24,17 @@ Contents:
 
 ## Glossary
 
-- **Phase 4 milestones**: M0–M1: TODO(verify) (no source in the repo); M2 = the engine `src/backtest.py` and its
-  tests (PR #29); M3 = the report `src/report.py`; M4 = the three trio cards (22–24); M5, M6, M7 = the runs of
-  experiments 22, 23, 24; M8 = this closing document and protocol v1.1.
+- **Phase 4 milestones** (source: the Phase 4 syllabus kept outside the repo, in the owner's project notes,
+  2026-12-09):
+  - M0 · map of the engine (one day from signal to balance; where a backtester lies)
+  - M1 · core (`src/backtest.py`)
+  - M2 · tests and verification (`tests/test_backtest*.py`)
+  - M3 · protocol report (`src/report.py`)
+  - M4 · pre-registration card and trial counter (`TEMPLATE.md`, `trial-counter.md`, cards 22–24)
+  - M5 · calibration (notebook 22)
+  - M6 · F4.2 TSMOM(20) (notebook 23)
+  - M7 · F4.4 z-score −2/0 (notebook 24)
+  - M8 · verdict on the engine, protocol v1.1, this document
 - **Round trip**: one entry plus its exit; the forced exit at the end of the window counts.
 - **Warm-up**: the bars before the first bar on which the rule can hold a position (protocol 1.3).
 - **Look-ahead**: using information that was not yet known when the decision was made (protocol 2.1.e).
