@@ -8,6 +8,7 @@ Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASS
 this document.
 
 Contents:
+[Glossary](#glossary) ·
 [1. Purpose and scope](#1-purpose-and-scope) ·
 [2. The pipeline of one day](#2-the-pipeline-of-one-day) ·
 [3. Modules and public API](#3-modules-and-public-api) ·
@@ -18,6 +19,26 @@ Contents:
 [8. Limits](#8-limits) ·
 [9. What is missing for Phase 5](#9-what-is-missing-for-phase-5) ·
 [10. How to run an experiment with it](#10-how-to-run-an-experiment-with-it)
+
+---
+
+## Glossary
+
+- **Phase 4 milestones**: M0–M1: TODO(verify) (no source in the repo); M2 = the engine `src/backtest.py` and its
+  tests (PR #29); M3 = the report `src/report.py`; M4 = the three trio cards (22–24); M5, M6, M7 = the runs of
+  experiments 22, 23, 24; M8 = this closing document and protocol v1.1.
+- **Round trip**: one entry plus its exit; the forced exit at the end of the window counts.
+- **Warm-up**: the bars before the first bar on which the rule can hold a position (protocol 1.3).
+- **Look-ahead**: using information that was not yet known when the decision was made (protocol 2.1.e).
+- **Holdout**: the data from 2026-12-01 that no notebook loads until a frozen rule is ready (protocol 1.1, 10).
+- **SE (standard error)**: how much an estimate (here the Sharpe ratio) would move with another sample of the same length.
+- **N5**: the minimum out-of-sample sample: ≥ 730 calendar days and ≥ 30 round trips (protocol 4.3.b).
+- **DSR (Deflated Sharpe Ratio)**: the probability that the true Sharpe beats the best one N tries with no edge would
+  reach by luck (protocol 5.3).
+- **SR₀ (SR0)**: that "best by luck" Sharpe, from `metrics.expected_max_sharpe(N, V)`.
+- **V (a) / V (b)**: the two variances the DSR can use: (a) of the Sharpe ratios of the variants tried; (b) the
+  squared SE of the chosen Sharpe (protocol 5.3.e).
+- **Effective N**: the number of independent trials, given how correlated the variants are (protocol 5.3.f).
 
 ---
 
@@ -204,8 +225,10 @@ Copied from the module docstring of `src/backtest.py` (lines 10–31). Notebook 
 
 Also:
 
-- **Additional slippage = 0 (ASSUMED).** The only execution cost beyond the fee is the measured spread + impact of
-  `src/costs.py`; execution at the exact open is assumed.
+- **Additional slippage = 0 (ASSUMED).** The only execution cost beyond the fee is the spread + impact of
+  `src/costs.py`: MEASURED on one 45-minute window (2026-11-19 22:00–22:45 UTC, 270 snapshots) and ASSUMED constant
+  over 2017–2025; snapshot impact is a lower bound of real slippage (`src/costs.py:47-56`, `:50`). Execution at the
+  exact open is assumed.
 - **Missing days are not filled.** A row spans until the next available open (`src/long_flat.py:112`).
   `meta["gap_rows"]` counts rows of `daily` that span more than one day; `meta["gap_days"]` counts calendar days
   missing inside the active window. A warning is emitted when `gap_rows > 0`.
@@ -237,6 +260,15 @@ Also:
   - **What it proves:** on the chosen dates, the rule does not use the future.
   - **Its limit:** it is checked **on chosen dates, not on all dates**. A rule that peeks only on other days passes.
     The notebooks of Phase 4 used 6–8 dates each, inside the window (section 7).
+  - **Another limit:** `assert_causal` and `end` cut **only `bars`** (`rule(bars.loc[:d])`, `src/backtest.py:315`;
+    `rule(bars.loc[:end])`, `src/backtest.py:205-206`). Anything captured in the rule's closure (e.g. a funding
+    series the rule function reads from outside) is not cut.
+- **Non-candle inputs as columns of `bars`** (protocol v1.1, 1.2.c). Extra columns are **accepted today**:
+  `_check_bars` only checks that open/high/low/close are present (`src/backtest.py:126-128`), and `build_segments`
+  reads only `open`, `close` and `low` (`src/long_flat.py:111-121`). So a funding or open-interest column aligned to
+  the daily index is cut by `.loc[:d]` and `.loc[:end]` like the candles, and its rows go through the same holdout
+  check on the index (`src/backtest.py:125`). The check is on timestamps, not on values: which funding print is known
+  at the close of day t is the card's timestamp convention. No test uses an extra column yet.
 - **Doors that are closed on purpose** (`NotImplementedError`):
 
   | Door | Message | Where |
@@ -272,12 +304,12 @@ This is a verdict on **the engine**, not on the strategies.
 |---|---|---|---|---|
 | Does it reproduce known answers? | Yes | Card 22 (commit 1d5649f): outcome 1, 17/17 criteria (card 22, section 7 "Totals" and section 9). Buy & hold 20,753.56 USDT / Sharpe 0.884; F4.1 SMA(20) 4,149.00 / 0.782 / 127 round trips; notebook-18 window: SMA(20) 6,203.75 / 0.760 / 161, buy & hold 7,869.82 / 0.741; percentile 89.7 within [86.1, 92.5] (card 22, section 7, runs A, B and C) | MEASURED (range: DERIVED, 5 seeds ± 3σ, card 22, section 5a) | (a) The engine calls `long_flat.py`, the same code notebooks 17–19 used: the calibration tests the new layer (windows, guards, report), not the underlying accounting, which the reference-loop tests of M2 cover. (b) The percentile can only reproduce within a range (one generator served 12 lengths in notebook 18; card 22, section 5a) |
 | Do the tests pass? | Yes | Full suite at PR #30 (code pinned at ccb66d9, cards 22–24, section 5c); every trio notebook asserted `git diff ccb66d9 -- src/ tests/ requirements.txt` empty (cards 22–24, section 7; `experiments/review-m5-m7-f4.md`, "Sealing"); re-run in this branch: 573 passed | MEASURED | Synthetic data only; written by the same author as the code (reviewed in M3–M4); spot, 1d, 0/1 only |
-| Is the report complete? | Yes, for one fixed variant | `experiments/review-m5-m7-f4.md`, "Copying" and "Mechanical verdicts": every figure of the cards matches the saved outputs; 4 benchmarks, costs × 2, 5 seeds, bootstrap with 0 NaN resamples | MEASURED (independent check) | V (a), effective N and walk-forward optimism are "not applicable" with one variant; `n_variants > 1` raises (`src/report.py:707`) |
+| Is the report complete? | Yes, for one fixed variant (it still stamps "protocol v1.0", section 9) | `experiments/review-m5-m7-f4.md`, "Copying" and "Mechanical verdicts": every figure of the cards matches the saved outputs; 4 benchmarks, costs × 2, 5 seeds, bootstrap with 0 NaN resamples | MEASURED (independent check) | V (a), effective N and walk-forward optimism are "not applicable" with one variant; `n_variants > 1` raises (`src/report.py:707`) |
 | Can it say "inconclusive"? | Yes on synthetic data; never triggered on real data | `min_sample_check` (definition B8) with synthetic tests (M3; `test_min_sample_hand`); the notebooks' `verdict()` checks the minimum sample first (`experiments/review-m5-m7-f4.md`, "Notebook ↔ card fidelity") | MEASURED on synthetic data; on real data: not observed | Card 24 passed the minimum sample by 3 round trips (33 vs 30; card 24, section 7). The verdict is written by each notebook, not by the report (by design), so the rule is repeated in every notebook |
 | No look-ahead, no holdout? | Yes | `assert_no_holdout(require_dev=True)` in the engine; `assert_causal` on 6–8 dates per notebook (cards 22–24, section 7); M2 tests | MEASURED | The engine guards bars and positions only; other inputs a rule reads inside its own function (funding, open interest) are not guarded by the engine (protocol v1.1, 1.2.c, puts that on the notebook) |
 
-**Judgement (DERIVED):** The backtester is ready for Phase 5 within its scope (spot, 1d, long/flat 0/1, one fixed
-variant). It is not ready for searches over several variants, two legs, funding or fractional size.
+**Judgement:** ready only for single-fixed-variant spot 1d long/flat experiments. No Phase 5 shortlist experiment can
+run on it today (section 9).
 
 Nothing from the trio enters the Phase 5 shortlist or the holdout; every trio outcome is "not evidence of edge".
 
@@ -289,6 +321,8 @@ What the engine assumes or cannot see:
 
 - **Execution at the exact open, no extra slippage** (ASSUMED): the fill is the open price plus the modelled
   spread + impact; additional slippage = 0.
+- **Spread + impact**: MEASURED on one 45-minute window (2026-11-19 22:00–22:45 UTC, 270 snapshots) and ASSUMED
+  constant over 2017–2025; snapshot impact is a lower bound of real slippage (`src/costs.py:47-56`, `:50`).
 - **Taker on both sides** (ASSUMED fees: Binance VIP 0, no BNB discount, `costs.FEE_SOURCE`; protocol 2.1.b).
 - **One coin, one venue**: BTC/USDT on Binance spot. No portfolio, no cross-exchange.
 - **The Sharpe includes the days out of the market** (protocol v1.1, 3.1.g): a flat day counts as a return of 0.
@@ -311,23 +345,33 @@ Not built here. In order:
    Phase 5")` (`src/backtest.py:158`); the target position is already a dict of legs. It would need: a perp leg with
    `funding_mode="from_position"` at 1x (protocol 2.2); funding on mark price / execution on last (ASSUMED); the exit
    cost of the perp leg (protocol 2.1.d has no function on perpetuals); costs × 2 without doubling funding (2.3.a).
-3. **A holdout guard for non-candle inputs** (funding, open interest, mark price) that the engine enforces, instead
-   of relying on the notebook (protocol v1.1, 1.2.c).
+3. **Non-candle inputs** (funding, open interest, mark price): extra columns of `bars` are accepted today (section 5),
+   but nothing enforces that a rule reads them from `bars` and not from its closure, and no test uses them
+   (protocol v1.1, 1.2.c).
 4. **Fractional size** (sizing overlays F7.x). Today: `NotImplementedError("fractional size not supported yet")`
    (`src/backtest.py:169`); definition B3 (non-binary random benchmark) is provisional until then.
 5. **One shared verdict function** (today each notebook writes its own `verdict()`).
-6. Minor: `ProtocolReport.to_markdown` had no docstring (added in this branch).
+6. **Version stamp**: `src/report.py:836` stamps "protocol v1.0" on every report; fix in a code PR before the first
+   v1.1 run.
+7. **No test covers the `n_variants > 1` error** of `build_report` (`src/report.py:707`).
+8. Minor: `ProtocolReport.to_markdown` had no docstring (added in this branch).
 
 ---
 
 ## 10. How to run an experiment with it
 
 1. Copy [`experiments/TEMPLATE.md`](../experiments/TEMPLATE.md) into a card and fill sections 1, 3, 4 and 5 (with 3b,
-   5a, 5b, 5c).
-2. **Commit the card** (pre-registration). From then on the card is sealed (protocol v1.1, 8.1.c).
-3. **Commit the notebook without outputs** (the "pre-run commit", protocol v1.1, 8.1.b).
-4. Run it **once**, top to bottom, on a fresh kernel: `python scripts/run_notebook.py notebooks/<NN>_<name>.ipynb`.
-5. **Commit the notebook with its outputs** (the "run commit").
-6. Fill sections 6–9 of the card, citing both commits and the start and end times printed by the notebook.
-7. Add the row to [`experiments/trial-counter.md`](../experiments/trial-counter.md).
-8. Independent review, then the pull request; the owner merges.
+   5a, 5b, 5c), including the expected number of round trips and the counter it uses (protocol v1.1, 4.3.b, 5.2.e).
+2. **Commit the card** (pre-registration) together with its row in
+   [`experiments/trial-counter.md`](../experiments/trial-counter.md), status "planned". From then on the card is
+   sealed (protocol v1.1, 8.1.c).
+3. Write the notebook: the first code cell prints the start time and the last cell the end time with the notebook's
+   own `now_utc()` (8.1.d); any non-candle input enters as an extra column of `bars`, checked with
+   `assert_no_holdout(obj, require_dev=True)` (1.2.c).
+4. **Commit the notebook without outputs** (the "pre-run commit", protocol v1.1, 8.1.b).
+5. Run it **once**, top to bottom, on a fresh kernel: `python scripts/run_notebook.py notebooks/<NN>_<name>.ipynb`.
+6. **Commit the notebook with its outputs** (the "run commit").
+7. Fill sections 6–9 of the card, citing both commits and the start and end times printed by the notebook; update the
+   counter row's status to "run (date)".
+8. Guided reading of the outputs with the owner (CLAUDE.md, notebook cycle).
+9. Independent review, then the pull request; the owner merges.

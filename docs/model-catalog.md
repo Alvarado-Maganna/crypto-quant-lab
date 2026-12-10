@@ -145,6 +145,9 @@ governs**.
 | H2 | Fees from `src/costs.py` ×2; the number of trades with its label. No annual figure nor assumed count in the card → C = 0. No fee table (options) → C = 0 |
 | H3 | Ranges in a card → the committed variant is scored; without commitment, the worst end; the best goes as second score |
 
+*Protocol v1.1 note on rule 3 (2026-12-10): rule 3 is kept (protocol v1.1, 5.2.e (a)): a directional position,
+on spot or on the perpetual, uses the BTC spot directional counter whatever its signal reads.*
+
 ---
 
 ## Results
@@ -267,6 +270,10 @@ In order.
 | 4 | F4.3 Breakouts | BTC spot 1d since 2017 (measured) | ≤ 4 (entry/exit N fixed; holding committed in the prior card). ≥ 20 + 4 = N 24 → ≈ 0.82 | Return after a breakout no better than any other day with costs ×2; almost the same as F4.1/F4.2 (adds nothing); DSR < 0.95 | Spot long/flat; the short version would be perp (outside this list) |
 | C1 | F7.3 Trend filter (conditional) | Spot MA200 (measured) | 2 (MA200 + ±2% band, fixed in advance), added to the counter of the signal underneath | With filter = without filter within the error, on the same signal; improvement from a single period | If it sits on the carry, it crosses (inherits its counter) |
 | C2 | F7.2 σ filter (conditional) | No new data (measured) | 2 (simple σ, one window and one threshold fixed in advance; GARCH = another trial) | As C1; all the improvement comes from the regime change 4.40% → 2.20% (n ≈ 1) | Does not cross unless σ is read from the perp |
+
+*Protocol v1.1 note on rows 1 and 2 (2026-12-10): rule 3 is kept (5.2.e (a)); F6.1 carry, if delta-neutral,
+uses its own counter from ≥ 1 (5.2.e (b)); F6.2 trades spot and uses the directional counter, now ≥ 21 plus its
+variants. The numbers in the table are unchanged.*
 
 - The overlays are not tested until their signal passes on its own; they spend no trials before that.
 - Total budget ≈ 17 new trials on three datasets (+ overlays only if their signal passes). DSR ≥ 0.95 asks for much
@@ -406,8 +413,9 @@ Score: 70.0 (C0 · E3 · H3 · D3 · P2)
 
 *Phase 4 note (2026-12-10): the z-score definition used is the one fixed in
 [card 24](../experiments/24_f44_zscore.md), section 4 and section 8 (σ of the price over 20 closes including day t,
-ddof 1, entry ≤ −2, exit ≥ 0, state carried; the state starts at the first bar where SMA20 and σ exist; σ = 0 keeps
-the state). Any other definition is another trial.*
+ddof 1, entry ≤ −2, exit ≥ 0, state carried; bars passed to the rule start on 2017-08-17 (card 24, section 4); the
+state starts at the first bar where SMA20 and σ exist, with previous state 0 and the rule applied on that bar (card
+24, section 8); σ = 0 keeps the state). Any other definition is another trial.*
 
 #### F4.5 · Calendar (day of the week, hour of the day)
 

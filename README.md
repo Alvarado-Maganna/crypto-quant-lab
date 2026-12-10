@@ -27,13 +27,13 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 | Phase | Topic | Output | Status |
 |---|---|---|---|
-| 0 | Crypto fundamentals | 5 small notebooks + `docs/crypto-primer.md` | |
-| 1 | Markets and trading | First data exploration notebook | |
-| 2 | Data science for finance | Explanatory notebooks | |
-| 3 | Model catalog | Catalog document | |
+| 0 | Crypto fundamentals | 5 small notebooks + `docs/crypto-primer.md` | ✅ done (2026-11-18) |
+| 1 | Markets and trading | First data exploration notebook | ✅ done (2026-11-30) |
+| 2 | Data science for finance | Explanatory notebooks | ✅ done (2026-12-06) |
+| 3 | Model catalog | Catalog document | ✅ done (2026-12-09) |
 | 4 | Simple models | Own backtesting engine + first experiments | ✅ done (2026-12-10) |
-| 5 | Intermediate and advanced models | Documented experiments | |
-| 6 | Production | Automation, paper trading, monitoring | |
+| 5 | Intermediate and advanced models | Documented experiments | not started |
+| 6 | Production | Automation, paper trading, monitoring | not started |
 
 ## Notebooks (portfolio)
 

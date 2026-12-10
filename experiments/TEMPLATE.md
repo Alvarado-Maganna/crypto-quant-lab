@@ -7,8 +7,9 @@ Write sections 1, 3, 4 and 5 BEFORE writing any code or looking at any result.
 Each section starts with the researcher bias it blocks; keep those lines when you copy the template.
 Sealing (protocol 8.1.c): after the pre-registration commit, only the header's Status and Related notebook(s) and
 sections 6-9 may change; any other change is logged as a deviation in section 8, with its reason.
-Commit the notebook without outputs before running it (pre-run commit, protocol 8.1.b), then commit it with its
-outputs (run commit); section 7 cites both.
+Commit the notebook without outputs (every code cell outputs: [] and execution_count: null) before running it
+(pre-run commit, protocol 8.1.b), then commit it with its outputs (run commit); section 7 cites both, and between
+them only outputs, execution counts and metadata may change.
 -->
 
 ## 0. Header
@@ -56,8 +57,9 @@ outputs (run commit); section 7 cites both.
 - **First bar passed to the rule:** *YYYY-MM-DD 00:00 UTC (fixed; a rule with memory depends on it); gaps counted in rows.*
 - **Warm-up:** *days of data before the start that the rule uses (e.g. SMA(20): 20 bars).*
 - **Non-candle inputs** *(protocol 1.2.c)*: *which series (funding, open interest, mark price, …), source and window
-  (UTC); `assert_no_holdout(obj, require_dev=True)` on each before the rule uses it. "None" if the rule reads only
-  the candles.*
+  (UTC); each enters as an extra column of `bars` aligned to the daily index, after
+  `assert_no_holdout(obj, require_dev=True)`; the timestamp convention (which value is known at the close of day t,
+  e.g. which 8-hourly funding print). "None" if the rule reads only the candles.*
 - **The account starts in cash, with no position, at the start.** If the rule is long at the close before the
   start, it buys at the open of the start day and pays that entry.
 - **Not the holdout:** "Development window only; the holdout (from 2026-12-01) and the seen block (2025-12-01 →
@@ -115,8 +117,10 @@ outputs (run commit); section 7 cites both.
 - **Firmness** *(protocol 8.3.c, v1.1)*: judged at the verdict level. Confirmed, firm = every criterion passes with a
   margin ≥ 1 SE and none flips under any pre-registered sensitivity; refuted, firm = at least one failing criterion
   fails by ≥ 1 SE and keeps failing under every sensitivity; otherwise "at threshold"; "inconclusive" has no firmness.
-- **Expected round trips** *(protocol 4.3.b, v1.1; for a rule that may trade rarely)*: *the expected number of round
-  trips, written before running (DERIVED, with its method); fewer than 30 in the run → "inconclusive".*
+- **Expected round trips** *(protocol 4.3.b, v1.1; every card)*: *the expected number of round trips, written before
+  running (DERIVED), computed once from the signal alone (positions, never returns or P&L); a parameter changed after
+  it = +1 trial; below 30 → say so and get the owner's go-ahead before the run; fewer than 30 in the run →
+  "inconclusive". Two-leg round trip = both legs opened and closed.*
 
 ### 5a. Pre-fixed outcomes and tolerance *(added in Phase 4)*
 
@@ -141,9 +145,10 @@ outputs (run commit); section 7 cites both.
 - **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
 - **Cumulative counter before:** *trials on this dataset before this experiment (write "≥" if it is a floor).*
 - **Cumulative counter after:** *before + N; this is the N of the DSR. If it is a floor ("≥"), the DSR is an upper bound.*
-- **Counter by signal source** *(protocol 5.2.e)*: *which counter this card uses and why: price signal → BTCUSDT spot 1d
-  development (spot or perpetual); funding/basis signal → "BTCUSDT funding/basis, development" (from ≥ 1); both →
-  the higher one.*
+- **Counter** *(protocol 5.2.e, by the return stream being graded)*: *which counter this card uses and why:
+  directional BTC exposure (spot or perpetual, whatever the signal reads) → BTCUSDT spot 1d development; delta-neutral
+  spot + perpetual carry → "BTCUSDT delta-neutral carry, development" (≥ 1 before its first experiment); partly hedged
+  or mixed → the higher; another coin → its own dataset; pooled coins → the highest.*
 - **Cumulative trials on the SAME dataset** *(every earlier test on these data counts, including inherited ones;
   "N unknown" is allowed but must be written):*
 
@@ -231,7 +236,8 @@ outputs (run commit); section 7 cites both.
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
-- **Verdict:** confirmed | refuted | inconclusive — *cite the section 5 criterion it meets.*
+- **Verdict:** confirmed | refuted | inconclusive · **Firmness:** firm | at threshold (not for inconclusive; protocol
+  8.3.c) · **Mixed:** yes | no (8.4.b) — *cite the section 5 criterion it meets.*
 - **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*
 - **Key takeaways** *(max 5, each backed by a number):*
   1.
