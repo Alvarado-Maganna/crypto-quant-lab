@@ -1,26 +1,26 @@
-"""Protocol report (Phase 4, M3): every number ``docs/evaluation-protocol.md`` v1.0 asks of one
+"""Protocol report (Phase 4, M3): every number ``docs/evaluation-protocol.md`` v1.1 asks of one
 experiment, always with the same rows.
 
 The module adds the rules that the protocol marks "no function yet" (drawdown in USDT, hit rate,
 max of N random, random benchmark with non-binary positions, walk-forward optimism, DSR in USDT)
 and puts everything into one report (``build_report``) with a Markdown view (``to_markdown``).
 
-Where the protocol does not fix a definition, the docstring says **DRAFT definition Bx (pending
-protocol v1.1)**. Drafts used here:
+Definitions B1-B9 were drafts under protocol v1.0 and are rules of protocol v1.1; each docstring
+says **Definition Bx (protocol v1.1, section ...)**. Definitions used here:
 
-- B1: hit rate per round trip, net, with the forced exit at the end counted as a round trip.
-- B2: the random-benchmark row of the metrics table is the median of each column, separately.
-- B3: non-binary random benchmark = shuffle 20-day blocks of the position.
-- B4: percentile = share of the sample strictly below; threshold value = ``np.quantile`` (numpy's
+- B1 (3.2): hit rate per round trip, net, with the forced exit at the end counted as a round trip.
+- B2 (6): the random-benchmark row of the metrics table is the median of each column, separately.
+- B3 (6): non-binary random benchmark = shuffle 20-day blocks of the position.
+- B4 (6): percentile = share of the sample strictly below; threshold value = ``np.quantile`` (numpy's
   default method).
-- B5: drawdowns as positive magnitudes (USDT and %), with the running peak starting at the initial
+- B5 (3.2, 9.e): drawdowns as positive magnitudes (USDT and %), with the running peak starting at the initial
   balance; the USDT drawdown is the same fall as the deepest % drawdown, from its peak.
-- B6: one fixed variant: effective N = 1; the cumulative counter is used unadjusted.
-- B7: walk-forward optimism = mean in-sample Sharpe of the chosen variants - joined out-of-sample
+- B6 (5.3.f): one fixed variant: effective N = 1; the cumulative counter is used unadjusted.
+- B7 (4.3.a): walk-forward optimism = mean in-sample Sharpe of the chosen variants - joined out-of-sample
   Sharpe; not applicable without selection.
-- B8: minimum sample (N5) in calendar days: 2 years = 2 × 365 = 730 days; the test days are the
+- B8 (4.3.b): minimum sample (N5) in calendar days: 2 years = 2 × 365 = 730 days; the test days are the
   calendar days the window covers, missing days included.
-- B9: Sharpe of simple daily returns including the days out of the market (notebooks 17-19).
+- B9 (3.1.g): Sharpe of simple daily returns including the days out of the market (notebooks 17-19).
 
 No real data: the functions take bars and rules; tests use synthetic prices only. Money in USDT,
 times in UTC.
@@ -47,7 +47,7 @@ SMA_BENCHMARK_WINDOW = 20            # protocol 6, benchmark 2 (N8)
 BOOT_BLOCK, BOOT_N, BOOT_LEVEL = 20, 5_000, 0.95     # protocol 3.3.b, as written
 Z95 = 1.96                           # protocol 3.3.b, 5.4.a
 MIN_TEST_YEARS, MIN_ROUND_TRIPS = 2, 30              # protocol 4.3.b (N5)
-MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; draft B8)
+MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; B8, 4.3.b)
 RANDOM_BLOCK = 20                    # protocol 6, benchmark 3, non-binary position
 
 MEASURED, ASSUMED, DERIVED = "MEASURED", "ASSUMED", "DERIVED"     # protocol 9.b, verbatim
@@ -72,7 +72,7 @@ _NORMAL = NormalDist()
 def drawdown_stats(equity: pd.Series, initial: float) -> dict:
     """Deepest drawdown in % and in USDT, with peak, trough and recovery (protocol 3.2, 3.2.a, 9.e).
 
-    DRAFT definition B5 (pending protocol v1.1). Positive magnitudes; the running peak starts at
+    Definition B5 (protocol v1.1, 3.2 and 9.e). Positive magnitudes; the running peak starts at
     ``initial`` (the initial balance is the first point, before the first row). ``max_dd_pct`` is
     the deepest fall as a fraction of its peak (0.20 = 20%); ``max_dd_usdt`` is **the same fall** in
     USDT, measured from that peak balance (3.2, 9.e), so both share ``*_peak_time`` and
@@ -167,7 +167,7 @@ def round_trips(result: BacktestResult) -> pd.DataFrame:
 def hit_rate(net_ret: pd.Series) -> float:
     """Share of round trips with a net return strictly above 0 (protocol 3.2, "Hit rate").
 
-    DRAFT definition B1 (pending protocol v1.1): per round trip, net of costs, the forced exit at the
+    Definition B1 (protocol v1.1, section 3.2): per round trip, net of costs, the forced exit at the
     end included. No round trip -> NaN (the report writes "not applicable (no round trips)").
     """
     x = np.asarray(net_ret, dtype=float)
@@ -179,7 +179,7 @@ def hit_rate(net_ret: pd.Series) -> float:
 def percentile_below(value, sample) -> float:
     """100 × the share of ``sample`` strictly below ``value`` (protocol 6, "Percentile").
 
-    DRAFT definition B4 (pending protocol v1.1): strict ``<``, as notebook 18 computed it.
+    Definition B4 (protocol v1.1, section 6): strict ``<``, as notebook 18 computed it.
     """
     s = np.asarray(sample, dtype=float).ravel()
     if s.size == 0:
@@ -191,7 +191,7 @@ def threshold_value(sample, percentile) -> float:
     """The value at ``percentile`` of ``sample``: ``np.quantile`` with numpy's default (linear)
     method (protocol 6, benchmark 4: "the Sharpe value at the threshold").
 
-    DRAFT definition B4 (pending protocol v1.1).
+    Definition B4 (protocol v1.1, section 6).
     """
     return float(np.quantile(np.asarray(sample, dtype=float).ravel(), percentile / 100))
 
@@ -238,7 +238,7 @@ def annual_sharpe(result: BacktestResult) -> float:
     """Net annual Sharpe of a backtest: simple daily returns of ``backtest.daily_returns``, rf = 0,
     ddof = 1, × √365, days out of the market included (protocol 3.1.a-d).
 
-    DRAFT definition B9 (pending protocol v1.1) for the days out of the market (kept, as in
+    Definition B9 (protocol v1.1, section 3.1.g) for the days out of the market (kept, as in
     notebooks 17-19).
     """
     return sharpe(daily_returns(result).to_numpy(), DAYS_PER_YEAR)
@@ -289,7 +289,7 @@ def random_benchmark_row(rows) -> pd.Series:
     """The random benchmark's row of the metrics table: the median of each column, separately, over
     the simulations (protocol 3.2 and 6, benchmark 3).
 
-    DRAFT definition B2 (pending protocol v1.1): the medians of different columns can come from
+    Definition B2 (protocol v1.1, section 6): the medians of different columns can come from
     different simulations, so the row is not one simulated account. Labelled "median of n_reps".
     """
     df = rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(np.asarray(rows, dtype=float))
@@ -302,7 +302,7 @@ def shuffle_blocks(position: pd.Series, rng, block: int = RANDOM_BLOCK) -> pd.Se
     """Random benchmark for a non-binary position: shuffle consecutive blocks of ``block`` days
     (protocol 6, benchmark 3, "If the position is not binary").
 
-    DRAFT definition B3 (pending protocol v1.1): non-overlapping blocks from the first day; the last,
+    Definition B3 (protocol v1.1, section 6): non-overlapping blocks from the first day; the last,
     shorter block also enters the permutation; the order of the blocks is permuted with ``rng``;
     each block is kept intact. Same index as the input.
     """
@@ -321,7 +321,7 @@ def walk_forward_optimism(in_sample_sharpes, oos_sharpe) -> float:
     """Mean in-sample Sharpe of the variant chosen in each fold - Sharpe of the joined
     out-of-sample test folds (protocol 4.3.a).
 
-    DRAFT definition B7 (pending protocol v1.1). With no selection (one fixed rule) the report writes
+    Definition B7 (protocol v1.1, section 4.3.a). With no selection (one fixed rule) the report writes
     "not applicable (no selection: fixed rule, N = 1)".
     """
     s = np.asarray(in_sample_sharpes, dtype=float)
@@ -336,7 +336,7 @@ def dsr_usdt_decomposition(mean_daily, sigma_daily, sharpe_se_daily, n_trials, s
                            initial=INITIAL_USDT) -> dict:
     """Split the mean daily return × 365, uncompounded, in USDT on ``initial`` (protocol 5.4.a).
 
-    DRAFT definition B6 (pending protocol v1.1) for the inputs of a single variant. Label: DERIVED.
+    Definition B6 (protocol v1.1, section 5.3.f) for the inputs of a single variant. Label: DERIVED.
     - total = mean_daily × 365 × initial;
     - explained (by the search) = SR0 × sigma_daily × 365 × initial, SR0 =
       ``metrics.expected_max_sharpe(n_trials, sharpe_variance)`` (daily);
@@ -390,7 +390,7 @@ def min_sample_check(n_test_days, n_round_trips) -> dict:
     and ≥ 30 round trips, the forced exit included. If either fails, ``inconclusive_forced`` is True.
     Not applied to benchmarks.
 
-    DRAFT definition B8 (pending protocol v1.1): 2 years = 2 × 365 = 730 calendar days (3.1.e);
+    Definition B8 (protocol v1.1, section 4.3.b): 2 years = 2 × 365 = 730 calendar days (3.1.e);
     ``n_test_days`` counts calendar days, missing days included (see ``test_days``).
     """
     days_ok = n_test_days >= MIN_TEST_DAYS
@@ -402,7 +402,7 @@ def min_sample_check(n_test_days, n_round_trips) -> dict:
 
 def test_days(result: BacktestResult) -> int:
     """Calendar days covered by the active window: from the open of the first day to the exit open
-    of the last one, missing days included (DRAFT definition B8). Equals (last day − first day) + 1
+    of the last one, missing days included (definition B8, protocol v1.1). Equals (last day − first day) + 1
     when the last row spans one day."""
     return int((result.meta["end"] - result.meta["start"]).days)
 
@@ -542,7 +542,7 @@ def sharpe_uncertainty(result: BacktestResult, seeds) -> dict:
 def dsr_block(result: BacktestResult, *, n_trials_after, counter_is_floor, log=False) -> dict:
     """DSR of a single variant (protocol 5.3): daily Sharpe, n_obs = days, skewness and RAW kurtosis
     of ``metrics.moments``, N = the counter after this experiment, V (b) = (daily SE)². V (a) is not
-    applicable with one variant; the effective N is 1 (DRAFT definition B6, pending protocol v1.1).
+    applicable with one variant; the effective N is 1 (definition B6, protocol v1.1, 5.3.f).
     With a floor counter the text is "DSR ≤ x" (5.3.g). ``log=True``: the same on daily log returns
     (sensitivity, 3.1.a). Label: DERIVED."""
     r = daily_returns(result).to_numpy()
@@ -594,6 +594,7 @@ class ProtocolReport:
     notes: list = field(default_factory=list)
 
     def to_markdown(self) -> str:
+        """The whole report as one Markdown string, with the same fixed rows for every experiment."""
         return _to_markdown(self)
 
 
@@ -689,7 +690,7 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
 def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_after, counter_is_floor,
                  n_variants=1, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
                  n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None) -> ProtocolReport:
-    """Run one experiment through ``docs/evaluation-protocol.md`` v1.0 and collect every number it asks.
+    """Run one experiment through ``docs/evaluation-protocol.md`` v1.1 and collect every number it asks.
 
     ``rule(bars) -> signal`` at each close (the convention of ``backtest.run``). The strategy, buy &
     hold (2.1.d), the fixed SMA(20) (6, benchmark 2) and the random benchmarks (6, benchmarks 3 and 4)
