@@ -236,7 +236,7 @@ against the weight with 3 decimals (exact reproduction is expected: same `run_lo
 > *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
 
 - **Run:** `notebooks/22_f41_sma20_reproduction.ipynb`, run once top to bottom on a fresh kernel with
-  `scripts/run_notebook.py`, 2026-12-10 19:47:53 → 20:17:50 UTC. HEAD `ae0fee9d7694e94f3859ea10e86d6725966de570`;
+  `scripts/run_notebook.py`, 2026-12-10 19:47:53 → 20:17:50 UTC; run on branch feat/trio-runs, commit 1d5649f. HEAD `ae0fee9d7694e94f3859ea10e86d6725966de570`;
   `git diff --stat ccb66d9 HEAD -- src/ tests/ requirements.txt` empty (the pinned code); numpy 2.5.4, pandas 3.1.1.
 - **Data:** Binance BTC/USDT spot 1d from notebook 16's cache (no download): 3,028 candles, 2017-08-17 00:00 →
   2025-11-30 00:00 UTC, 0 missing days; `assert_no_holdout(require_dev=True)` passed. `backtest.assert_causal` passed
@@ -303,6 +303,7 @@ gap_days 0)
 | Pre-registered after the independent review (before any run): symmetric Sharpe criterion, percentile range centred on 89.32 with the noise of both estimates, deterministic window-C criteria, tightened diagnosis, full repo commit pinned | findings 6, 7 and 10 of `experiments/review-m3-m4-f4.md` | none on the run; written before running |
 | Trials: the model catalog's F4.1 card says "Own trials 1 (fixed)"; this card counts 0 | the Phase 4 trio table ("0 new if the rule and the data are identical") and D3.d (the same variant re-run adds 0) rule; the catalog text is corrected in protocol / catalog v1.1 | none |
 | Runs A and C also report a window-days check against section 3b (3,007 and 2,827 days), outside the outcome; ranges are inclusive and the Sharpe difference is rounded to 12 decimals before the ≤ 0.001 test (written in the notebook before the run, not post-inspection) | section 5a lists the window as a criterion only for run B; the run prompt asked for window days in C as well, and the card rules | none: both checks passed and they do not enter the outcome |
+| Claims labelled "written before the run" (in this card and in the notebook's cell 1) rest on the author's word: the notebook was first committed together with its outputs, so git cannot show its code before the run (post-inspection, independent review M5–M7, finding 1) | the commit times and the printed run times fit a single run, but earlier uncommitted runs cannot be ruled out by git | none on the result; from Phase 5 on, the notebook is committed without outputs before it runs (to be fixed in the template in M8) |
 
 ## 9. Conclusion
 

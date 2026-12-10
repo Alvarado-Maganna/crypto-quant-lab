@@ -194,7 +194,7 @@ Decision table (protocol 8.2, 5.3.g, 6), written before running. Evaluated in th
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
 | 0 | Pre-registered version | 2026-12-09 | | |
-| 1 | run of the pre-registered version (no change) | 2026-12-10 | — | refuted, at threshold; not evidence of edge |
+| 1 | run of variant #0 (the pre-registered version), not a new variant | 2026-12-10 | — | refuted, at threshold; not evidence of edge |
 
 - **Total variants tried (n):** 1
 
@@ -203,7 +203,8 @@ Decision table (protocol 8.2, 5.3.g, 6), written before running. Evaluated in th
 > *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
 
 - **Run:** `notebooks/24_f44_zscore.ipynb`, run once top to bottom on a fresh kernel with `scripts/run_notebook.py`,
-  2026-12-10 20:48:37 → 21:01:48 UTC (report 790 s = 13.2 min). HEAD `921c11fe14fa18882b959874ee04ada3cac4c6d7`;
+  2026-12-10 20:48:37 → 21:01:47 UTC (latest timestamp in the saved outputs; report 790 s = 13.2 min); run on
+  branch feat/trio-runs, commit 774aaae. HEAD `921c11fe14fa18882b959874ee04ada3cac4c6d7`;
   `git diff --stat ccb66d9 HEAD -- src/ tests/ requirements.txt` empty (the pinned code); numpy 2.5.4, pandas 3.1.1.
 - **Data:** Binance BTC/USDT spot 1d from notebook 16's cache (no download): 3,028 candles, 2017-08-17 00:00 →
   2025-11-30 00:00 UTC, 0 missing days; `assert_no_holdout(require_dev=True)` passed. First bar with a defined z:
@@ -295,14 +296,17 @@ The strategy's daily returns have skewness −3.71 and raw kurtosis 102.91 (DSR 
 | **Pre-registered deviation (before any run, not post-inspection) from the catalog's refutation criteria.** Catalog F4.4: "Refuted if: the return after an extreme drop is not higher than normal with costs ×2, or only in one period". Replaced by the numeric decision table of section 5 (costs × 2 enter through firmness); "only in one period" made informative (net return per calendar year) | it has no numeric definition in protocol v1.0; the decision table above is closed and numeric | none on the run; written before running |
 | The entry/exit state starts flat at the first bar with a defined z, from bars that start on 2017-08-17 (post-inspection, fixed before any run) | the plan did not say where the state starts; this keeps the signal a function of the data up to t only, and the fixed first bar removes the dependence on what the notebook loads | none on the run; written before running |
 | Minimum sample in calendar days, 2 years = 730 days (draft B8) | protocol 3.1.e (years = days / 365); this corrects the planner's earlier 731 | none on the run; written before running |
-| First-bar reading of "the state starts at 0 at the first bar with a defined z": the previous state is 0 and the rule is applied on that bar (written before the run, not post-inspection) | the card's sentence admits two readings; this one treats every bar with a defined z alike | none on the run; written before running |
+| First-bar reading of "the state starts at 0 at the first bar with a defined z": the previous state is 0 and the rule is applied on that bar (written before the run, not post-inspection) | the card's sentence admits two readings; this one treats every bar with a defined z alike | none on the run: both readings give identical signals from 2019-12-31 to 2025-11-30 (notebook 24b, cell 6) (checked after the run, independent review M5–M7, finding 2) |
+| The state starts at the first bar where SMA20 and σ are defined, and a bar with σ = 0 keeps the previous state (no new signal); the card's line "the first bar with a defined z" would start one bar later when σ = 0 there (post-inspection, independent review M5–M7, finding 3) | the notebook's cell 1 defined it this way before the run; the hand check expects 0 at a σ = 0 first bar | none on BTC: σ > 0 on every bar (notebook 24b, cell 5: minimum 55.78 USDT) |
+| Implementation of the firmness check (written in the notebook before the run, not post-inspection; row copied after the run, independent review M5–M7, finding 4): a sensitivity "changes the verdict" when the closed-list outcome recomputed with its figures differs; N5 evaluated once (same positions and days under every sensitivity); the margin of criterion (iii) is the report's "Sharpe vs max-of-N threshold (main N, main seed)" | the card lists the sensitivities and the ≥ 1 SE rule but not how each is computed from the report | none on the verdict; firmness "at threshold" comes from the margin of (i) |
+| Claims labelled "written before the run" (in this card and in the notebook's cell 1) rest on the author's word: the notebook was first committed together with its outputs, so git cannot show its code before the run (post-inspection, independent review M5–M7, finding 1) | the commit times and the printed run times fit a single run, but earlier uncommitted runs cannot be ruled out by git | none on the result; from Phase 5 on, the notebook is committed without outputs before it runs (to be fixed in the template in M8) |
 
 ## 9. Conclusion
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
 - **Verdict:** refuted, at threshold (not mixed) — not evidence of edge.
-- **Multiple testing:** N = 1; counter ≥ 20; DSR ≤ x.
+- **Multiple testing:** N = 1; counter ≥ 20; DSR ≤ 0.102.
 - **Key takeaways:**
   - The minimum sample was met: 2,160 calendar days (≥ 730) and 33 round trips (≥ 30); exposure 21.06% of days.
   - (i) failed: net annual Sharpe 0.267479 ≤ 0.677 (margin −0.97 SE).
@@ -310,5 +314,8 @@ The strategy's daily returns have skewness −3.71 and raw kurtosis 102.91 (DSR 
   - (iii) failed: percentile 38.7 < 95 against its own random benchmark (seed 24); the seeds gave 35.9–40.3.
   - No sensitivity changed the verdict (log returns, 5 seeds, costs × 2, bootstrap version of (i); 0 NaN resamples);
     against buy & hold both the Sharpe (−0.740) and the final balance (−11,428.31 USDT) were lower: not mixed.
-- **What would change my mind:** pending: written after the guided reading.
+- **What would change my mind:** Only a new pre-registered variant or dataset with its own Phase 5 card (each +1).
+  Criteria (ii) and (iii) fail by a wide margin (DSR ≤ 0.10; percentile 38.7, below the median of its own random);
+  the "at threshold" label comes only from criterion (i) (−0.97 SE). The rule had 33 round trips, close to the N5
+  minimum of 30.
 - **Next step:** Phase 4 closing review of the trio.
