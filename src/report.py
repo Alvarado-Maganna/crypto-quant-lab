@@ -10,7 +10,7 @@ says **Definition Bx (protocol v1.1, section ...)**. Definitions used here:
 
 - B1 (3.2): hit rate per round trip, net, with the forced exit at the end counted as a round trip.
 - B2 (6): the random-benchmark row of the metrics table is the median of each column, separately.
-- B3 (6): non-binary random benchmark = shuffle 20-day blocks of the position.
+- B3 (6, provisional): non-binary random benchmark = shuffle 20-day blocks of the position.
 - B4 (6): percentile = share of the sample strictly below; threshold value = ``np.quantile`` (numpy's
   default method).
 - B5 (3.2, 9.e): drawdowns as positive magnitudes (USDT and %), with the running peak starting at the initial
@@ -302,7 +302,7 @@ def shuffle_blocks(position: pd.Series, rng, block: int = RANDOM_BLOCK) -> pd.Se
     """Random benchmark for a non-binary position: shuffle consecutive blocks of ``block`` days
     (protocol 6, benchmark 3, "If the position is not binary").
 
-    Definition B3 (protocol v1.1, section 6): non-overlapping blocks from the first day; the last,
+    Definition B3 (protocol v1.1, section 6; provisional): non-overlapping blocks from the first day; the last,
     shorter block also enters the permutation; the order of the blocks is permuted with ``rng``;
     each block is kept intact. Same index as the input.
     """
