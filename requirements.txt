@@ -2,6 +2,7 @@
 # Add a package here only when the code starts using it.
 requests==2.34.2      # HTTP calls to public APIs (mempool.space)
 pandas==3.1.1         # tables and time series
+numpy==2.5.4          # arrays; pinned so seeded random benchmarks are reproducible
 matplotlib==3.11.2    # plots
 ipykernel==7.4.0      # lets VS Code / Jupyter run notebooks with this .venv
 ccxt==4.5.92          # unified client for crypto exchange APIs (OHLCV candles)
