@@ -56,16 +56,20 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 | B7 | 4.3.a | Walk-forward optimism = "not applicable (no selection: fixed rule, N = 1)" for a fixed rule | with no selection there is nothing to be optimistic about | was draft B7 (`walk_forward_optimism`) |
 | B8 | 4.3.b | 2 years = 2 × 365 = 730 calendar days, missing days included (3.1.e) | v1.0 said "2 years" without a day count; the planner had used 731 | was draft B8 (`min_sample_check`); cards 23–24, section 8 |
 | B9 | 3.1.g (new) | The Sharpe uses simple daily returns including the days out of the market | as notebooks 17–19 computed it; v1.0 did not say | was draft B9 (`annual_sharpe`) |
-| F1 | 8.3.c (new; replaces the reading "every margin" of 8.3.a–b) | Firmness is judged at the verdict level, not criterion by criterion | refuting needs only one failing criterion; under v1.0 a rule that fails by a wide margin was still "at threshold" if any margin was small | `experiments/review-m5-m7-f4.md`, "Mechanical verdicts"; cards 23–24, section 7 |
-| P1 | 8.1.b (new), 11 | Pre-run commit: the notebook is committed without outputs before it runs; the card cites the pre-run and the run commit | without it, "written before running" rests on the author's word | `experiments/review-m5-m7-f4.md`, finding 1 |
-| P2 | 8.1.d (new), 11 | The last cell of every notebook prints the end time with `now_utc()` (UTC); the card takes its start and end times from the notebook's own output | cards 23 and 24 had end times that were not in the saved outputs | `experiments/review-m5-m7-f4.md`, finding 9 |
-| S1 | 8.1.c (new) | Card sealing: after the pre-registration commit only the header's Status and Related notebook(s), and sections 6–9, may change; anything else is a deviation in section 8 | this was the practice of Phase 4; now it is a rule | `experiments/review-m5-m7-f4.md`, "Sealing" and finding 10 |
-| A1 | 1.2.c (new), 11 | Every non-candle input a rule reads MUST pass `assert_no_holdout(obj, require_dev=True)`; the card declares its window | the engine guards only the candles and the positions | `docs/backtester.md`, section 7 |
-| G1 | 6 (informative) | Position agreement with a "twin" rule is informative only; ≥ 99% is flagged "check"; no low threshold; twins are separate trials | the catalog said "very different results = bug" without a number | card 23, sections 4 and 8 (84.58%, section 7) |
+| F1 | 8.3.a–b (marked superseded), 8.3.c (new), 11 | Firmness is judged at the verdict level: confirmed firm = every criterion passes by ≥ 1 SE and none flips; refuted firm = one failing criterion fails by ≥ 1 SE and that same criterion keeps failing under every sensitivity; no firmness for any "inconclusive" | refuting needs only one failing criterion; under v1.0 a rule that fails by a wide margin was still "at threshold" if any margin was small | `experiments/review-m5-m7-f4.md`, "Mechanical verdicts"; cards 23–24, section 7 |
+| P1 | 8.1.b (new), 11 | Pre-run commit: the notebook is committed without outputs (`outputs: []`, `execution_count: null`) before it runs; the card cites the pre-run and the run commit; between them only outputs, execution counts and metadata change. It proves the code was fixed before the committed run, not that no earlier run happened | without it, "written before running" rests on the author's word | `experiments/review-m5-m7-f4.md`, finding 1; `experiments/review-m8-f4.md`, finding 7 |
+| P2 | 8.1.d (new), 11 | The first code cell prints the start time and the last cell the end time with the notebook's own `now_utc()` (UTC); the card takes both from the notebook's output | cards 23 and 24 had end times that were not in the saved outputs | `experiments/review-m5-m7-f4.md`, finding 9 |
+| S1 | 8.1.c (new), 11 | Card sealing: after the pre-registration commit only the header's Status and Related notebook(s), and sections 6–9, may change; anything else is a deviation in section 8 | this was the practice of Phase 4; now it is a rule | `experiments/review-m5-m7-f4.md`, "Sealing" and finding 10 |
+| A1 | 1.2.c (new), 11 | Every non-candle input a rule reads MUST enter as extra columns of `bars` (so `.loc[:d]` and `.loc[:end]` cut it), pass `assert_no_holdout(obj, require_dev=True)`, and have its timestamp convention and window stated in the card | `assert_causal`, `end` and the engine's holdout check see only `bars` | `docs/backtester.md`, section 5; `experiments/review-m8-f4.md`, finding 6 |
+| G1 | 6.a (new, informative) | Position agreement with a "twin" (a rule the card names as a close relative of an already-tried rule) is informative only; ≥ 99% [owner] is flagged "check", also for the report's agreement with SMA(20); no low threshold; twins are separate trials | the catalog said "very different results = bug" without a number | card 23, sections 4 and 8 (84.58%, section 7) |
 | R1 | 5.3.h (new) | An experiment with more than one variant MUST NOT run until the report computes V (a), the effective N, the max of N random with N = the variants, and the walk-forward optimism, with synthetic tests | `build_report(..., n_variants > 1)` raises `NotImplementedError` | `src/report.py:707`; `docs/backtester.md`, section 9 |
-| K1 | 5.2.e (new) | Counter by signal source: price signals share the BTCUSDT spot 1d counter (spot or perpetual); funding/basis signals start their own counter at ≥ 1; a signal that reads both uses the higher counter | resolves the catalog's open question "does the perp counter start at 1 or inherit 18?" | `docs/model-catalog.md`, "Carry-forward issues" and interpretation rule 3 |
-| N1 | 4.3.b | No exception for carry: the minimum sample applies to every strategy; a rule that may trade rarely estimates its expected round trips before running | the carry shortlist row assumed ≈ 34 round trips, "little margin" | `docs/model-catalog.md`, "Phase 5 shortlist", row 1 |
+| K1 | 5.2, 5.2.b, 5.2.e (new), 11 | Counter by the return stream being graded: directional BTC exposure (spot or perpetual, whatever the signal reads) uses the BTCUSDT spot 1d counter; a delta-neutral carry uses its own counter from ≥ 1; mixed → the higher; another coin = another dataset, pooled → the highest. Consistent with catalog interpretation rule 3; adds the delta-neutral case. This replaces the first v1.1 draft "by signal source" before any run, so it adds no trial | resolves the catalog's open question "does the perp counter start at 1 or inherit 18?"; re-expressing a trend rule through funding or basis cannot lower its counter | `docs/model-catalog.md`, "Carry-forward issues" and interpretation rule 3; `experiments/review-m8-f4.md`, findings 2–5 |
+| N1 | 4.3.b, 11 | No exception for carry: the minimum sample applies to every strategy. Every card writes its expected round trips before running, from the signal alone (never returns), once; a later parameter change = +1; below 30 → the owner's go-ahead; two-leg round trip = both legs opened and closed; pooling coins not defined | the carry shortlist row assumed ≈ 34 round trips, "little margin" | `docs/model-catalog.md`, "Phase 5 shortlist", row 1 |
 | X1 | 0, 2.2.b | Wording: "Scope of v1.1"; "an experiment with leverage needs a later version". 5.3.g unchanged | v1.1 still has no rules for leverage | — |
+| D1 | 2.3.a, 4.3.a, 5.4.a, 6 (benchmarks 3 and 4) | "No function yet" replaced by the function that now exists (`backtest.run(..., cost_scale=2)`, `report.walk_forward_optimism`, `report.dsr_usdt_decomposition`, `report.shuffle_blocks`, `report.random_sharpes` + `report.max_of_n`) | the functions were added in Phase 4 (M2–M3) | `experiments/review-m8-f4.md`, finding 15 |
+
+**Files touched by v1.1** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`,
+`docs/model-catalog.md` (dated notes only), `docs/backtester.md` (new), `README.md`, `src/report.py` (docstrings only).
 
 ---
 
@@ -129,11 +133,14 @@ Rules:
 - **1.2.b** A notebook that grades a rule SHOULD call `assert_no_holdout(obj, require_dev=True)`, which also refuses
   the seen block *[post-inspection]*. Why: it turns rule 1.1.a into code.
 - **1.2.c** [v1.1] **Non-candle inputs.** Every input a rule reads that is not the candles (funding, open interest,
-  mark price, any other series) MUST pass `assert_no_holdout(obj, require_dev=True)` before the rule uses it, and the
-  card declares its window (section 3b of the template). The engine (`src/backtest.py`) guards only the candles and
-  the positions; a series the rule reads inside its own function is not checked by it.
-  Why: a rule that reads funding up to a date in the holdout would leak the holdout even though its candles pass the
-  guard ([`docs/backtester.md`](backtester.md), section 7).
+  mark price, any other series) MUST enter as **extra columns of `bars`**, aligned to the daily index, so that
+  `bars.loc[:d]` and `bars.loc[:end]` cut it and `assert_causal` and the holdout check see it. Before it is joined to
+  `bars`, the series also passes `assert_no_holdout(obj, require_dev=True)`. The card MUST state the **timestamp
+  convention**: which value is known at the close of day t (e.g. which 8-hourly funding print), and its window
+  (section 3b of the template).
+  Why: the engine guards only `bars` and the positions; `assert_causal` and `end` cut only `bars`, so a series
+  captured inside the rule's own function is never cut and could leak the future or the holdout
+  ([`docs/backtester.md`](backtester.md), section 5).
 
 ### 1.3 Declaring the window
 
@@ -214,7 +221,8 @@ All constants below are in [`src/costs.py`](../src/costs.py).
 ### 2.3 Cost sensitivity *[owner]*
 
 - **2.3.a** Every experiment MUST also run with **costs × 2**: fees, spread and slippage doubled (every part of
-  `per_side_parts`: `fee`, `spread_impact`, and `stress` if used). No function yet: wrap the cost function and double
+  `per_side_parts`: `fee`, `spread_impact`, and `stress` if used). [v1.1] On spot: `backtest.run(..., cost_scale=2)`
+  (v1.0: no function yet). Elsewhere, no function yet: wrap the cost function and double
   each part. **Funding is NOT doubled**; it is reported separately as MEASURED.
 - **2.3.b** If the verdict changes at × 2, its firmness is **"at threshold"** (section 8.3).
 
@@ -358,7 +366,7 @@ neighbouring days: the variant is chosen with data from after the test period.
 
 - **4.3.a** Report the **optimism** = (mean, over the folds, of the in-sample Sharpe of the variant chosen in each
   training window) − (Sharpe of the joined out-of-sample test folds), as in notebook 19 *[post-inspection]*.
-  No function yet.
+  [v1.1] `report.walk_forward_optimism` (v1.0: no function yet).
   Why: in notebook 19 the expanding walk-forward gave an out-of-sample Sharpe of **0.97 ± 0.41 (± 1 SE)** and
   **7,310 USDT**, against **1.215** for the winner in-sample (notebook 18). The in-sample number overstated the rule.
   [v1.1, was draft B7] For a **fixed rule** (one variant, nothing chosen) the optimism is written **"not applicable (no
@@ -369,9 +377,12 @@ neighbouring days: the variant is chosen with data from after the test period.
   A low-turnover rule may never reach 30 round trips; it can then only be "inconclusive".
   [v1.1, was draft B8] **2 years = 2 × 365 = 730 calendar days**, missing days included (3.1.e; `report.min_sample_check`).
   [v1.1] **No exception for carry**: the minimum sample applies unchanged to every strategy, funding carry included
-  (≥ 730 days and ≥ 30 round trips). A card whose rule may trade rarely MUST estimate its **expected number of round
-  trips before running** (DERIVED, e.g. from how often the signal changed sign in the data already seen) and write it
-  in section 5; if the run gets fewer than 30, the verdict is "inconclusive", as above.
+  (≥ 730 days and ≥ 30 round trips). **Every card** writes its **expected number of round trips** in section 5,
+  before running (DERIVED). It is computed **from the signal alone** (positions, never returns or P&L), **once**; any
+  parameter changed after the estimate is a new variant (+1, 5.1). If the estimate is below 30, the card says so and
+  the owner gives the go-ahead before the run. If the run gets fewer than 30, the verdict is "inconclusive", as above.
+  A **two-leg round trip** = opening and closing both legs (catalog, "Interpretation rules v2", rule 1). Pooling coins
+  to reach 30: not defined in v1.1 (5.2.e (d)).
   Why: with few trades or few years, the result depends on luck more than on the rule. The carry row of the
   catalog's Phase 5 shortlist assumed ≈ 34 round trips pooled, "little margin" (`docs/model-catalog.md`).
 
@@ -392,10 +403,11 @@ Why: every result seen can steer the next choice, even when the variant is disca
 
 - **Dataset**: exchange + symbol + instrument (spot / perpetual) + bar frequency + block *[post-inspection]*.
   **1d** = daily bars. A new dataset starts its own counter; trials on a related dataset (same coin) SHOULD be listed
-  in the Trials table for information.
+  in the Trials table for information. [v1.1] A dataset still defines the data; **which counter** an experiment on a
+  dataset uses is set by 5.2.e (the return stream being graded).
 - **5.2.a** Every experiment MUST record in the **Trials** section of `experiments/TEMPLATE.md` (5b):
   N for this experiment, the **counter before**, and the **counter after = before + N** *[owner]*.
-- **5.2.b** The counter is **cumulative per dataset** and never goes down.
+- **5.2.b** [v1.1] The counter is **cumulative per counter** (5.2.e; v1.0: "per dataset") and never goes down.
 - **5.2.c** Every opening of the holdout adds to the counter (section 10, rule 4).
 - [v1.1] **Current value for BTCUSDT spot, 1d, development block: ≥ 21** (v1.0: ≥ 18). It is a floor because
   Phase 1 is "N unknown", counted here as 1 *[post-inspection]*. The running record is
@@ -418,19 +430,26 @@ Why: every result seen can steer the next choice, even when the variant is disca
 
 Why: the best of 18 tries looks better than a single try by luck alone (section 5.3).
 
-- **5.2.e** [v1.1] **Counter by signal source** (it settles the catalog's open question "does the perp counter start at
-  1 or inherit 18?", [`docs/model-catalog.md`](model-catalog.md), "Carry-forward issues"):
-  - **(a)** A signal that reads **price** (trend, reversal, breakouts…) shares the **BTCUSDT spot 1d development**
-    counter, whether it trades spot or the perpetual (the perpetual's price is nearly the same series). Today ≥ 21.
-  - **(b)** A signal that reads **funding or basis** (perpetual − spot) starts its own counter, **"BTCUSDT
-    funding/basis, development"**, at **≥ 1** (a floor: funding was looked at descriptively in notebooks 13, 20 and
-    21). This applies whether it trades spot or the perpetual (e.g. F6.2 trades spot).
-  - **(c)** Tie-break: a signal that reads both price and funding/basis uses the **higher** counter.
+- **5.2.e** [v1.1] **Counter by the return stream being graded.** The DSR's N counts tries graded on the same return
+  stream. (It settles the catalog's open question "does the perp counter start at 1 or inherit 18?",
+  [`docs/model-catalog.md`](model-catalog.md), "Carry-forward issues".)
+  - **(a)** **Directional exposure to BTC** (long/flat or long/short, on spot or on the perpetual, whose P&L comes from
+    the BTC price) uses the **BTCUSDT spot 1d development** counter (today ≥ 21), **whatever the signal reads** (price,
+    funding, basis, open interest, volume, mark price). The perpetual's price is nearly the same series as spot.
+  - **(b)** A **delta-neutral spot + perpetual position** (carry: long spot and short perpetual of equal notional;
+    P&L = funding + basis change − costs) uses its own counter, **"BTCUSDT delta-neutral carry, development"**.
+    Counter before its first experiment = **≥ 1** (a floor: funding was looked at descriptively in notebooks 05, 13, 20
+    and 21); counter after = before + the variants.
+  - **(c)** A **partially hedged or mixed** position uses the **higher** of the two counters.
+  - **(d)** **Another coin is another dataset** (5.2) with its own counter; trials on BTC are listed for information.
+    An experiment that pools several coins uses the **highest** counter among them. Pooling coins to reach the minimum
+    sample (4.3.b) is **not defined in v1.1**.
 
-  Why: the DSR corrects for keeping the best of N tries on the same information. Price tries do not make a
-  funding-based Sharpe lucky, while starting a price rule at 1 would hide 21 tries. Reference (DERIVED by hand in the
-  catalog, ~4.2 years of perpetual walk-forward, SE ≈ 0.49): SR0 ≈ 0.52 with N = 4 (catalog, "Phase 5 shortlist",
-  row 1) against ≈ 0.90 with N = 18 (catalog, "Interpretation rules v2", rule 3).
+  Why: a directional rule is graded on BTC returns whatever it reads, so re-expressing a trend rule through funding or
+  basis cannot lower its counter. A delta-neutral carry is graded on a different stream. This keeps catalog
+  interpretation rule 3 (a signal traded on spot uses the spot counter) and adds the delta-neutral case. Reference,
+  DERIVED by hand (annual SE ≈ 0.49 for ~4.2 years of perpetual data, as in the catalog; `metrics.expected_max_sharpe`):
+  a carry with 4 variants, N = 5 → SR0 ≈ 0.58; the same carry on the directional counter, N = 25 → ≈ 0.98.
 
 ### 5.3 Deflated Sharpe Ratio
 
@@ -470,7 +489,7 @@ Why: with N = 18, the DSR of notebook 18's winner with V (b) falls to **0.943**,
   - **the rest** = the total − the explained part, **± 1 SE** (= daily Sharpe SE × daily σ × 365 × 1,000), with its
     95% range (± 1.96 SE).
 
-  No function yet.
+  [v1.1] `report.dsr_usdt_decomposition` (v1.0: no function yet).
 
 Why: in notebook 18 the search explains **143 USDT** of the SMA(40) with V (a) but **257 USDT** with V (b); with
 V (b) the 95% range of the rest (**−29 to 577 USDT**) includes 0, so the part left after luck may be nothing.
@@ -505,7 +524,7 @@ of 4.3.b does not apply to them *[owner]*.
    Why: it was not chosen by a search, so it carries no selection bonus.
 3. **Random with the same exposure**: shuffle the in-market and out-of-market spells (same trades, same exposure)
    with `shuffle_spells(exposure, rng)`, **1,000 simulations, a fixed seed that is declared**.
-   - If the position is not binary (not just 0 or 1): shuffle **20-day blocks of the position** (no function yet).
+   - If the position is not binary (not just 0 or 1): shuffle **20-day blocks of the position** ([v1.1] `report.shuffle_blocks`; v1.0: no function yet).
      [v1.1, was draft B3; **provisional**] The blocks are **non-overlapping, from the first day**; the last, shorter
      block also enters the permutation; each block is kept intact (`report.shuffle_blocks`). Never used yet:
      fractional size is not built in the backtester.
@@ -516,7 +535,8 @@ of 4.3.b does not apply to them *[owner]*.
    Why: random timing with the same exposure has a **median Sharpe of 0.44, not 0** (notebook 18), so "beats 0" is
    too easy. The SMA(20) sat at the **89th percentile** against its random benchmark.
 4. **Maximum of N random**: 1,000 repetitions; each takes the best net Sharpe among N random strategies built as in
-   benchmark 3, with a declared seed *[post-inspection]*. No function yet.
+   benchmark 3, with a declared seed *[post-inspection]*. [v1.1] `report.random_sharpes` with `n_strategies` = N, then
+   `report.max_of_n` (v1.0: no function yet).
    - **Main:** N = the variants of this experiment. **Sensitivity:** N = the counter after this experiment.
    - Report the strategy's **percentile** (by net Sharpe) in that distribution, and the Sharpe value at the
      threshold.
@@ -524,9 +544,11 @@ of 4.3.b does not apply to them *[owner]*.
 
    Why: a search keeps the best of N tries, so the strategy must beat the best of N random tries, not one.
 
-- **6.a** [v1.1] **Position agreement (informative).** When a card compares a rule with a "twin" (e.g. F4.2 against
-  F4.1), the % of days with the same position (`report.position_agreement`) is **informative only**. **≥ 99%** is
-  flagged **"check"** (the same rule? a bug?); there is no low threshold. Twins count as separate trials (5.1).
+- **6.a** [v1.1] **Position agreement (informative).** A **"twin"** is a rule the card names as a close relative of an
+  already-tried rule (e.g. F4.2 against F4.1). The % of days with the same position (`report.position_agreement`) is
+  **informative only**. **≥ 99%** *[owner]* is flagged **"check"** (the same rule? a bug?); there is no low threshold.
+  The flag also applies to the report's agreement with the fixed SMA(20) (`position_agreement_sma20`). Twins count as
+  separate trials (5.1).
   Example: 84.58% for TSMOM(20) against SMA(20) (card 23, section 7).
   Why: the catalog's "very different results = bug" had no number, and two different rules may well disagree often.
 
@@ -556,7 +578,11 @@ with (a design error).
   - what would refute it;
   - the sensitivities that will be run, with their seeds.
 - **8.1.b** [v1.1] **Pre-run commit.** The notebook is committed **without outputs** before it runs (the "pre-run
-  commit"). Section 7 of the card cites that hash **and** the hash of the commit with the outputs (the "run commit").
+  commit"). "Without outputs" means: every code cell has `outputs: []` and `execution_count: null`. Section 7 of the
+  card cites that hash **and** the hash of the commit with the outputs (the "run commit").
+  `git diff <pre-run> <run> -- <notebook>` MUST change only `outputs`, `execution_count` and metadata, with every
+  cell source identical; the reviewer checks it. The pre-run commit proves that the code was fixed before the
+  committed run; it does not prove that no earlier run happened.
   Without a pre-run commit, any claim "written before running" rests on the author's word and MUST be written so.
   Why: in experiments 22–24 each notebook first appeared in git together with its outputs, so git could not show its
   code before the run (`experiments/review-m5-m7-f4.md`, finding 1).
@@ -564,8 +590,9 @@ with (a design error).
   **Status** and **Related notebook(s)**, and **sections 6–9**. Any other change is logged as a deviation in section 8,
   with its reason. Why: this was the practice of Phase 4 (`experiments/review-m5-m7-f4.md`, "Sealing"); as a rule it
   stops a card from drifting toward its result.
-- **8.1.d** [v1.1] **Stamps.** The last cell of every notebook prints the end time with `now_utc()` (UTC); the card takes
-  its **start and end** times from the notebook's own output. Why: the end times of cards 23 and 24 were not in the
+- **8.1.d** [v1.1] **Stamps.** The first code cell prints the start time and the last cell the end time (UTC), with the
+  notebook's own `now_utc()` helper (defined in the notebook, not in `src/`); the card takes its **start and end**
+  times from the notebook's own output. Why: the end times of cards 23 and 24 were not in the
   saved outputs (`experiments/review-m5-m7-f4.md`, finding 9).
 
 Why: a hypothesis written after the result always fits the result.
@@ -580,7 +607,8 @@ Why: the same numbers must give the same verdict to any reader.
 
 ### 8.3 Firmness
 
-- **8.3.a** A verdict is **"firm"** only if both hold:
+- **8.3.a** [v1.1] *Superseded by 8.3.c for the verdict-level reading; the margin measures of 8.3.a.2 still apply.*
+  (v1.0 text:) A verdict is **"firm"** only if both hold:
   1. it does not change in **any** pre-registered sensitivity: both V (section 5.3), log returns, the bootstrap CI,
      **5 seeds** (of the random benchmarks and the bootstrap *[post-inspection]*), and costs × 2;
   2. the margin to the threshold is **≥ 1 SE**, measured *[post-inspection]*:
@@ -588,23 +616,26 @@ Why: the same numbers must give the same verdict to any reader.
        |Sharpe − threshold| ≥ 1 annual SE;
      - for a threshold on a probability (DSR, PSR): |Φ⁻¹(value) − Φ⁻¹(threshold)| ≥ 1, where Φ⁻¹ is the inverse of
        the normal distribution (the same distance in SE units, since the PSR and DSR are Φ(distance / SE)).
-- **8.3.b** If either fails, the verdict is **"at threshold"**.
-- **8.3.c** [v1.1] **Firmness at the verdict level** (replaces the reading of 8.3.a–b that every criterion's margin
-  must be ≥ 1 SE; the sensitivities of 8.3.a.1 and the margin measures of 8.3.a.2 are kept). Firmness is judged on the
-  verdict, not criterion by criterion:
-  - **Confirmed, firm**: every criterion passes with a margin ≥ 1 SE (as measured in 8.3.a.2) **and** no criterion
-    flips under any pre-registered sensitivity. Otherwise **"confirmed, at threshold"**.
-  - **Refuted, firm**: at least one failing criterion fails with a margin ≥ 1 SE **and** keeps failing under every
-    pre-registered sensitivity. Otherwise **"refuted, at threshold"**.
-  - **Inconclusive** (forced by the minimum sample, 8.2.b): no firmness label.
+- **8.3.b** [v1.1] *Superseded by 8.3.c for the verdict-level reading.* (v1.0 text:) If either fails, the verdict is
+  **"at threshold"**.
+- **8.3.c** [v1.1] **Firmness at the verdict level** (replaces 8.3.a–b's reading that every criterion's margin must be
+  ≥ 1 SE and that only the verdict is recomputed under the sensitivities). The pre-registered sensitivities are those
+  of 8.3.a.1 and the margins are measured as in 8.3.a.2. Firmness is judged on the verdict:
+  - **Confirmed, firm**: every criterion passes with a margin ≥ 1 SE, **and** no criterion flips under any
+    pre-registered sensitivity. Otherwise **"confirmed, at threshold"**.
+  - **Refuted, firm**: at least one failing criterion fails with a margin ≥ 1 SE, **and that same criterion** keeps
+    failing (with any margin) under every pre-registered sensitivity. The test is per criterion: another criterion
+    flipping does not matter. Otherwise **"refuted, at threshold"**.
+  - **Any "inconclusive"** (forced by the minimum sample, 8.2.b, or given by a card's decision table) has **no
+    firmness label**.
 
   Why: refuting needs only one failing criterion. Under v1.0 a rule that fails by a wide margin was still "at
   threshold" if any margin was small.
 
-  Informative note (no re-grading): under v1.0, cards 23 and 24 are "refuted, at threshold". Card 24's failing
-  criteria (ii) and (iii) failed by 2.913 and 1.694 SE; card 23's by 0.750 and 0.024 SE
-  (`experiments/review-m5-m7-f4.md`, "Mechanical verdicts"). Cards 22–24 keep their v1.0 labels; no re-grading under
-  v1.1 was done.
+  Informative note (no re-grading): under v1.0, cards 23 and 24 are "refuted, at threshold". Card 24's three criteria
+  all failed: (i) by 0.969 SE, (ii) by 2.913, (iii) by 1.694; its v1.0 "at threshold" came from (i). Card 23's failing
+  criteria (ii) and (iii) failed by 0.750 and 0.024 SE (`experiments/review-m5-m7-f4.md`, "Mechanical verdicts").
+  Cards 22–24 keep their v1.0 labels; they are not re-graded under v1.1.
 
 Why: a verdict that flips with a reasonable change of method is not reliable.
 
@@ -679,11 +710,14 @@ Copy this list into the experiment write-up and tick every box. An unticked box 
 - [ ] Hypotheses (with benchmark), parameters and seeds written **before** running (pre-registration).
 - [ ] [v1.1] Card sealed after the pre-registration commit; any later change outside Status, Related notebook(s) and
       sections 6–9 logged in section 8 (8.1.c).
-- [ ] [v1.1] Notebook committed **without outputs** before running (pre-run commit); the card cites the pre-run and
-      the run commit (8.1.b).
-- [ ] [v1.1] Every non-candle input (funding, open interest, mark price, …) passes
-      `assert_no_holdout(obj, require_dev=True)`, with its window declared in the card (1.2.c).
-- [ ] [v1.1] A rule that may trade rarely: expected number of round trips written in section 5 (4.3.b).
+- [ ] [v1.1] Notebook committed **without outputs** (every code cell `outputs: []`, `execution_count: null`) before
+      running (pre-run commit); the card cites the pre-run and the run commit; between them only outputs, execution
+      counts and metadata change (8.1.b).
+- [ ] [v1.1] Every non-candle input (funding, open interest, mark price, …) enters as extra columns of `bars`, passes
+      `assert_no_holdout(obj, require_dev=True)`, and has its window and timestamp convention declared in the card (1.2.c).
+- [ ] [v1.1] Expected number of round trips written in section 5, from the signal alone; below 30 → the owner's
+      go-ahead before the run (4.3.b).
+- [ ] [v1.1] Counter chosen by the return stream being graded (5.2.e).
 - [ ] Runs start with 1,000 USDT (`initial=1_000`).
 
 **Costs and metrics**
@@ -713,7 +747,8 @@ Copy this list into the experiment write-up and tick every box. An unticked box 
 
 - [ ] Every USDT amount on 1,000 and labelled MEASURED / ASSUMED / DERIVED.
 - [ ] Path plots: equity curve and drawdown.
-- [ ] [v1.1] Outputs stamped with the start and end time in UTC; the last cell prints `now_utc()` (8.1.d)
+- [ ] [v1.1] Outputs stamped with the start and end time in UTC: the first code cell and the last cell print the
+      notebook's `now_utc()` (8.1.d)
       (v1.0: "Outputs stamped with the run time in UTC").
 - [ ] Findings table, each finding with its window.
 - [ ] ≤ 5 Key takeaways, each with a number.
