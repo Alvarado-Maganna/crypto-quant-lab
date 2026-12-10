@@ -12,8 +12,8 @@ No expected result is written here: only criteria. Phase 4 trio: a backtester te
 - **Title:** F4.4 z-score reversal (entry z ≤ −2, exit z ≥ 0), BTC/USDT spot 1d, long/flat
 - **Date created:** 2026-12-09; revised after independent review (before any run), 2026-12-09
   (`experiments/review-m3-m4-f4.md`)
-- **Status:** pre-registered
-- **Related notebook(s):** to be created in Phase 4 (M5), after experiment 22 reproduces (outcome 1)
+- **Status:** run (2026-12-10)
+- **Related notebook(s):** `notebooks/24_f44_zscore.ipynb` (Phase 4, M7; run after experiment 22 ended in outcome 1)
 - **Branch / PR:** feat/trio-cards
 
 ## 1. Hypothesis and economic rationale
@@ -194,6 +194,7 @@ Decision table (protocol 8.2, 5.3.g, 6), written before running. Evaluated in th
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
 | 0 | Pre-registered version | 2026-12-09 | | |
+| 1 | run of variant #0 (the pre-registered version), not a new variant | 2026-12-10 | — | refuted, at threshold; not evidence of edge |
 
 - **Total variants tried (n):** 1
 
@@ -201,7 +202,89 @@ Decision table (protocol 8.2, 5.3.g, 6), written before running. Evaluated in th
 
 > *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
 
-*Not run yet. Runs only after experiment 22 ends in outcome 1.*
+- **Run:** `notebooks/24_f44_zscore.ipynb`, run once top to bottom on a fresh kernel with `scripts/run_notebook.py`,
+  2026-12-10 20:48:37 → 21:01:47 UTC (latest timestamp in the saved outputs; report 790 s = 13.2 min); run on
+  branch feat/trio-runs, commit 774aaae. HEAD `921c11fe14fa18882b959874ee04ada3cac4c6d7`;
+  `git diff --stat ccb66d9 HEAD -- src/ tests/ requirements.txt` empty (the pinned code); numpy 2.5.4, pandas 3.1.1.
+- **Data:** Binance BTC/USDT spot 1d from notebook 16's cache (no download): 3,028 candles, 2017-08-17 00:00 →
+  2025-11-30 00:00 UTC, 0 missing days; `assert_no_holdout(require_dev=True)` passed. First bar with a defined z:
+  2017-09-05 (bar 20). Window 2020-01-01 → 2025-11-30: 2,160 rows, 2,160 calendar days, gap_days 0; the rule's state
+  at the close of 2019-12-31: 0 (flat at the start); warm-up 20 bars.
+- **Checks:** synthetic hand checks passed (case 1: z at indices 20–24 = −4.2485, −1.737, 0.3065, −0.0819, −3.6941;
+  signal at 19–24 = 0, 1, 1, 0, 0, 1; case 2: z = −4.2485, signal 1 on the first defined bar). `backtest.assert_causal`
+  passed at 6 dates picked from the rule's own signal: state 1 on 2021-12-09, 2022-07-04, 2024-07-07; state 0 on
+  2021-04-10, 2023-01-28, 2024-05-24.
+- **Labels:** backtest figures MEASURED; DSR, SE, CIs DERIVED; random benchmarks DERIVED (simulated, seeded).
+
+**Verdict table** (card section 5, in the card's order, costs × 1)
+
+| Criterion | Threshold | Computed | Result | Label |
+|---|---|---|---|---|
+| N5: calendar test days (B8) | ≥ 730 | 2,160 | PASS | MEASURED |
+| N5: round trips (forced exit counted) | ≥ 30 | 33 | PASS | MEASURED |
+| (i) net annual Sharpe, costs × 1 | > 0.677 | 0.267479 | FAIL | MEASURED |
+| (ii) DSR, N = 20 (counter after, floor): DSR ≤ 0.102 | ≥ 0.95 | 0.102409 | FAIL | DERIVED |
+| (iii) percentile vs own random (benchmark 3, seed 24, 1,000 paths) | ≥ 95 | 38.7 | FAIL | DERIVED (simulated) |
+
+Verdict (closed list): **refuted** — not evidence of edge.
+
+**Firmness table** (card section 5 "Firmness" and 5a; verdict recomputed under each pre-registered sensitivity)
+
+| Sensitivity | Sharpe | DSR | Percentile | Note | Verdict | Changes the verdict |
+|---|---|---|---|---|---|---|
+| main (costs × 1, simple returns, seed 24) | 0.267479 | 0.102409 | 38.7 | | refuted | no |
+| log returns (5a) | 0.066971 | 0.040939 | 32.8 | | refuted | no |
+| seed 24: percentile | 0.267479 | 0.102409 | 38.7 | bootstrap 95% CI [−0.357, 1.069], NaN resamples 0 | refuted | no |
+| seed 124: percentile | 0.267479 | 0.102409 | 38.9 | bootstrap 95% CI [−0.355, 1.016], NaN resamples 0 | refuted | no |
+| seed 224: percentile | 0.267479 | 0.102409 | 35.9 | bootstrap 95% CI [−0.348, 1.035], NaN resamples 0 | refuted | no |
+| seed 324: percentile | 0.267479 | 0.102409 | 39.7 | bootstrap 95% CI [−0.362, 1.029], NaN resamples 0 | refuted | no |
+| seed 424: percentile | 0.267479 | 0.102409 | 40.3 | bootstrap 95% CI [−0.356, 1.024], NaN resamples 0 | refuted | no |
+| costs × 2 (main seed) | 0.237100 | 0.090454 | 39.9 | | refuted | no |
+| bootstrap version of (i), seed 24 | CI low −0.356651 | 0.102409 | 38.7 | lower bound > 0: no; NaN resamples 0 | refuted | no |
+| bootstrap version of (i), seed 124 | CI low −0.355100 | 0.102409 | 38.7 | lower bound > 0: no; NaN resamples 0 | refuted | no |
+| bootstrap version of (i), seed 224 | CI low −0.348486 | 0.102409 | 38.7 | lower bound > 0: no; NaN resamples 0 | refuted | no |
+| bootstrap version of (i), seed 324 | CI low −0.362014 | 0.102409 | 38.7 | lower bound > 0: no; NaN resamples 0 | refuted | no |
+| bootstrap version of (i), seed 424 | CI low −0.356065 | 0.102409 | 38.7 | lower bound > 0: no; NaN resamples 0 | refuted | no |
+
+NaN bootstrap resamples per seed (card 5a): 0 of 5,000 for each of seeds 24, 124, 224, 324, 424.
+
+| Margin (protocol 8.3) | Threshold | Margin (SE) | ≥ 1 SE | upper_bound_only |
+|---|---|---|---|---|
+| (i) Sharpe vs card threshold | 0.677 | −0.968785 | no | — |
+| (ii) DSR vs threshold (absolute distance, z units) | 0.95 | 2.912800 | yes | no |
+| (iii) Sharpe vs max-of-N threshold (main N = 1, main seed) | 0.98345 | −1.693739 | yes | — |
+
+Firmness: **at threshold**. Reason: no sensitivity changes the verdict, but the margin of (i) is below 1 SE
+(−0.97 SE).
+
+**Informative only (does not change the verdict)**
+
+| Item | Value | Label |
+|---|---|---|
+| strategy net annual Sharpe (costs × 1) | 0.267479 | MEASURED |
+| ex-ante SR₀ bar of the card (annual SE 0.412, N = 20) | 0.783092 | DERIVED |
+| report's SR₀ (strategy's own SE), sr0_daily × √365 | 0.803460 | DERIVED |
+| mixed flag vs buy & hold (8.4.b) | no (Sharpe diff −0.739508; final-balance diff −11,428.31 USDT) | MEASURED |
+| max of N random, N = 20 (counter after), seed 24, 1,000 reps | percentile 0.0; Sharpe at the threshold 1.422; log: percentile 0.0, threshold 1.307 | DERIVED (simulated) |
+| position agreement with the fixed SMA(20) | 24.77% of 2,160 days; differ on 1,625 days | MEASURED |
+| exposure (% of days long) | 21.06% (455 of 2,160 days); report (duration-weighted) 21.06% | MEASURED |
+| entries (buys) | 33 | MEASURED |
+
+Net return per calendar year, % (informative; MEASURED):
+
+| Year | Strategy | Buy & hold |
+|---|---|---|
+| 2020 | −23.3 | 301.6 |
+| 2021 | 19.0 | 59.8 |
+| 2022 | −39.5 | −64.2 |
+| 2023 | 45.3 | 155.6 |
+| 2024 | 27.4 | 121.3 |
+| 2025 (to 2025-11-30) | 14.1 | −3.1 |
+
+Main rows of the report (base costs; MEASURED): strategy final balance 1,166.23 USDT, max drawdown 52.63%
+(564.80 USDT), 33 round trips, costs 58.73 USDT, hit rate 69.7%; buy & hold 12,594.54 USDT, Sharpe 1.007; fixed
+SMA(20) 4,149.00 USDT, Sharpe 0.782; random with the same exposure (median of 1,000) 1,448.30 USDT, Sharpe 0.372.
+The strategy's daily returns have skewness −3.71 and raw kurtosis 102.91 (DSR block; DERIVED).
 
 ## 8. Deviations (post-inspection)
 
@@ -213,13 +296,26 @@ Decision table (protocol 8.2, 5.3.g, 6), written before running. Evaluated in th
 | **Pre-registered deviation (before any run, not post-inspection) from the catalog's refutation criteria.** Catalog F4.4: "Refuted if: the return after an extreme drop is not higher than normal with costs ×2, or only in one period". Replaced by the numeric decision table of section 5 (costs × 2 enter through firmness); "only in one period" made informative (net return per calendar year) | it has no numeric definition in protocol v1.0; the decision table above is closed and numeric | none on the run; written before running |
 | The entry/exit state starts flat at the first bar with a defined z, from bars that start on 2017-08-17 (post-inspection, fixed before any run) | the plan did not say where the state starts; this keeps the signal a function of the data up to t only, and the fixed first bar removes the dependence on what the notebook loads | none on the run; written before running |
 | Minimum sample in calendar days, 2 years = 730 days (draft B8) | protocol 3.1.e (years = days / 365); this corrects the planner's earlier 731 | none on the run; written before running |
+| First-bar reading of "the state starts at 0 at the first bar with a defined z": the previous state is 0 and the rule is applied on that bar (written before the run, not post-inspection) | the card's sentence admits two readings; this one treats every bar with a defined z alike | none on the run: both readings give identical signals from 2019-12-31 to 2025-11-30 (notebook 24b, cell 6) (checked after the run, independent review M5–M7, finding 2) |
+| The state starts at the first bar where SMA20 and σ are defined, and a bar with σ = 0 keeps the previous state (no new signal); the card's line "the first bar with a defined z" would start one bar later when σ = 0 there (post-inspection, independent review M5–M7, finding 3) | the notebook's cell 1 defined it this way before the run; the hand check expects 0 at a σ = 0 first bar | none on BTC: σ > 0 on every bar (notebook 24b, cell 5: minimum 55.78 USDT) |
+| Implementation of the firmness check (written in the notebook before the run, not post-inspection; row copied after the run, independent review M5–M7, finding 4): a sensitivity "changes the verdict" when the closed-list outcome recomputed with its figures differs; N5 evaluated once (same positions and days under every sensitivity); the margin of criterion (iii) is the report's "Sharpe vs max-of-N threshold (main N, main seed)" | the card lists the sensitivities and the ≥ 1 SE rule but not how each is computed from the report | none on the verdict; firmness "at threshold" comes from the margin of (i) |
+| Claims labelled "written before the run" (in this card and in the notebook's cell 1) rest on the author's word: the notebook was first committed together with its outputs, so git cannot show its code before the run (post-inspection, independent review M5–M7, finding 1) | the commit times and the printed run times fit a single run, but earlier uncommitted runs cannot be ruled out by git | none on the result; from Phase 5 on, the notebook is committed without outputs before it runs (to be fixed in the template in M8) |
 
 ## 9. Conclusion
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
-- **Verdict:** *(after the run)* — with "not evidence of edge".
-- **Multiple testing:** N = 1; counter ≥ 20; DSR ≤ x.
-- **Key takeaways:** *(after the run)*
-- **What would change my mind:** *(after the run)*
+- **Verdict:** refuted, at threshold (not mixed) — not evidence of edge.
+- **Multiple testing:** N = 1; counter ≥ 20; DSR ≤ 0.102.
+- **Key takeaways:**
+  - The minimum sample was met: 2,160 calendar days (≥ 730) and 33 round trips (≥ 30); exposure 21.06% of days.
+  - (i) failed: net annual Sharpe 0.267479 ≤ 0.677 (margin −0.97 SE).
+  - (ii) failed: DSR ≤ 0.102409 < 0.95 with N = 20.
+  - (iii) failed: percentile 38.7 < 95 against its own random benchmark (seed 24); the seeds gave 35.9–40.3.
+  - No sensitivity changed the verdict (log returns, 5 seeds, costs × 2, bootstrap version of (i); 0 NaN resamples);
+    against buy & hold both the Sharpe (−0.740) and the final balance (−11,428.31 USDT) were lower: not mixed.
+- **What would change my mind:** Only a new pre-registered variant or dataset with its own Phase 5 card (each +1).
+  Criteria (ii) and (iii) fail by a wide margin (DSR ≤ 0.10; percentile 38.7, below the median of its own random);
+  the "at threshold" label comes only from criterion (i) (−0.97 SE). The rule had 33 round trips, close to the N5
+  minimum of 30.
 - **Next step:** Phase 4 closing review of the trio.

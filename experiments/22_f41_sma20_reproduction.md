@@ -13,8 +13,8 @@ not about the strategy.
 - **Title:** F4.1 fixed SMA(20) reproduction (known-answer test of the backtester)
 - **Date created:** 2026-12-09; revised after independent review (before any run), 2026-12-09
   (`experiments/review-m3-m4-f4.md`)
-- **Status:** pre-registered
-- **Related notebook(s):** to be created in Phase 4 (M5); known answers from `notebooks/17_performance_metrics.ipynb`,
+- **Status:** run (2026-12-10)
+- **Related notebook(s):** `notebooks/22_f41_sma20_reproduction.ipynb` (Phase 4, M5); known answers from `notebooks/17_performance_metrics.ipynb`,
   `notebooks/18_overfitting_and_deflated_sharpe.ipynb`, `notebooks/19_time_series_validation.ipynb`
 - **Branch / PR:** feat/trio-cards
 
@@ -227,6 +227,7 @@ against the weight with 3 decimals (exact reproduction is expected: same `run_lo
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
 | 0 | Pre-registered version | 2026-12-09 | | |
+| 1 | run of the pre-registered version (no change) | 2026-12-10 | known-answer test | outcome 1 |
 
 - **Total variants tried (n):** 0 new (known answer). Diagnosis attempts, if any, are logged here (maximum 3).
 
@@ -234,7 +235,61 @@ against the weight with 3 decimals (exact reproduction is expected: same `run_lo
 
 > *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
 
-*Not run yet.*
+- **Run:** `notebooks/22_f41_sma20_reproduction.ipynb`, run once top to bottom on a fresh kernel with
+  `scripts/run_notebook.py`, 2026-12-10 19:47:53 → 20:17:50 UTC; run on branch feat/trio-runs, commit 1d5649f. HEAD `ae0fee9d7694e94f3859ea10e86d6725966de570`;
+  `git diff --stat ccb66d9 HEAD -- src/ tests/ requirements.txt` empty (the pinned code); numpy 2.5.4, pandas 3.1.1.
+- **Data:** Binance BTC/USDT spot 1d from notebook 16's cache (no download): 3,028 candles, 2017-08-17 00:00 →
+  2025-11-30 00:00 UTC, 0 missing days; `assert_no_holdout(require_dev=True)` passed. `backtest.assert_causal` passed
+  on the SMA(20) rule at 8 dates (2018-03-20 … 2025-11-29).
+- **Labels:** backtest figures MEASURED; percentile DERIVED (simulated, seeded).
+- **Wall time:** run A < 0.1 s; run B report 849 s (14.1 min); run C report 946 s (15.8 min).
+
+**Run A, buy & hold, 2017-09-06 → 2025-11-30** (rows 3,007; gap_days 0)
+
+| Criterion | Card value | Computed | Tolerance | Result |
+|---|---|---|---|---|
+| final equity (USDT) | 20,753.56 | 20,753.56 | [20,752.56, 20,754.56] | PASS |
+| net Sharpe (simple, annual) | 0.884 | 0.883975 | \|diff\| ≤ 0.001 (diff −0.000025) | PASS |
+| trades (sides) | 2 | 2 | exact | PASS |
+| buys | 1 | 1 | exact | PASS |
+| sells (close_at_end) | 1 | 1 | exact | PASS |
+| calendar days, window check (3b; not a 5a criterion) | 3,007 | 3,007 | exact | PASS |
+
+**Run B, fixed SMA(20), 2020-01-01 → 2025-11-30** (`build_report`, settings of 5c; rows 2,160; gap_days 0)
+
+| Criterion | Card value | Computed | Tolerance | Result |
+|---|---|---|---|---|
+| final equity (USDT) | 4,149.00 | 4,149.00 | [4,148.00, 4,150.00] | PASS |
+| net Sharpe (simple, annual) | 0.782 | 0.782352 | \|diff\| ≤ 0.001 (diff +0.000352) | PASS |
+| round trips (forced exit counted) | 127 | 127 | exact | PASS |
+| window start | 2020-01-01 | 2020-01-01 | exact | PASS |
+| window end | 2025-11-30 | 2025-11-30 | exact | PASS |
+| calendar days (B8) | 2,160 | 2,160 | exact | PASS |
+
+**Run C, notebook 18's common window, 2018-03-05 → 2025-11-30** (`build_report`, settings of 5c; rows 2,827;
+gap_days 0)
+
+| Criterion | Card value | Computed | Tolerance | Result |
+|---|---|---|---|---|
+| SMA(20): final equity (USDT) | 6,203.80 | 6,203.75 | [6,202.80, 6,204.80] | PASS |
+| SMA(20): net Sharpe (simple, annual) | 0.760 | 0.760334 | \|diff\| ≤ 0.001 (diff +0.000334) | PASS |
+| SMA(20): round trips (forced exit counted) | 161 | 161 | exact | PASS |
+| buy & hold: final equity (USDT) | 7,869.80 | 7,869.82 | [7,868.80, 7,870.80] | PASS |
+| buy & hold: net Sharpe (simple, annual) | 0.741 | 0.741322 | \|diff\| ≤ 0.001 (diff +0.000322) | PASS |
+| SMA(20) percentile vs own random, seed 18, 1,000 paths (% <), DERIVED | 89.32 (centre; the notebook table shows it rounded to 89.3) | 89.7 | [86.1, 92.5] | PASS |
+| calendar days, window check (3b; not a 5a criterion) | 2,827 | 2,827 | exact | PASS |
+
+**Sensitivity only (card 5a): not part of the criterion.** N = 1, so each seed is benchmark 3 with another seed;
+1,000 paths each; DERIVED (simulated).
+
+| Seed | Percentile, new report (% < SMA(20)) | Notebook 18, cell 28 |
+|---|---|---|
+| 19 | 88.7 | 89.8 |
+| 20 | 90.3 | 90.2 |
+| 21 | 89.8 | 88.2 |
+| 22 | 88.7 | 89.1 |
+
+**Totals:** criteria of section 5a: 17 PASS, 0 FAIL; window checks (3b, outside the outcome): 2 PASS, 0 FAIL.
 
 ## 8. Deviations (post-inspection)
 
@@ -247,13 +302,23 @@ against the weight with 3 decimals (exact reproduction is expected: same `run_lo
 | Run C uses `build_report` on its own window (post-inspection) | it is the only function that runs the random benchmark with the report's settings | none on the run; written before running |
 | Pre-registered after the independent review (before any run): symmetric Sharpe criterion, percentile range centred on 89.32 with the noise of both estimates, deterministic window-C criteria, tightened diagnosis, full repo commit pinned | findings 6, 7 and 10 of `experiments/review-m3-m4-f4.md` | none on the run; written before running |
 | Trials: the model catalog's F4.1 card says "Own trials 1 (fixed)"; this card counts 0 | the Phase 4 trio table ("0 new if the rule and the data are identical") and D3.d (the same variant re-run adds 0) rule; the catalog text is corrected in protocol / catalog v1.1 | none |
+| Runs A and C also report a window-days check against section 3b (3,007 and 2,827 days), outside the outcome; ranges are inclusive and the Sharpe difference is rounded to 12 decimals before the ≤ 0.001 test (written in the notebook before the run, not post-inspection) | section 5a lists the window as a criterion only for run B; the run prompt asked for window days in C as well, and the card rules | none: both checks passed and they do not enter the outcome |
+| Claims labelled "written before the run" (in this card and in the notebook's cell 1) rest on the author's word: the notebook was first committed together with its outputs, so git cannot show its code before the run (post-inspection, independent review M5–M7, finding 1) | the commit times and the printed run times fit a single run, but earlier uncommitted runs cannot be ruled out by git | none on the result; from Phase 5 on, the notebook is committed without outputs before it runs (to be fixed in the template in M8) |
 
 ## 9. Conclusion
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
-- **Verdict:** *(after the run)*
+- **Verdict:** outcome 1: "A, B and C reproduce → the scale is calibrated; F4.2 (experiment 23) may run." The
+  verdict is about the engine (`src/backtest.py` + `src/report.py`), not the strategy.
 - **Multiple testing:** N = 0 new; counter ≥ 18.
-- **Key takeaways:** *(after the run)*
+- **Key takeaways:**
+  - All 17 criteria of section 5a passed; none failed.
+  - Final balances: A 20,753.56 (weight 20,753.56), B 4,149.00 (4,149.0), C SMA(20) 6,203.75 (6,203.8),
+    C buy & hold 7,869.82 (7,869.8) USDT; the largest gap is 0.05 USDT (C SMA(20)), inside ± 1 USDT.
+  - Sharpe ratios: A 0.883975, B 0.782352, C SMA(20) 0.760334, C buy & hold 0.741322; the largest |diff| is
+    0.000352 (B), inside 0.001.
+  - Trades: A 2 (1 buy, 1 sell); round trips B 127 and C 161, both exact.
+  - Seed-18 percentile in C: 89.7, inside [86.1, 92.5] (0.38 points above the centre 89.32).
 - **What would change my mind:** a reproduction that depends on a convention changed without a documented reason.
 - **Next step:** outcome 1 → experiment 23 (F4.2); outcome 2 → diagnosis (section 5a).
