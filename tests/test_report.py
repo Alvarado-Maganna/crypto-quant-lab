@@ -491,6 +491,35 @@ def test_exposure_weighted_by_duration_with_gap():
     assert report.metrics_row(res)["exposure"] == pytest.approx(40.0, abs=FRAC)   # 2 of 5 days, not 1 of 4 rows
 
 
+def test_dsr_two_variances_hand():                                      # HAND
+    d = report.dsr_two_variances(0.06, 2000, 0.0, 3.0, [0.05, 0.04, 0.06, 0.03], 25, True)
+    assert d["V_a"] == pytest.approx(0.00016666666666666666, abs=FRAC)
+    assert d["sr0_a"] == pytest.approx(0.025783094180136988, abs=FRAC)
+    assert d["dsr_a"] == pytest.approx(0.9368019252174336, abs=FRAC)
+    assert d["V_b"] == pytest.approx(0.0005011505752876438, abs=FRAC)
+    assert d["sr0_b"] == pytest.approx(0.044708981535325924, abs=FRAC)
+    assert d["dsr_b"] == pytest.approx(0.7527122766212075, abs=FRAC)
+    assert d["dsr_min"] == pytest.approx(0.7527122766212075, abs=FRAC)
+    assert d["n_trials"] == 25 and d["text"].startswith("DSR ≤ 0.753")
+
+
+def test_walk_forward_optimism_fold_table_hand():                       # HAND
+    assert report.walk_forward_optimism([1.2, 1.0, 1.4], 0.43) == pytest.approx(0.77, abs=FRAC)
+
+
+def test_build_report_points_to_search_report():
+    with pytest.raises(ValueError, match="build_search_report"):
+        report.build_report(gbm_bars(3, n=200), every5_rule, "2018-01-25", "2018-06-01", seeds=[1],
+                            n_trials_after=2, counter_is_floor=False, n_variants=2, n_reps=2)
+
+
+def test_report_protocol_stamp(full_report):
+    md = full_report.to_markdown()
+    assert report.PROTOCOL_VERSION == "1.1"
+    assert "protocol v1.1" in md and "protocol v1.0" not in md
+    assert full_report.settings["protocol version"] == "1.1" and full_report.search is None
+
+
 def test_drawdown_and_n5_with_missing_days():
     eq = pd.Series([1100.0, 990.0, 1200.0], index=pd.DatetimeIndex([ts("2021-01-01"), ts("2021-01-02"),
                                                                     ts("2021-01-05")]))
