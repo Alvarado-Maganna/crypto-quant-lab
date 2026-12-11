@@ -222,6 +222,21 @@ def test_identical_variants_max_of_n_and_markdown(same_three):
     assert rep.settings["protocol version"] == "1.1"
 
 
+def test_x2_block_recomputes_v_a_at_costs_x2():
+    bars = gbm_bars(4)
+    rules = {"SMA(20)": sma20, "SMA(40)": lambda b: sma_signal(b["close"], window=40)}
+    variants = [Variant(k, rule=r) for k, r in rules.items()]
+    rep = report.build_search_report(bars, variants, FOLDS3, train_start=TRAIN_START, seeds=[1],
+                                     n_trials_after=4, counter_is_floor=True, n_reps=2)
+    by_hand = [metrics.sharpe(backtest.daily_returns(
+        backtest.run(bars, r, FOLDS3[0][0], "2021-12-31", cost_scale=2.0)).to_numpy()) for r in rules.values()]
+    assert rep.x2["dsr"]["V_a"] == pytest.approx(float(np.var(by_hand, ddof=1)), abs=1e-12)
+    assert rep.x2["dsr"]["V_a"] != rep.base["dsr"]["V_a"]
+    # the x2 block runs the same stitched positions as the base block
+    np.testing.assert_array_equal(rep.x2["results"]["strategy"].daily["executed_position"].to_numpy(),
+                                  rep.base["results"]["strategy"].daily["executed_position"].to_numpy())
+
+
 # --- T9. end to end with a refitted variant ---------------------------------------------------
 
 def test_search_report_with_refit_runs():

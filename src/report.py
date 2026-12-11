@@ -881,10 +881,11 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     - **Rolling walk-forward of ``rolling_years`` years** (4.1.d): sensitivity, only its stitched
       out-of-sample Sharpe and its optimism, without random benchmarks.
     - **V (a), two-variance DSR** (5.3.e, 5.3.g): V (a) from each variant's out-of-sample series without
-      selection (costs × 1, the same V (a) at costs × 2); ``dsr_two_variances``; "DSR ≤ x" with a floor
-      counter; also on log returns and in USDT (5.4) with each V.
-    - **Effective N** (5.3.f): ``metrics.effective_n_trials`` of the variants' daily returns, informative
-      only (the DSR uses the counter, 5.3.g).
+      selection (costs × 1 in the base block; in the costs × 2 block the same positions re-run at costs
+      × 2, so V (a) is recomputed there, 2.3.a); ``dsr_two_variances``; "DSR ≤ x" with a floor counter;
+      also on log returns and in USDT (5.4) with each V. The selection per fold always uses costs × 1.
+    - **Effective N** (5.3.f): ``metrics.effective_n_trials`` of the variants' daily returns (of each cost
+      block), informative only (the DSR uses the counter, 5.3.g).
     - **Optimism** (4.3.a, B7): ``walk_forward_optimism`` of the chosen in-sample Sharpes against the
       stitched out-of-sample Sharpe, with a per-fold table.
     - **Refit and purge** (4.2.b): a ``make_rule`` variant is refitted in each fold on bars dated in
@@ -928,15 +929,19 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     roll = search.run_search(bars, variants, folds, end_ts, mode="rolling", rolling_years=rolling_years, **kw_s)
     var_res = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT)
     variant_returns = pd.DataFrame({k: daily_returns(r) for k, r in var_res.items()})
+    # costs × 2 (2.3.a): the same variant positions, only the costs change, so V (a) is recomputed
+    var_res_x2 = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT, cost_scale=2.0)
+    variant_returns_x2 = pd.DataFrame({k: daily_returns(r) for k, r in var_res_x2.items()})
 
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
-              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold,
-              target=main.target, variant_returns=variant_returns)
-    base = _evaluate(bars, None, start_ts, end_ts, cost_scale=1.0, seeds=seeds, **kw)
-    x2 = _evaluate(bars, None, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1], **kw)
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, target=main.target)
+    base = _evaluate(bars, None, start_ts, end_ts, cost_scale=1.0, seeds=seeds, variant_returns=variant_returns, **kw)
+    x2 = _evaluate(bars, None, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1],
+                   variant_returns=variant_returns_x2, **kw)
     strat = base["results"]["strategy"]
     check_same_dates({"strategy": strat, **var_res})
+    check_same_dates({"strategy": strat, **var_res_x2})
     if (search.fold_of(strat.daily.index, folds) < 0).any():
         raise AssertionError("an out-of-sample row belongs to no fold")
 
@@ -960,6 +965,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
                     "in_sample_sharpes": is_roll, "oos_sharpe": oos_roll,
                     "optimism": walk_forward_optimism(is_roll, oos_roll), "run": roll, "result": roll_res},
         "variants_table": variants_table, "variant_returns": variant_returns, "variant_results": var_res,
+        "variant_returns_x2": variant_returns_x2, "variant_results_x2": var_res_x2,
         "dsr": {k: d[k] for k in ("V_a", "V_b", "sr0_a", "sr0_b", "dsr_a", "dsr_b", "dsr_min", "n_trials",
                                   "text")},
         "effective_n": d["effective_n"], "n_trials_after": n_trials_after,
@@ -984,7 +990,8 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     notes = ["Search: the out-of-sample days are the joined test folds of the expanding walk-forward; the "
              "strategy is one account on the stitched positions (4.3.a). N5 counts them in calendar days (B8).",
              "Selection uses costs × 1; costs × 2 runs the same stitched positions (2.3.a).",
-             "V (a) comes from the variants' out-of-sample series at costs × 1, in both cost blocks (5.3.e).",
+             "V (a) comes from the variants' out-of-sample series without selection at the costs of each block "
+             "(× 1 and × 2, same positions) (5.3.e, 2.3.a).",
              "Embargo: not applied in the walk-forward (training always precedes testing); purge "
              f"{purge} days for refitted variants (4.2.b).",
              "Costs × 2 uses only the main seed for the random benchmarks.",
