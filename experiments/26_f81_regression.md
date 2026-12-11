@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 26
 - **Title:** F8.1 · Ridge regression on four candle features, monthly label, weekly decisions
 - **Date created:** 2026-12-11
-- **Status:** pre-registered (sections 0–5); sealed after reviewer R4; run in M4
+- **Status:** pre-registered (sections 0–5); sealed 2026-12-11 after reviewer R4; run in M4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M4
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -74,8 +74,9 @@ notebook(s) and sections 6-9 may change.
 - **Features at the close of t** (all from candles up to t; decisions P11):
   - x1 `dist_ma200` = close_t / mean(close_{t−199…t}) − 1;
   - x2 `sigma30` = standard deviation (ddof 1) of the 30 daily log returns ln(close_s / close_{s−1}), s = t−29…t;
-  - x3 `drawdown` = close_t / max(close_{first bar…t}) − 1;
+  - x3 `drawdown200` = close_t / max(close_{t−199…t}) − 1 (redefined before any run: section 8, R4 finding 1);
   - x4 `dist_high20` = close_t / max(high_{t−19…t}) − 1.
+  - Every window counts rows (bars), as pandas `rolling`; the same definitions in `make_rule` and in `rule_k`.
 - **Label of row t:** y_t = ln(open_{t+31} / open_{t+1}) (30 days held from the open after the decision). A training
   row enters only if every feature and its label are defined **inside the training bars** given to `make_rule`.
 - **Fit (`make_rule(train_bars)`):** standardize x1–x4 with `search.fit_standardizer` on the training rows; ridge
@@ -123,27 +124,42 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 | Outcome | Criterion |
 |---|---|
 | **Inconclusive** | the minimum sample fails in the run (protocol 4.3.b, `rep.n5`): < 730 calendar days of test or < 30 round trips of the stitched strategy (the forced exit counts). Evaluated first. "Inconclusive" is not "refuted" and not "does not work". |
-| **Confirmed** | all four at once, costs × 1, on the stitched out-of-sample strategy: **(i)** net annual Sharpe > **0.676**; **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the directional counter after this card = **31** (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 5 (the variants; main seed 26); **(iv)** net annual Sharpe > the highest net annual Sharpe of the 5 benchmarks of section 4 (B1–B4 single features, B5 equal weights). |
+| **Confirmed** | all four at once, costs × 1, on the stitched out-of-sample strategy: **(i)** net annual Sharpe > **0.676**; **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the directional counter after this card = **32** (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 5 (the variants; main seed 26); **(iv)** net annual Sharpe > the highest net annual Sharpe of the 5 benchmarks of section 4 (B1–B4 single features, B5 equal weights). |
 | **Refuted** | any other case with the minimum sample met. |
 
 - **Criterion (iv) as a `verdict.Criterion`:** name "beats every benchmark (catalog refutation)"; `passed` = sr >
   max_b; `margin_se` = |sr − max_b| / se (se = the strategy's annual SE in the report); sensitivities
-  {"costs x2": sr at costs × 2 > max_b at costs × 2}; `upper_bound_only` False.
+  {"costs x2": sr at costs × 2 > max_b at costs × 2, "log returns": log-return Sharpe > max_b on log returns};
+  `upper_bound_only` False. A benchmark flat out of sample (σ = 0) counts with Sharpe 0 in max_b.
+- **Benchmarks B1–B5 (reading of section 4):** B5's OLS has an intercept, like B1–B4 (λ = 0); every benchmark rule
+  goes through `backtest.assert_causal` and the code-A leak test, like the variants.
+- **Costs × 2** enter through firmness (protocol 2.3.b): a "confirmed" at × 1 that fails at × 2 is "confirmed, at
+  threshold", not "refuted"; section 1's "net of costs × 2" is read that way.
 - **Firmness (protocol 8.3.c):** from `verdict()`: "confirmed, firm" needs every margin ≥ 1 SE and every sensitivity
   True — with the floor counter criterion (ii) is `upper_bound_only`, so **a "confirmed" here can only be "at
   threshold"**; "refuted, firm" needs a failing criterion with margin ≥ 1 SE that fails under every sensitivity.
   Sensitivities: everything `criteria_from_report` builds (log returns, costs × 2, seeds 126–426, bootstrap version
   of (i), V (a), V (b)) and (iv) at costs × 2. An undefined sensitivity never helps firmness.
 - **Mixed (8.4.b):** `rep.base["mixed"]["mixed"]`, against buy & hold; shown next to any outcome.
-- **Informative only (they do not change the verdict):** the SR₀ reference ≈ **0.858** (N = 31, annual SE 0.411 =
+- **Informative only (they do not change the verdict):** the SR₀ reference ≈ **0.863** (N = 32, annual SE 0.411 =
   1/√(2,160/365), DERIVED; plan D14; the report's own SE governs (ii)); the effective N; the rolling 2-year
   walk-forward; the walk-forward optimism; the kill switch (30%); the Sharpe without the best year; net return per
   calendar year; each variant's out-of-sample Sharpe without selection.
 - **Phase label (plan D10):** `phase_label(**phase_label_inputs(rep, bars, n_final=N_final))` with N_final = the
-  directional counter at the end of Phase 5 before any layer (31 if nothing else is added).
-- **Expected round trips (protocol 4.3.b; plan D4 proxy, decisions P9–P10):** 308 weekly decisions in
-  [2020-01-01, 2025-11-30) × switching rate 0.25 (**ASSUMED**) / 2 = **38** (≥ 30) (notebook `notebooks/25_30_phase5_preflight.ipynb`, pre-run commit `86cfbed`, run commit `67ba077`, counts only (plan D4)). An upper-bound proxy, not
-  a count of this model's positions (no fitted preflight, plan D4); the run's real count decides N5.
+  directional counter at the end of Phase 5 before any layer (32 if nothing else is added). Plan D10's "indications"
+  does not read criterion (iv): the label is always reported **together with criterion (iv)** (R4 finding 19).
+- **Expected round trips (protocol 4.3.b; plan D4 proxy, decisions P9–P10):** an **assumption-driven estimate**, not a
+  count of this model's positions (no fitted preflight, plan D4): 308 weekly decisions in [2020-01-01, 2025-11-30) ×
+  switching rate **0.25 (ASSUMED)** / 2 = **38**; break-even rate 0.195; hard upper bound floor(308 / 2) = 154
+  (notebook `notebooks/25_30_phase5_preflight.ipynb`, pre-run `86cfbed`, run `67ba077`; preflight stamps (protocol 8.1.d, from the notebook's own output): started 2026-12-11 21:39:42 UTC, ended 2026-12-11 21:39:43 UTC.)
+  The rate was fixed knowing the gate it had to clear: it is an assumption, not an independent check (R4 finding 3).
+  **Owner confirmation (2026-12-11, chat 4, after R4 finding 5):** the owner asked for the assistant's opinion and, under the owner's standing rule for these chats ("if I ask what you think, you give your opinion and fix it as is"), adopted it: P9 (weekly decisions) and P10 (rate 0.25) are kept.
+- **If the run gets fewer than 30 round trips:** "inconclusive (N5)" → phase label "not evaluable"; its 11 trials
+  still count.
+- **Known details (R4 findings 4, 20):** turnover is expected to fall as λ grows (λ = 10 shrinks the slopes about
+  1/11, so the forecast is close to the training mean and the position nearly constant within a fold), while the
+  proxy is uniform across variants; the decision of Sunday 2019-12-29 sets the position for 2020-01-01…05, and a
+  new fold's rule can change the position mid-week at the 5 fold boundaries. The grid is kept as pre-registered.
 - **Every outcome is labelled "not evidence of edge".**
 
 ### 5a. Pre-fixed outcomes and tolerance
@@ -162,12 +178,12 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 
 - **Written on:** 2026-12-11 *(before running)*
 - **Unit:** trial = one variant evaluated once; trades = round trips (the forced exit counts) and position changes.
-- **N (this experiment):** **10** = 5 variants (ridge λ ∈ {0.001, 0.01, 0.1, 1, 10}) + 5 benchmarks of the
-  refutation (plan D6).
+- **N (this experiment):** **11** = 5 variants (ridge λ ∈ {0.001, 0.01, 0.1, 1, 10}) + 5 benchmarks of the
+  refutation (plan D6) + 1 for the pre-run change of section 4 (plan D4; section 8).
 - **Selection criterion:** in each fold, the highest in-sample net annual Sharpe among the 5 variants (benchmarks not
   eligible).
 - **Cumulative counter before:** ≥ 21 (directional BTC spot 1d development; card 25 not run, 0).
-- **Cumulative counter after:** **≥ 31** (the N of the DSR; the DSR is an upper bound).
+- **Cumulative counter after:** **≥ 32** (the N of the DSR; the DSR is an upper bound).
 - **Counter (protocol 5.2.e (a)):** directional BTC.
 - **Cumulative trials on the SAME dataset:**
 
@@ -179,8 +195,8 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 | 24, F4.4 z-score | same | 2020-01-01 → 2025-11-30 | 1 | ≥ 20 |
 | Protocol v1.1 (meta-rule) | same | — | 1 | ≥ 21 |
 | 25, F6.2 (not run — N5 by design) | same | — | 0 | ≥ 21 |
-| 26 (this) | same | 2020-01-01 → 2025-11-30 | 10 | ≥ 31 |
-| 27, F4.3 (not run — N5 by design) | same | — | 0 | ≥ 31 |
+| 26 (this) | same | 2020-01-01 → 2025-11-30 | 11 | ≥ 32 |
+| 27, F4.3 (not run — N5 by design) | same | — | 0 | ≥ 32 |
 
 ## 5c. Seeds and report settings
 
@@ -188,7 +204,7 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 - **Report settings:** `report.build_search_report(bars, variants, test_periods=[("2020-01-01", "2021-01-01"),
   ("2021-01-01", "2022-01-01"), ("2022-01-01", "2023-01-01"), ("2023-01-01", "2024-01-01"), ("2024-01-01",
   "2025-01-01"), ("2025-01-01", "2025-12-01")], train_start="2018-04-01", seeds=[26, 126, 226, 326, 426],
-  n_trials_after=31, counter_is_floor=True, purge_days=31, label_horizon_days=31, rolling_years=2,
+  n_trials_after=32, counter_is_floor=True, purge_days=31, label_horizon_days=31, rolling_years=2,
   sharpe_threshold=0.676, dsr_threshold=0.95, percentile_threshold=95, n_reps=1000)`.
 - **Code pin:** the full repo commit that adds this card's rule code in M4 (it must change only the notebook and
   the F8.1 code, not the engine); recorded in section 7 and asserted in the notebook (`git diff --stat <pin> HEAD --
@@ -201,7 +217,8 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
-| 0 | Pre-registered version (sections 1–5) | 2026-12-11 | plan D4 | — |
+| 0 | Pre-registered version (sections 1–4, `59e8f2f`) | 2026-12-11 | plan D4 step 1 | — |
+| 1 | x3 = drawdown from the 200-day maximum; windows count rows (section 4) | 2026-12-11 | R4 finding 1, before any run | +1 (N = 32) |
 
 - **Total variants tried (n):** —
 
@@ -215,7 +232,8 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 
 | Change | Reason | Effect on result |
 |---|---|---|
-| BTC only (plan D1); the catalog row pools BTC and ETH | Phase decision D1, recorded in the plan before this card | Fewer events than the catalog assumed; decided by the preflight (plan D5) |
+| x3 redefined from "drawdown from the first bar" to "drawdown from the 200-day maximum", and "windows count rows" added, after the §1–4 commit and before any run (R4 finding 1) | `make_rule` sees only the training bars, so a running maximum from the first bar meant one thing in training and another in prediction; 200 rows warm up with the MA200, so `train_start` is unchanged | Plan D4: **+1 trial** (N = 32) |
+| Features previously seen descriptively (R4 finding 17): MA200 regimes and σ (notebook 10), "near the high" (open question of `10`) | Disclosure; x3 has no catalog card: its reason is the distance from a recent peak (capitulation / recovery regime) | Counted through B1–B4 (+1 each) |
 | Weekly decisions instead of the "monthly rebalances" of plan D4's proxy text; the monthly label is kept | Arithmetic before any data (decisions P9): 71 monthly decisions in 2020-01-01 → 2025-11-30 allow at most 35 round trips, and 30 would need a change in ≥ 85% of months: the card would be "not evaluable" by design | The proxy uses 308 weekly decisions × an ASSUMED rate 0.25 (P10); the run's real N5 decides |
 
 ## 9. Conclusion

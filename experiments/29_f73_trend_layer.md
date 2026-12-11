@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 29
 - **Title:** F7.3 · MA200 trend filter on top of a passing signal (conditional layer)
 - **Date created:** 2026-12-11
-- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed after reviewer R4
+- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed 2026-12-11 after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M7, only if the condition is met
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -58,6 +58,12 @@ notebook(s) and sections 6-9 may change.
 - **Layered signal:** signal_t × layer_t (NaN if either is NaN). The signal underneath is unchanged.
 - **Graded:** as the signal's card (same thresholds, benchmarks and sensitivities) plus the comparison with the signal
   alone (informative); its own costs (the layer's switches pay trades).
+- **Criterion (v), the layer's own claim (added before any run, R4 finding 7):** on the same out-of-sample days and
+  costs, the daily net return difference d = layered − signal alone; **(v-a)** annual Sharpe(layered) − annual
+  Sharpe(signal alone) > 1.645 × SE, with SE = 1/√(days/365) of the window; **(v-b)** "not from one period": the
+  annual Sharpe of d without its best calendar year (as B11) > 0. Both enter `verdict()` as one extra
+  `verdict.Criterion` ("layer beats the signal alone"; margin = |difference − threshold| / SE; sensitivities
+  "costs x2" and "log returns"; passed only if (v-a) and (v-b) hold).
 - Any other length or band = another trial (+1).
 
 ## 5. Success and failure criteria
@@ -93,7 +99,9 @@ notebook(s) and sections 6-9 may change.
 
 | Change | Reason | Effect on result |
 |---|---|---|
-| | | |
+| Section 5 and the preflight deferred until a signal is labelled "pass" (decisions P16), unlike plan D3/D4 (all cards' section 5 before any run) | The signal underneath is unknown today; section 5 will only instantiate the thresholds of decisions P3 and this card's SR₀ | None now |
+| Criterion (v) added to section 4 after the §1–4 commit and before any run (R4 finding 7) | Section 1's claim ("with = without within the error") was not graded | Plan D4: +1 on the counter of the signal underneath, **only if this card runs** (its trials count only when run) |
+| "M4", "M5", "M6", "M7" in this card are modules of the Phase 5 syllabus v2 (`05-temario-fase-5.md`, owner's notes), not labels of the plan (R4 finding 12); the plan's execution order is D3 | Clarity | None |
 
 ## 9. Conclusion
 

@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 28
 - **Title:** F6.1 · Delta-neutral funding carry (long spot + short perpetual), on/off by trailing funding
 - **Date created:** 2026-12-11
-- **Status:** not run — N5 by design (preflight, plan D5); sealed after reviewer R4
+- **Status:** not run — N5 by design (preflight, plan D5); sealed 2026-12-11 after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M6 (after code C)
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -107,8 +107,9 @@ notebook(s) and sections 6-9 may change.
 
 - **Plan D5 (decisions P7, per card):** at least one variant has fewer than 30 estimated round trips → the card is
   **"not run — N5 by design"**: 0 trials, no backtest, no report, no verdict. Funding days with fewer than 3 prints: 1 (2019-09-10). Code C (two legs + funding) is postponed (plan M5): to Phase 6 or the pivot.
-- No redesign (plan D5 allows one, by the owner's decision after the counts): decided on 2026-12-11, the owner delegating the call to the assistant, because keeping only the variants that reached 30 would choose with the counts (decisions P7), and forcing more round trips would change the hypothesis.
-- **Phase label (plan D10, `phase_label(run_status="not run — N5 by design")`):** **not evaluable** (carry counter unchanged, ≥ 1).
+- No redesign (plan D5 allows one, by the owner's decision after the counts): decided on 2026-12-11, the owner delegating the call to the assistant, because keeping only the variants that reached 30 would choose with the counts (decisions P7), and forcing more round trips would change the hypothesis. **Owner confirmation (2026-12-11, chat 4, after R4 finding 5):** the owner asked for the assistant's opinion and, under the owner's standing rule for these chats ("if I ask what you think, you give your opinion and fix it as is"), adopted it: no redesign.
+- Preflight stamps (protocol 8.1.d, from the notebook's own output): started 2026-12-11 21:39:42 UTC, ended 2026-12-11 21:39:43 UTC.
+- **Phase label (plan D10, rule 1: run status "not run — N5 by design"):** **not evaluable** (carry counter unchanged, ≥ 1).
   "Not evaluable" is not "nothing": the sample would be too small to tell.
 
 ### 5b. Trials
@@ -136,11 +137,16 @@ notebook(s) and sections 6-9 may change.
 
 | Change | Reason | Effect on result |
 |---|---|---|
+| First out-of-sample fold starts 2021-01-01, not 2020-01-01 as protocol 4.1.b says (R4 finding 8) | Forced by data availability: funding from 2019-09-10 plus warm-up and a training year; the window was fixed in sections 3–3b before any count | None (the card does not run) |
+| "M4", "M5", "M6", "M7" in this card are modules of the Phase 5 syllabus v2 (`05-temario-fase-5.md`, owner's notes), not labels of the plan (R4 finding 12); the plan's execution order is D3 | Clarity | None |
 | BTC only (plan D1); the catalog row pools BTC and ETH | Phase decision D1, recorded in the plan before this card | Fewer events than the catalog assumed; decided by the preflight (plan D5) |
 
 ## 9. Conclusion
 
-- **Verdict:** none (not run — N5 by design, plan D5). **Phase label:** not evaluable (carry counter unchanged, ≥ 1).
+- **Verdict:** none (not run — N5 by design, plan D5). **Phase label:** not evaluable (plan D10, rule 1; carry counter unchanged, ≥ 1).
 - **What would change my mind:** a larger sample of events (more years, or pooling coins under a protocol version
   that defines it: a candidate for the pivot question at the end of Phase 5).
 - **Next step:** none in Phase 5.
+- **Open for a future version (R4 finding 21):** define "equity" in the 5% delta rule (spot value + perp margin +
+  unrealized P&L + funding received); reconcile "liquidation of the short at 1x: reported" with protocol 2.2.b (written
+  for longs); align "random on/off with the same spells" with plan D7-C's "random on/off blocks".

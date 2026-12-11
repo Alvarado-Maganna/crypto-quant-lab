@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 27
 - **Title:** F4.3 · Donchian breakouts, long/flat spot
 - **Date created:** 2026-12-11
-- **Status:** not run — N5 by design (preflight, plan D5); sealed after reviewer R4
+- **Status:** not run — N5 by design (preflight, plan D5); sealed 2026-12-11 after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M4
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -104,8 +104,9 @@ notebook(s) and sections 6-9 may change.
 
 - **Plan D5 (decisions P7, per card):** at least one variant has fewer than 30 estimated round trips → the card is
   **"not run — N5 by design"**: 0 trials, no backtest, no report, no verdict. V1 reaches exactly 30, V2 does not; the card is graded as a search over both, so it does not run.
-- No redesign (plan D5 allows one, by the owner's decision after the counts): decided on 2026-12-11, the owner delegating the call to the assistant, because keeping only the variants that reached 30 would choose with the counts (decisions P7), and forcing more round trips would change the hypothesis.
-- **Phase label (plan D10, `phase_label(run_status="not run — N5 by design")`):** **not evaluable**.
+- No redesign (plan D5 allows one, by the owner's decision after the counts): decided on 2026-12-11, the owner delegating the call to the assistant, because keeping only the variants that reached 30 would choose with the counts (decisions P7), and forcing more round trips would change the hypothesis. **Owner confirmation (2026-12-11, chat 4, after R4 finding 5):** the owner asked for the assistant's opinion and, under the owner's standing rule for these chats ("if I ask what you think, you give your opinion and fix it as is"), adopted it: no redesign.
+- Preflight stamps (protocol 8.1.d, from the notebook's own output): started 2026-12-11 21:39:42 UTC, ended 2026-12-11 21:39:43 UTC.
+- **Phase label (plan D10, rule 1: run status "not run — N5 by design"):** **not evaluable**.
   "Not evaluable" is not "nothing": the sample would be too small to tell.
 
 ### 5b. Trials
@@ -133,11 +134,12 @@ notebook(s) and sections 6-9 may change.
 
 | Change | Reason | Effect on result |
 |---|---|---|
+| Plan D5 ("any variant < 30 → not run") applied **per card** (decisions P7, fixed in `ae62a06` before the counts): V1 = 30 does not run alone (R4 finding 10) | Running only the variant that reached 30 would select with the counts | The card is "not run — N5 by design" although V1 alone met D5 |
 | The catalog's refutation "almost the same as F4.1/F4.2 (adds nothing)" is not a criterion; overlap is informative only | Plan D13 (protocol 6.a, G1), recorded in the plan before this card | None on the verdict |
 
 ## 9. Conclusion
 
-- **Verdict:** none (not run — N5 by design, plan D5). **Phase label:** not evaluable.
+- **Verdict:** none (not run — N5 by design, plan D5). **Phase label:** not evaluable (plan D10, rule 1).
 - **What would change my mind:** a larger sample of events (more years, or pooling coins under a protocol version
   that defines it: a candidate for the pivot question at the end of Phase 5).
 - **Next step:** none in Phase 5.

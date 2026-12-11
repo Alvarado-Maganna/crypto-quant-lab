@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 30
 - **Title:** F7.2 · Simple σ filter on top of a passing signal (conditional layer)
 - **Date created:** 2026-12-11
-- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed after reviewer R4
+- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed 2026-12-11 after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M7, only if the condition is met
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -36,7 +36,10 @@ notebook(s) and sections 6-9 may change.
 
 ## 3. Data
 
-- Binance spot BTC/USDT 1d (`data/16_...`); the window, folds and `train_start` of the signal underneath, unchanged.
+- Binance spot BTC/USDT 1d (`data/16_...`); the window and folds of the signal underneath, unchanged. **`train_start`** = the
+  later of the signal's `train_start` and the first day of the month after the first defined p_t (section 4); on
+  card 26 (F8.1): 2018-10-01 (p_t first defined around 2018-09-16, bar 395, DERIVED if no day is missing). Changed
+  before any run (R4 finding 6; section 8).
 - **Condition:** this card runs **only** if a signal card (25, 26, 27 or 28) is labelled **"pass"** by
   `phase_label()` with its counter at the end of Phase 5, before any layer trial (plan M7). Otherwise it is logged as
   "not run — condition not met", 0 trials.
@@ -55,7 +58,7 @@ notebook(s) and sections 6-9 may change.
 - **Variant V1 `sigma30_p67`:** layer_t = 0 if p_t ≥ 67 else 1. **Variant V2 `sigma30_p80`:** layer_t = 0 if p_t ≥ 80
   else 1. NaN p_t → NaN (warm-up).
 - **Layered signal:** signal_t × layer_t. GARCH = another trial (not planned).
-- **Graded:** as card 29.
+- **Graded:** as card 29, including its criterion (v) (the layer's own claim; "everything from one period" = (v-b)).
 - Any other window, threshold or σ estimator = another trial (+1).
 
 ## 5. Success and failure criteria
@@ -91,7 +94,10 @@ notebook(s) and sections 6-9 may change.
 
 | Change | Reason | Effect on result |
 |---|---|---|
-| | | |
+| Section 5 and the preflight deferred until a signal is labelled "pass" (decisions P16), unlike plan D3/D4 | As card 29 | None now |
+| `train_start` rule and criterion (v) added after the §1–4 commit, before any run (R4 findings 6, 7) | As written, the layer could not run on F8.1 (warm-up after its `train_start`), and section 1's claim was not graded | Plan D4: +1 on the counter of the signal underneath, **only if this card runs** |
+| Two thresholds (p ≥ 67, p ≥ 80) where the catalog row C2 says "one window and one threshold" (R4 finding 22) | Plan D6 budgets +4 per signal (2 per layer) | Counted: 2 variants |
+| "M4", "M5", "M6", "M7" in this card are modules of the Phase 5 syllabus v2 (`05-temario-fase-5.md`, owner's notes), not labels of the plan (R4 finding 12); the plan's execution order is D3 | Clarity | None |
 
 ## 9. Conclusion
 
