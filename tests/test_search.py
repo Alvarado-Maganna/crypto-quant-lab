@@ -237,6 +237,50 @@ def test_x2_block_recomputes_v_a_at_costs_x2():
                                   rep.base["results"]["strategy"].daily["executed_position"].to_numpy())
 
 
+# --- R2 M1 / M2: a flat variant, dsr = dsr_min --------------------------------------------------
+
+def sma40(bars):
+    return sma_signal(bars["close"], window=40)
+
+
+@pytest.fixture(scope="module")
+def with_flat():
+    bars = gbm_bars(6)
+    variants = [Variant("SMA(20)", rule=sma20), Variant("SMA(40)", rule=sma40), Variant("flat", rule=always(0))]
+    rep = report.build_search_report(bars, variants, FOLDS3, train_start=TRAIN_START, seeds=[1],
+                                     n_trials_after=5, counter_is_floor=True, n_reps=2)
+    return bars, rep
+
+
+def _oos_returns(bars, rule, cost_scale=1.0):
+    return backtest.daily_returns(backtest.run(bars, rule, FOLDS3[0][0], "2021-12-31", cost_scale=cost_scale))
+
+
+def test_flat_variant_sharpe_is_zero_in_v_a(with_flat):
+    bars, rep = with_flat
+    for ev, scale in ((rep.base, 1.0), (rep.x2, 2.0)):
+        s1, s2 = (metrics.sharpe(_oos_returns(bars, r, scale).to_numpy()) for r in (sma20, sma40))
+        assert ev["dsr"]["V_a"] == pytest.approx(float(np.var([s1, s2, 0.0], ddof=1)), abs=1e-12)
+        assert ev["dsr"]["flat_variants"] == ["flat"]
+        assert ev["dsr"]["variant_sharpes_daily"]["flat"] == 0.0
+    assert rep.search["flat_variants"] == ["flat"]
+    assert report.FLAT_VARIANT_NOTE in rep.to_markdown()
+
+
+def test_flat_variant_left_out_of_effective_n(with_flat):
+    bars, rep = with_flat
+    two = pd.DataFrame({"SMA(20)": _oos_returns(bars, sma20), "SMA(40)": _oos_returns(bars, sma40)})
+    assert rep.search["effective_n"] == pytest.approx(metrics.effective_n_trials(returns=two), abs=1e-12)
+
+
+def test_effective_n_not_applicable_with_one_non_flat_variant():
+    variants = [Variant("SMA(20)", rule=sma20), Variant("flat", rule=always(0))]
+    rep = report.build_search_report(gbm_bars(6), variants, FOLDS3, train_start=TRAIN_START, seeds=[1],
+                                     n_trials_after=2, counter_is_floor=True, n_reps=2)
+    assert rep.search["effective_n"] == report.EFFECTIVE_N_TOO_FEW
+    assert report.EFFECTIVE_N_TOO_FEW in rep.to_markdown()
+
+
 # --- T9. end to end with a refitted variant ---------------------------------------------------
 
 def test_search_report_with_refit_runs():

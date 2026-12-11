@@ -574,7 +574,7 @@ def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily
 
     - V (a) = variance (ddof = 1) of the variants' daily Sharpe ratios (5.3.e (a));
     - V (b) = (daily SE of the chosen Sharpe)², SE from ``sr_daily``, ``n_obs``, ``skew`` and the RAW
-      kurtosis (normal = 3, 5.3.c), as ``metrics.sharpe_standard_error(r, "psr")`` (5.3.e (b));
+      kurtosis (normal = 3, 5.3.c), as ``metrics.sharpe_standard_error(r, "psr")`` (5.3.e (b)).;
     - SR0 = ``expected_max_sharpe(n_trials, V)`` and DSR = ``deflated_sharpe`` with each V (5.3.d);
     - ``dsr_min`` = the minimum of the two, with N = the counter after the experiment (5.3.g);
       ``text`` is "DSR ≤ x" when the counter is a floor, "DSR = x" otherwise (x = ``dsr_min``, 3 decimals).
@@ -595,24 +595,42 @@ def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily
             "counter_is_floor": counter_is_floor, "text": f"DSR {sign} {dsr_min:.3f}", "label": DERIVED}
 
 
+FLAT_VARIANT_NOTE = "flat out of sample: Sharpe taken as 0 for V (a)"
+EFFECTIVE_N_TOO_FEW = "not applicable (fewer than 2 non-flat variants)"
+
+
 def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n_trials_after,
                      counter_is_floor, log=False) -> dict:
     """``dsr_block`` for a search (protocol 5.3): the same keys, with V (a) from the variants' daily
     out-of-sample returns (one column per variant, same days as the strategy) and the DSR of
-    ``dsr_two_variances``; ``dsr_min`` is the minimum of the two DSRs. The effective N
-    (``metrics.effective_n_trials``, 5.3.f) is informative only: the DSR uses the counter (5.3.g).
-    ``log=True``: both V recomputed on daily log returns (sensitivity, 3.1.a). Label: DERIVED."""
+    ``dsr_two_variances``. ``dsr_min`` is the minimum of the two DSRs. ``log=True``: both V recomputed on daily log
+    returns (sensitivity, 3.1.a).
+
+    A variant whose out-of-sample series has σ = 0 (flat: never exposed) has its daily Sharpe taken as
+    0.0 for V (a) (no exposure, no return above zero) and is listed in ``flat_variants`` with the note
+    "flat out of sample: Sharpe taken as 0 for V (a)". The effective N (``metrics.effective_n_trials``,
+    5.3.f) uses the non-flat variants only (a constant column has no correlation); with fewer than 2 it
+    is "not applicable (fewer than 2 non-flat variants)". It is informative only: the DSR uses the counter
+    (5.3.g). A flat strategy (σ = 0) still raises: there is nothing to grade. Label: DERIVED."""
     out = dsr_block(result, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor, log=log)
     vr = variant_returns.astype(float)
     if log:
         vr = np.log1p(vr)
-    variant_sr = [sharpe(vr[c].to_numpy()) for c in vr.columns]
+    flat = [c for c in vr.columns if np.std(vr[c].to_numpy(), ddof=1) == 0]
+    variant_sr = [0.0 if c in flat else sharpe(vr[c].to_numpy()) for c in vr.columns]
     two = dsr_two_variances(out["sharpe_daily"], out["n_obs"], out["skewness"], out["raw_kurtosis"],
                             variant_sr, n_trials_after, counter_is_floor)
     out.update(two)
-    out.update({"dsr": two["dsr_b"], "sr0_daily": two["sr0_b"], "effective_n": effective_n_trials(returns=vr),
+    moving = [c for c in vr.columns if c not in flat]
+    eff = effective_n_trials(returns=vr[moving]) if len(moving) >= 2 else EFFECTIVE_N_TOO_FEW
+    out.update({"dsr": two["dsr_b"], "sr0_daily": two["sr0_b"],
+                "effective_n": eff, "flat_variants": flat,
                 "variant_sharpes_daily": dict(zip(vr.columns, variant_sr))})
     return out
+
+
+def _fmt_effective_n(x) -> str:
+    return f"{x:.2f}" if isinstance(x, float) else str(x)
 
 
 def _bh_rule(bars):
@@ -968,7 +986,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         "variant_returns_x2": variant_returns_x2, "variant_results_x2": var_res_x2,
         "dsr": {k: d[k] for k in ("V_a", "V_b", "sr0_a", "sr0_b", "dsr_a", "dsr_b", "dsr_min", "n_trials",
                                   "text")},
-        "effective_n": d["effective_n"], "n_trials_after": n_trials_after,
+        "effective_n": d["effective_n"], "flat_variants": d["flat_variants"], "n_trials_after": n_trials_after,
         "effective_n_note": EFFECTIVE_N_NOTE, "label": DERIVED}
 
     meta = strat.meta
@@ -1057,7 +1075,10 @@ def _md_eval(ev: dict, title: str) -> list:
         out.append(f"- {d['text']} (minimum of V (a) and V (b); N = {d['n_trials']}; V (a) = {d['V_a']:.3g}, "
                    f"SR0 daily {d['sr0_a']:.4f}, DSR {d['dsr_a']:.3f}; V (b) = {d['V_b']:.3g}, SR0 daily "
                    f"{d['sr0_b']:.4f}, DSR {d['dsr_b']:.3f}; raw kurtosis {d['raw_kurtosis']:.2f}, skewness "
-                   f"{d['skewness']:.2f}; effective N = {d['effective_n']:.2f}, {EFFECTIVE_N_NOTE}) ({d['label']})")
+                   f"{d['skewness']:.2f}; effective N = {_fmt_effective_n(d['effective_n'])}, {EFFECTIVE_N_NOTE}) "
+                   f"({d['label']})")
+        for name in d["flat_variants"]:
+            out.append(f"- {name}: {FLAT_VARIANT_NOTE}; left out of the effective N")
         dl = ev["dsr_log"]
         out.append(f"- Log returns (sensitivity): {dl['text']} (N = {dl['n_trials']}; DSR with V (a) "
                    f"{dl['dsr_a']:.3f}, with V (b) {dl['dsr_b']:.3f}) (DERIVED)")
@@ -1113,7 +1134,8 @@ def _md_search(s: dict) -> list:
             f"(squared daily SE of the strategy's Sharpe) (DERIVED)",
             f"- SR0 daily with V (a) = {d['sr0_a']:.4f}, with V (b) = {d['sr0_b']:.4f} (N = {d['n_trials']})",
             f"- DSR with V (a) = {d['dsr_a']:.3f}, with V (b) = {d['dsr_b']:.3f}; minimum: {d['text']}",
-            f"- Effective N = {s['effective_n']:.2f} against the counter N = {s['n_trials_after']} "
+            *[f"- {name}: {FLAT_VARIANT_NOTE}; left out of the effective N" for name in s["flat_variants"]],
+            f"- Effective N = {_fmt_effective_n(s['effective_n'])} against the counter N = {s['n_trials_after']} "
             f"({s['effective_n_note']})", ""]
     return out
 
