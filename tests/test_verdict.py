@@ -4,6 +4,10 @@ Values marked HAND come from ``experiments/code-b-decisions-f5.md`` (computed ou
 the §9 of cards 22-24 and the saved outputs of notebooks 23-24: they are fixed, with fixed tolerances.
 """
 
+import dataclasses
+import math
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -53,13 +57,45 @@ def small_search():
     variants = [search.Variant("SMA(20)", rule=lambda b: sma_signal(b["close"], window=20)),
                 search.Variant("SMA(40)", rule=lambda b: sma_signal(b["close"], window=40))]
     rep = report.build_search_report(bars, variants, SEARCH_FOLDS, train_start="2017-09-01", seeds=SEARCH_SEEDS,
-                                     n_trials_after=4, counter_is_floor=True, n_reps=4, name="small search",
-                                     now="2026-12-10 12:00:00+00:00")
+                                     n_trials_after=4, counter_is_floor=True, sharpe_threshold=0.0, n_reps=4,
+                                     name="small search", now="2026-12-10 12:00:00+00:00")
     return bars, rep
 
 
-def crit(name, passed, margin=1.5, sens=None):
-    return Criterion(name, passed, margin, {} if sens is None else sens)
+def edge_bars(mu, sd, seed=0, n=900):
+    """Synthetic opens whose open-to-open drift follows every5_rule's position: +mu on the days the rule is
+    long, −mu/5 on the others, plus normal noise. The rule stays causal (it reads only the bar's position);
+    the edge is built into the synthetic prices, so the report can show a high DSR or a mid percentile."""
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2018-01-01", periods=n, freq="D", tz="UTC")
+    s = ((np.arange(n) // 5) % 2).astype(float)
+    held = np.r_[0.0, s[:-1]]                         # the position held from open t to open t+1
+    r = np.where(held == 1, mu, -mu * 0.2) + rng.normal(0, sd, n)
+    opens = 100 * np.exp(np.r_[0.0, np.cumsum(r[:-1])])
+    close = np.r_[opens[1:], opens[-1]]
+    return pd.DataFrame({"open": opens, "high": np.maximum(opens, close) * 1.01,
+                         "low": np.minimum(opens, close) * 0.99, "close": close}, index=idx)
+
+
+def edge_report(mu, sd, *, counter_is_floor=True, n_reps=20):
+    bars = edge_bars(mu, sd)
+    rep = report.build_report(bars, every5_rule, START, END, seeds=SEEDS, n_trials_after=3,
+                              counter_is_floor=counter_is_floor, sharpe_threshold=0.5, n_reps=n_reps,
+                              name="edge", now="2026-12-10 12:00:00+00:00")
+    return bars, rep
+
+
+@pytest.fixture(scope="module")
+def mid():
+    """A strategy whose percentile against the max of N is neither 0 nor 100, at N and at N + 6."""
+    return edge_report(0.002, 0.02, n_reps=40)
+
+
+def crit(name, passed, margin=1.5, sens=None, **kw):
+    """A criterion; without ``sens`` it declares that it has no sensitivities (R3 finding 10)."""
+    if sens is None:
+        return Criterion(name, passed, margin, {}, no_sensitivities=True, **kw)
+    return Criterion(name, passed, margin, sens, **kw)
 
 
 N5_OK = report.min_sample_check(800, 40)
@@ -69,7 +105,11 @@ N5_FAIL = report.min_sample_check(500, 40)
 # --- 1. cards 22-24 as test cases (B8) ------------------------------------------------------------
 
 def test_card_22_known_answer():                                                       # HAND
-    """v1.1 re-derivation used as a test case; the card keeps its own label (no re-grading)."""
+    """v1.1 re-derivation used as a test case; the card keeps its own label (no re-grading).
+
+    Card 22 writes its outcome as "Confirms / Refutes" the hypothesis and records "outcome 1" (A, B and C
+    reproduce); this test translates that into the verdict "confirmed" of ``verdict()``. Known-answer
+    criteria have no margin in SE and no sensitivities (B4)."""
     cs = [Criterion(n, True, None, {}) for n in ("A", "B", "C")]
     v = vd.verdict(cs, n5=None, mixed=None, known_answer=True)
     assert v.outcome == "confirmed"
@@ -79,11 +119,21 @@ def test_card_22_known_answer():                                                
 
 
 def test_card_23_refuted_at_threshold_mixed():                                         # HAND
-    """v1.1 re-derivation used as a test case; the card keeps its own label (no re-grading)."""
-    cs = [Criterion("(i)", True, 1.10, {}),                                            # HAND
+    """v1.1 re-derivation used as a test case; the card keeps its own label (no re-grading).
+
+    Sensitivities read from the saved outputs of notebooks/23_f42_tsmom20.ipynb, cell index (0-based) 6
+    (threshold of (i) 0.677, of (iii) 95)."""
+    sens_i = {"log returns": 0.916 > 0.677,          # cell 6, base "Sharpe uncertainty": Sharpe, log returns
+              "costs x2": 1.030 > 0.677}             # cell 6, costs × 2 table: strategy Sharpe
+    # cell 6, base block "Strategy, block bootstrap seed s: 95% CI [lo, hi]": lower bounds
+    for sd, lo in ((23, 0.214), (123, 0.218), (223, 0.246), (323, 0.230), (423, 0.231)):   # HAND
+        sens_i[f"bootstrap seed {sd}"] = lo > 0
+    cs = [Criterion("(i)", True, 1.10, sens_i),                                        # HAND
           Criterion("(ii)", False, 0.750, {"log returns": False, "costs x2": False}),  # HAND
           Criterion("(iii)", False, 0.024, {"log returns": True, "seed 123": False, "seed 223": False,  # HAND
-                                            "seed 323": True, "seed 423": False})]
+                                            "seed 323": True, "seed 423": False,
+                                            # cell 6, costs × 2 block: benchmark 3, seed 23, percentile 94.3
+                                            "costs x2": 94.3 >= 95})]                  # HAND
     n5 = report.min_sample_check(2160, 116)                                            # HAND
     mixed = report.is_mixed(0.115, 0.0, -2563.56, 0.0)                                 # HAND
     v = vd.verdict(cs, n5=n5, mixed=mixed)
@@ -96,9 +146,17 @@ def test_card_24_refuted_firm_not_mixed():                                      
     # notebooks/24_f44_zscore.ipynb, saved outputs of cell index (0-based) 6: base block "Log returns
     # (sensitivity): DSR ≤ 0.041" and costs × 2 block "DSR ≤ 0.090"; both below the 0.95 threshold
     dsr_log, dsr_x2 = 0.041, 0.090                                                     # HAND
-    cs = [Criterion("(i)", False, 0.969, {}),                                          # HAND
+    sens_i = {"log returns": 0.067 > 0.677,          # cell 6, base "Sharpe uncertainty": Sharpe, log returns
+              "costs x2": 0.237 > 0.677}             # cell 6, costs × 2 table: strategy Sharpe
+    # cell 6, base block "Strategy, block bootstrap seed s: 95% CI [lo, hi]": lower bounds
+    for sd, lo in ((24, -0.357), (124, -0.355), (224, -0.348), (324, -0.362), (424, -0.356)):   # HAND
+        sens_i[f"bootstrap seed {sd}"] = lo > 0
+    # cell 6: base benchmark 3 (seed 24) log-returns percentile 32.8; costs × 2 benchmark 3 percentile 39.9
+    sens_iii = {"log returns": 32.8 >= 95, **{f"seed {s}": False for s in (124, 224, 324, 424)},   # HAND
+                "costs x2": 39.9 >= 95}                                                # HAND
+    cs = [Criterion("(i)", False, 0.969, sens_i),                                      # HAND
           Criterion("(ii)", False, 2.913, {"log returns": dsr_log >= 0.95, "costs x2": dsr_x2 >= 0.95}),  # HAND
-          Criterion("(iii)", False, 1.694, {f"seed {s}": False for s in (124, 224, 324, 424)})]  # HAND
+          Criterion("(iii)", False, 1.694, sens_iii)]                                  # HAND
     n5 = report.min_sample_check(2160, 33)                                             # HAND
     mixed = report.is_mixed(-0.740, 0.0, -11428.31, 0.0)                               # HAND
     v = vd.verdict(cs, n5=n5, mixed=mixed)
@@ -164,10 +222,11 @@ def test_refuted_firm_needs_a_failing_criterion_with_a_firm_margin():
     (dict(criteria=[crit("a", True), crit("a", False)], n5=N5_OK, mixed=False), "unique"),
     (dict(criteria=[crit("a", True)], n5=None, mixed=False), "min_sample_check"),
     (dict(criteria=[crit("a", True)], n5=N5_OK, mixed=None), "mixed must be a bool"),
-    (dict(criteria=[Criterion("a", True, None, {})], n5=N5_OK, mixed=False), "finite number"),
-    (dict(criteria=[crit("a", True, float("nan"))], n5=N5_OK, mixed=False), "finite number"),
-    (dict(criteria=[crit("a", True, float("inf"))], n5=N5_OK, mixed=False), "finite number"),
-    (dict(criteria=[crit("a", True, -0.1)], n5=N5_OK, mixed=False), "finite number"),
+    (dict(criteria=[crit("a", True, None)], n5=N5_OK, mixed=False), "margin_se must be"),
+    (dict(criteria=[crit("a", True, float("nan"))], n5=N5_OK, mixed=False), "margin_se must be"),
+    (dict(criteria=[crit("a", True, -float("inf"))], n5=N5_OK, mixed=False), "margin_se must be"),
+    (dict(criteria=[crit("a", True, -0.1)], n5=N5_OK, mixed=False), "margin_se must be"),
+    (dict(criteria=[Criterion("a", True, 1.5, {})], n5=N5_OK, mixed=False), "no_sensitivities=True"),
     (dict(criteria=[crit("a", True)], n5=N5_OK, mixed=False, known_answer=True), "known-answer"),
 ])
 def test_verdict_validation(kwargs, match):
@@ -183,6 +242,57 @@ def test_criterion_validation():
         Criterion("a", True, 1.0, {"x": 0.5})
     with pytest.raises(ValueError):
         Criterion("", True, 1.0, {})
+    with pytest.raises(ValueError, match="non-empty"):
+        Criterion("a", True, 1.0, {"x": True}, no_sensitivities=True)
+    with pytest.raises(ValueError, match="upper_bound_only"):
+        Criterion("a", True, 1.0, {"x": True}, upper_bound_only=1)
+
+
+# --- R3 findings 1, 2, 3, 10 on synthetic criteria ------------------------------------------------
+
+def test_upper_bound_only_cannot_make_a_confirmation_firm():
+    """R3 finding 1 (protocol 5.3.g): with every margin ≥ 1 SE and every sensitivity True, an upper-bound
+    DSR turns "confirmed, firm" into "confirmed, at threshold"."""
+    sens = {"log returns": True, "costs x2": True}
+    firm = [crit("(i)", True, 3.0, sens), crit("(ii)", True, 2.5, sens), crit("(iii)", True, 1.5, sens)]
+    assert vd.verdict(firm, n5=N5_OK, mixed=False).text == "confirmed, firm"
+    bound = [firm[0], crit("(ii)", True, 2.5, sens, upper_bound_only=True), firm[2]]
+    v = vd.verdict(bound, n5=N5_OK, mixed=False)
+    assert (v.outcome, v.firmness, v.text) == ("confirmed", "at threshold", "confirmed, at threshold")
+
+
+def test_upper_bound_only_changes_nothing_in_a_refutation():
+    sens = {"log returns": False, "costs x2": False}
+    for flag in (False, True):
+        v = vd.verdict([crit("(i)", True, 3.0, {"x": True}), crit("(ii)", False, 2.0, sens, upper_bound_only=flag)],
+                       n5=N5_OK, mixed=False)
+        assert (v.outcome, v.firmness, v.firm_by) == ("refuted", "firm", "(ii)")
+
+
+def test_infinite_margin_counts_as_firm():
+    """R3 finding 2: a DSR of exactly 0 or 1 gives an infinite margin; it is valid and ≥ 1 SE."""
+    assert vd.verdict([crit("a", True, math.inf, {"x": True})], n5=N5_OK, mixed=False).text == "confirmed, firm"
+    v = vd.verdict([crit("a", False, math.inf, {"x": False})], n5=N5_OK, mixed=False)
+    assert (v.firmness, v.firm_by) == ("firm", "a")
+
+
+def test_one_v_passing_keeps_a_refutation_at_threshold():
+    """R3 finding 3 (8.3.a.1 "both V"): (ii) fails by ≥ 1 SE, but with V (a) it would pass."""
+    sens = {"log returns": False, "costs x2": False, "V (a)": True, "V (b)": False}
+    v = vd.verdict([crit("(i)", True, 2.0, {"x": True}), crit("(ii)", False, 2.0, sens)], n5=N5_OK, mixed=False)
+    assert (v.outcome, v.firmness, v.firm_by) == ("refuted", "at threshold", None)
+    both_fail = {**sens, "V (a)": False}
+    v = vd.verdict([crit("(i)", True, 2.0, {"x": True}), crit("(ii)", False, 2.0, both_fail)], n5=N5_OK, mixed=False)
+    assert (v.firmness, v.firm_by) == ("firm", "(ii)")
+
+
+def test_empty_sensitivities_must_be_declared():
+    """R3 finding 10: an empty dict is refused unless declared, or in a known-answer test."""
+    with pytest.raises(ValueError, match="no_sensitivities=True"):
+        vd.verdict([Criterion("a", False, 3.0, {})], n5=N5_OK, mixed=False)
+    v = vd.verdict([Criterion("a", False, 3.0, {}, no_sensitivities=True)], n5=N5_OK, mixed=False)
+    assert (v.firmness, v.firm_by) == ("firm", "a")
+    assert vd.verdict([Criterion("a", True, None, {})], n5=None, mixed=None, known_answer=True).outcome == "confirmed"
 
 
 # --- 3. criteria_from_report (B7) -----------------------------------------------------------------
@@ -240,13 +350,143 @@ def test_criteria_from_report_refuses_another_threshold(small):
 def test_benchmark_3_refused_for_a_search(small_search):
     _, rep = small_search
     with pytest.raises(ValueError, match="single variant"):
-        vd.criteria_from_report(rep, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
+        vd.criteria_from_report(rep, sharpe_threshold=0.0, dsr_threshold=0.95, percentile_threshold=95,
                                 percentile_source="benchmark 3")
     cs = vd.criteria_from_report(rep, sharpe_threshold=0.0, dsr_threshold=0.95, percentile_threshold=95,
                                  percentile_source="max of N, main")
     cell = rep.base["random"]["max of N, main (N = variants)"]["by_seed"][SEARCH_SEEDS[0]]
     assert cs[2].passed == (cell["percentile"] >= 95)
     assert set(cs[2].sensitivities) == {"log returns", f"seed {SEARCH_SEEDS[1]}", "costs x2"}
+    # a search adds both V to (ii) (R3 finding 3)
+    d = rep.base["dsr"]
+    assert cs[1].sensitivities["V (a)"] == (d["dsr_a"] >= 0.95) and cs[1].sensitivities["V (b)"] == (d["dsr_b"] >= 0.95)
+    assert set(cs[1].sensitivities) == {"log returns", "costs x2", "V (a)", "V (b)"}
+
+
+def test_criteria_from_report_needs_the_stored_threshold(small_search):
+    """R3 finding 11: a threshold the report did not store cannot be checked: refused."""
+    _, rep = small_search
+    no_sharpe = dataclasses.replace(rep, settings={**rep.settings, "sharpe_threshold": None})
+    for thr in (0.0, None):
+        with pytest.raises(ValueError, match="build the report with the card's thresholds"):
+            vd.criteria_from_report(no_sharpe, sharpe_threshold=thr, dsr_threshold=0.95, percentile_threshold=95,
+                                    percentile_source="max of N, main")
+
+
+def test_one_variant_has_no_v_sensitivities(small):
+    _, rep = small
+    cs = vd.criteria_from_report(rep, sharpe_threshold=0.5, dsr_threshold=0.95, percentile_threshold=95,
+                                 percentile_source="benchmark 3")
+    assert set(cs[1].sensitivities) == {"log returns", "costs x2"}            # V (a) not applicable (5.3.e)
+
+
+# Wiring check (R3 finding 5): a fake report where every source has its own value. At each level of the
+# thresholds the sources split differently, so a sensitivity that reads the wrong source flips its boolean
+# at some level. In a real report dsr_min = min(dsr_a, dsr_b); here the five DSR values are kept distinct on
+# purpose, only to tell the sources apart.
+
+FAKE_SEEDS, FAKE_SE = [11, 12, 13], 0.4
+SHARPE_LEVELS = [0.3, 0.5, 0.7, 0.9, 1.1, 1.3]        # base 1.0, log 0.6, × 2 0.8
+DSR_LEVELS = [0.89, 0.91, 0.93, 0.95, 0.97, 0.99]     # base 0.90, log 0.92, × 2 0.94, V (a) 0.96, V (b) 0.98
+PCT_LEVELS = [89, 91, 93, 95, 97, 99]                 # main 90, log 92, seed 12 94, seed 13 96, × 2 98
+
+
+def _cell(pct, pct_log, thr_sharpe):
+    return {"percentile": pct, "percentile_log": pct_log, "threshold_sharpe": thr_sharpe}
+
+
+def fake_report(*, is_search, thresholds, upper_bound_only):
+    decoy = _cell(10.0, 12.0, 2.0)                    # read by mistake → wrong booleans and margins
+    main_cell = _cell(90.0, 92.0, 0.7)
+    by_seed = {11: main_cell if is_search else _cell(50.0, 51.0, 1.9), 12: _cell(94.0, 0.0, 9.0),
+               13: _cell(96.0, 0.0, 9.0)}
+    x2_cell = _cell(98.0, 0.0, 3.0)
+    x2_by_seed = {11: x2_cell if is_search else _cell(5.0, 0.0, 9.0), 12: _cell(1.0, 0.0, 9.0),
+                  13: _cell(2.0, 0.0, 9.0)}
+    base = {"rows": {"strategy": {"sharpe": 1.0, "sharpe_se": FAKE_SE}},
+            "uncertainty": {"strategy": {"sharpe_log": 0.6,
+                                         "ci_bootstrap_by_seed": {11: (0.1, 2.0), 12: (-0.2, 2.0),
+                                                                  13: (float("nan"), float("nan"))}}},
+            "dsr": {"dsr_min": 0.90, "dsr_a": 0.96, "dsr_b": 0.98},
+            "dsr_log": {"dsr_min": 0.92},
+            "margins": {"DSR vs threshold": {"upper_bound_only": upper_bound_only}},
+            "random": {"benchmark 3": decoy if is_search else main_cell,
+                       "max of N, main (N = variants)": {"by_seed": by_seed}}}
+    x2 = {"rows": {"strategy": {"sharpe": 0.8}}, "dsr": {"dsr_min": 0.94},
+          "random": {"benchmark 3": decoy if is_search else x2_cell,
+                     "max of N, main (N = variants)": {"by_seed": x2_by_seed}}}
+    sharpe_thr, dsr_thr, pct_thr = thresholds
+    settings = {"sharpe_threshold": sharpe_thr, "dsr_threshold": dsr_thr, "percentile_threshold": pct_thr,
+                "n_variants": 2 if is_search else 1, "seeds": FAKE_SEEDS, "main seed": 11}
+    return SimpleNamespace(base=base, x2=x2, settings=settings, search={"variants": ["a", "b"]} if is_search else None)
+
+
+@pytest.mark.parametrize("is_search", [False, True])
+@pytest.mark.parametrize("level", range(6))
+def test_criteria_from_report_wiring(is_search, level):
+    t1, t2, t3 = SHARPE_LEVELS[level], DSR_LEVELS[level], PCT_LEVELS[level]
+    ub = level % 2 == 0
+    rep = fake_report(is_search=is_search, thresholds=(t1, t2, t3), upper_bound_only=ub)
+    c1, c2, c3 = vd.criteria_from_report(rep, sharpe_threshold=t1, dsr_threshold=t2, percentile_threshold=t3,
+                                         percentile_source="max of N, main" if is_search else "benchmark 3")
+    # (i): base 1.0, log 0.6, × 2 0.8; bootstrap lower bounds by seed 0.1 / −0.2 / NaN
+    assert c1.passed == (1.0 > t1)
+    assert c1.margin_se == pytest.approx(abs(1.0 - t1) / FAKE_SE, abs=FRAC)
+    assert c1.sensitivities == {"log returns": 0.6 > t1, "costs x2": 0.8 > t1, "bootstrap seed 11": True,
+                                "bootstrap seed 12": False, "bootstrap seed 13": None}
+    assert c1.upper_bound_only is False
+    # (ii): base 0.90, log 0.92, × 2 0.94, V (a) 0.96, V (b) 0.98 (search only)
+    assert c2.passed == (0.90 >= t2)
+    assert c2.margin_se == pytest.approx(report.probability_margin(0.90, t2), abs=FRAC)
+    want = {"log returns": 0.92 >= t2, "costs x2": 0.94 >= t2}
+    if is_search:
+        want.update({"V (a)": 0.96 >= t2, "V (b)": 0.98 >= t2})
+    assert c2.sensitivities == want
+    assert c2.upper_bound_only is ub
+    # (iii): main 90 (log 92), seed 12 94, seed 13 96, × 2 98; margin from the main cell's Sharpe at the threshold
+    assert c3.passed == (90.0 >= t3)
+    assert c3.margin_se == pytest.approx(abs(1.0 - 0.7) / FAKE_SE, abs=FRAC)
+    assert c3.sensitivities == {"log returns": 92.0 >= t3, "seed 12": 94.0 >= t3, "seed 13": 96.0 >= t3,
+                                "costs x2": 98.0 >= t3}
+
+
+def test_wiring_levels_separate_every_pair_of_sources():
+    """The levels above tell every pair of sources apart: some level gives them different booleans."""
+    for values, levels in (((1.0, 0.6, 0.8), SHARPE_LEVELS), ((0.90, 0.92, 0.94, 0.96, 0.98), DSR_LEVELS),
+                           ((90, 92, 94, 96, 98), PCT_LEVELS)):
+        for i, a in enumerate(values):
+            for b in values[i + 1:]:
+                assert any((a >= t) != (b >= t) for t in levels)
+
+
+# End to end (R3 findings 1 and 2): synthetic prices with a built-in edge, a floor counter
+
+def test_upper_bound_dsr_end_to_end_is_never_firm():
+    """A high DSR with a floor counter (finite margin ≥ 1 SE): "confirmed, at threshold", never "firm".
+    Based on tests/test_report.py::test_dsr_upper_bound_flag."""
+    _, rep = edge_report(0.005, 0.015)
+    m = rep.base["margins"]["DSR vs threshold"]
+    assert rep.base["dsr"]["dsr_min"] >= 0.95 and m["upper_bound_only"] is True
+    assert 1 <= m["margin_se"] < math.inf
+    cs = vd.criteria_from_report(rep, sharpe_threshold=0.5, dsr_threshold=0.95, percentile_threshold=95,
+                                 percentile_source="benchmark 3")
+    assert cs[1].upper_bound_only is True
+    # everything else would make it firm: every margin ≥ 1 SE and every sensitivity True
+    assert all(c.margin_se >= 1 for c in cs) and all(v is True for c in cs for v in c.sensitivities.values())
+    v = vd.verdict(cs, n5=rep.n5, mixed=rep.base["mixed"]["mixed"])
+    assert (v.outcome, v.firmness) == ("confirmed", "at threshold")
+    assert v.text == "confirmed, at threshold"
+
+
+def test_saturated_dsr_end_to_end_does_not_raise():
+    """A DSR of exactly 1.0 gives an infinite margin: verdict(criteria_from_report(...)) works."""
+    _, rep = edge_report(0.01, 0.01)
+    assert rep.base["dsr"]["dsr_min"] == 1.0
+    cs = vd.criteria_from_report(rep, sharpe_threshold=0.5, dsr_threshold=0.95, percentile_threshold=95,
+                                 percentile_source="benchmark 3")
+    assert cs[1].margin_se == math.inf
+    v = vd.verdict(cs, n5=rep.n5, mixed=rep.base["mixed"]["mixed"])
+    assert v.outcome == "confirmed" and v.firmness == "at threshold"         # still an upper bound (floor counter)
 
 
 # --- 4. phase_label (B9): the boundaries of the decisions file ------------------------------------
@@ -354,12 +594,39 @@ def test_pct_max_n_recomputes_the_report_sensitivity(any_report):
     assert vd._pct_max_n(rep, bars, n) == rep.base["random"]["max of N, sensitivity (N = counter after)"]["percentile"]
 
 
-def test_inputs_larger_counter_does_not_raise_the_dsr(any_report):
+def test_inputs_larger_counter_recomputes_the_dsr(any_report):
+    """R3 finding 4: with N + 6 the DSR is recomputed with N_final (it must go strictly down), and it equals
+    the report's own DSR function called with N_final."""
     bars, rep = any_report
     n = rep.settings["n_trials_after"]
     got = vd.phase_label_inputs(rep, bars, n_final=n + 6, n_reps=3)
-    assert got["dsr_min"] <= rep.base["dsr"]["dsr_min"] + FRAC
+    assert got["dsr_min"] < rep.base["dsr"]["dsr_min"]
+    strat = rep.base["results"]["strategy"]
+    if rep.search is None:
+        want = report.dsr_block(strat, n_trials_after=n + 6, counter_is_floor=True)["dsr_min"]
+    else:
+        want = report.search_dsr_block(strat, rep.search["variant_returns"], n_trials_after=n + 6,
+                                       counter_is_floor=True)["dsr_min"]
+    assert got["dsr_min"] == pytest.approx(want, abs=1e-12)
     assert 0 <= got["pct_max_n"] <= 100 and got["n_final"] == n + 6
+
+
+def test_inputs_larger_counter_recomputes_the_percentile(mid):
+    """R3 finding 4: the percentile uses N = N_final, the report's window and seeds[0]. The fixture's
+    percentile is neither 0 nor 100, and it differs between N and N + 6, so reusing the report's counter
+    would fail."""
+    bars, rep = mid
+    n = rep.settings["n_trials_after"]
+    got = vd.phase_label_inputs(rep, bars, n_final=n + 6)
+    expo = rep.base["results"]["strategy"].daily["executed_position"]
+    sims = report.random_sharpes(bars, expo, rep.window["start"], rep.window["end"], n_strategies=n + 6,
+                                 n_reps=rep.settings["n_reps"], seed=rep.settings["seeds"][0])
+    want = report.percentile_below(rep.base["rows"]["strategy"]["sharpe"], report.max_of_n(sims))
+    assert got["pct_max_n"] == want
+    assert 0 < want < 100
+    at_n = rep.base["random"]["max of N, sensitivity (N = counter after)"]["percentile"]
+    assert want != at_n and 0 < at_n < 100
+    assert got["dsr_min"] < rep.base["dsr"]["dsr_min"]
 
 
 def test_inputs_smaller_counter_raises(any_report):

@@ -17,20 +17,31 @@ criterion passes → "confirmed"; (4) otherwise "refuted".
 Firmness (8.3.c), with an undefined sensitivity (None) counted as a flip that never helps (B3):
 
 - "confirmed" is "firm" only if every criterion has ``margin_se`` ≥ 1 and every sensitivity of every
-  criterion is True; otherwise "at threshold".
+  criterion is True; otherwise "at threshold". A passing criterion with ``upper_bound_only`` (a DSR
+  computed with a floor counter is only an upper bound, protocol 5.3.g) counts as a margin < 1 here: an
+  upper bound cannot show a firm pass (R3 finding 1). It changes nothing in a "refuted": if the upper
+  bound fails, the real value fails too.
 - "refuted" is "firm" if some failing criterion has ``margin_se`` ≥ 1 and is False in every one of its
   sensitivities (None is not a failure); ``firm_by`` names the first such criterion, in the given
   order. Otherwise "at threshold".
-- A criterion with no sensitivities passes the "every sensitivity" test vacuously (Python ``all`` of
-  an empty list) *[post-inspection]*.
+- A criterion with no sensitivities must say so with ``no_sensitivities=True`` (R3 finding 10); it then
+  passes the "every sensitivity" test vacuously (Python ``all`` of an empty list). An empty dict without
+  the flag raises ``ValueError``, except in a known-answer test.
+- ``margin_se`` may be +inf (a DSR of exactly 0 or 1, ``report.probability_margin``): it counts as
+  ≥ 1 SE (R3 finding 2). NaN and negative margins are refused.
 - "inconclusive" has no firmness (8.3.c).
 
 "mixed" (8.4.b, B6) is a required bool shown next to any outcome.
 
-**Known-answer test (B4) [owner]:** ``known_answer=True`` (card 22: the verdict is about the engine)
-means N5 does not apply, firmness is "not applicable (known-answer test)" and there is no "mixed".
-This fills a gap of protocol v1.1 8.3.c, which does not cover known-answer tests; it is pending for
-the next protocol version.
+**Known-answer test (B4):** ``known_answer=True`` (card 22: the verdict is about the engine). Card 22
+reproduces benchmark 1 (buy & hold) and benchmark 2 (SMA(20)), and:
+
+- **no N5**: protocol 4.3.b applies "for strategies (not benchmarks)", and §6 says "the minimum sample
+  of 4.3.b does not apply to them" (the benchmarks);
+- **no "mixed"**: 8.4.b compares "the strategy" with a benchmark, and card 22 tests no strategy;
+- **firmness "not applicable (known-answer test)"** *[owner]*: the only real gap. 8.3.a.2 measures
+  margins in SE and card 22 has no criterion in SE; protocol v1.1 8.3.c does not cover known-answer
+  tests. Pending for the next protocol version (v1.2).
 
 Synthetic data only in the tests. Times in UTC.
 """
@@ -67,12 +78,18 @@ class Criterion:
     - ``margin_se``: absolute distance to the threshold in SE units (protocol 8.3.a, point 2), a finite
       number ≥ 0; None only in a known-answer test;
     - ``sensitivities``: name → True (still passes) / False (fails) / None (undefined, e.g. a NaN
-      bootstrap CI). True / False say whether the criterion is MET under that sensitivity.
+      bootstrap CI). True / False say whether the criterion is MET under that sensitivity;
+    - ``upper_bound_only``: the value is only an upper bound (a DSR with a floor counter, protocol
+      5.3.g), so a pass can never be firm (R3 finding 1);
+    - ``no_sensitivities``: the card pre-registered no sensitivity for this criterion; required when
+      ``sensitivities`` is empty, outside a known-answer test (R3 finding 10).
     """
     name: str
     passed: bool
     margin_se: float | None
     sensitivities: dict
+    upper_bound_only: bool = False
+    no_sensitivities: bool = False
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name:
@@ -84,6 +101,12 @@ class Criterion:
         for k, v in self.sensitivities.items():
             if v is not None and not isinstance(v, (bool, np.bool_)):
                 raise ValueError(f"criterion {self.name!r}: sensitivity {k!r} must be True, False or None")
+        for flag in ("upper_bound_only", "no_sensitivities"):
+            if not isinstance(getattr(self, flag), (bool, np.bool_)):
+                raise ValueError(f"criterion {self.name!r}: {flag} must be a bool")
+        if self.no_sensitivities and self.sensitivities:
+            # [post-inspection] a contradiction: the flag says there are none
+            raise ValueError(f"criterion {self.name!r}: no_sensitivities=True with a non-empty sensitivities dict")
 
 
 @dataclass(frozen=True)
@@ -105,9 +128,10 @@ class Verdict:
     text: str
 
 
-def _finite_nonneg(x) -> bool:
+def _valid_margin(x) -> bool:
+    """A number ≥ 0; +inf is valid (a DSR of exactly 0 or 1, R3 finding 2), NaN is not."""
     return (isinstance(x, (int, float, np.integer, np.floating)) and not isinstance(x, bool)
-            and math.isfinite(x) and x >= 0)
+            and not math.isnan(x) and x >= 0)
 
 
 def _check_criteria(criteria, known_answer):
@@ -122,14 +146,22 @@ def _check_criteria(criteria, known_answer):
     for c in cs:
         if c.margin_se is None and known_answer:
             continue
-        if not _finite_nonneg(c.margin_se):
-            raise ValueError(f"criterion {c.name!r}: margin_se must be a finite number ≥ 0, got {c.margin_se!r}"
-                             + ("" if known_answer else " (None only in a known-answer test)"))
+        if not _valid_margin(c.margin_se):
+            raise ValueError(f"criterion {c.name!r}: margin_se must be a number ≥ 0 (+inf allowed, not NaN), "
+                             f"got {c.margin_se!r}" + ("" if known_answer else " (None only in a known-answer test)"))
+        if not c.sensitivities and not c.no_sensitivities and not known_answer:
+            raise ValueError(f"criterion {c.name!r} has no sensitivities: declare it with no_sensitivities=True "
+                             "(R3 finding 10)")
     return cs
 
 
 def _firm_margin(c: Criterion) -> bool:
     return c.margin_se is not None and c.margin_se >= FIRM_MARGIN_SE
+
+
+def _firm_pass_margin(c: Criterion) -> bool:
+    """A passing criterion's margin for "confirmed, firm": an upper bound never counts (protocol 5.3.g)."""
+    return _firm_margin(c) and not c.upper_bound_only
 
 
 def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False) -> Verdict:
@@ -139,6 +171,11 @@ def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False)
     ``mixed``: bool (8.4.b, against the card's benchmark). Both are required unless ``known_answer``,
     where both must be None *[post-inspection: refused rather than ignored]*. ``card_inconclusive``:
     the card's own decision table says "inconclusive".
+
+    Known-answer tests (B4): no N5 because protocol 4.3.b applies "for strategies (not benchmarks)" and §6
+    says the minimum sample of 4.3.b does not apply to the benchmarks (card 22 reproduces benchmarks 1
+    and 2); no "mixed" because 8.4.b compares "the strategy" with a benchmark. Only the firmness "not
+    applicable (known-answer test)" is an *[owner]* gap of protocol v1.1 8.3.c, pending for v1.2.
     """
     known_answer = bool(known_answer)
     cs = _check_criteria(criteria, known_answer)
@@ -166,7 +203,7 @@ def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False)
         if known_answer:
             firmness = KNOWN_ANSWER_FIRMNESS
         else:
-            firm = all(_firm_margin(c) for c in cs) and all(v is True for c in cs for v in c.sensitivities.values())
+            firm = all(_firm_pass_margin(c) for c in cs) and all(v is True for c in cs for v in c.sensitivities.values())
             firmness = FIRM if firm else AT_THRESHOLD
     else:
         outcome = "refuted"
@@ -195,7 +232,10 @@ def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False)
 
 def _check_threshold(settings, key, value):
     have = settings.get(key)
-    if have is not None and have != value:
+    if have is None:
+        raise ValueError(f"the report has no {key} in its settings: build the report with the card's thresholds "
+                         "(R3 finding 11)")
+    if have != value:
         raise ValueError(f"{key} = {value!r} differs from the report's {have!r}: the thresholds come from "
                          "the card and the report must have been built with them (8.1)")
 
@@ -215,13 +255,19 @@ def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_
       threshold) and "bootstrap seed <s>" per declared seed (lower bound of the 95% block-bootstrap CI
       > 0; a NaN CI gives None).
     - (ii) "DSR ≥ threshold": passes if the minimum DSR ≥ threshold; margin
-      ``report.probability_margin(dsr_min, threshold)``; sensitivities "log returns" and "costs x2".
+      ``report.probability_margin(dsr_min, threshold)`` (+inf when the DSR is exactly 0 or 1);
+      ``upper_bound_only`` copied from the report's "DSR vs threshold" margin (a floor counter, 5.3.g);
+      sensitivities "log returns" and "costs x2", and in a search (``report.search`` not None) also
+      "V (a)" (``dsr_a`` ≥ threshold) and "V (b)" (``dsr_b`` ≥ threshold): protocol 8.3.c points to the
+      sensitivities of 8.3.a.1, which include "both V" (R3 finding 3). With one variant they are not
+      added: V (a) is not applicable (5.3.e).
     - (iii) "percentile ≥ threshold" from ``percentile_source``: "benchmark 3" (only with one variant)
       or "max of N, main" (N = the variants, main seed). Margin ``|sr − Sharpe at the threshold| / se``
       (8.3.a, point 2); sensitivities "log returns", "seed <s>" for each non-main seed (max of N with
       that seed; with N = 1 it is benchmark 3 of that seed) and "costs x2" (same source, main seed).
 
-    Every threshold must equal the report's setting when the report has one (else ``ValueError``).
+    Every threshold must equal the report's setting; a threshold the report did not store (None) also
+    raises ``ValueError``: build the report with the card's thresholds (R3 finding 11).
     """
     st = report.settings
     _check_threshold(st, "sharpe_threshold", sharpe_threshold)
@@ -248,9 +294,13 @@ def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_
     c1 = Criterion(CRITERION_SHARPE, bool(sr > sharpe_threshold), abs(sr - sharpe_threshold) / se, sens_i)
 
     dsr_min = float(base["dsr"]["dsr_min"])
+    sens_ii = {"log returns": bool(base["dsr_log"]["dsr_min"] >= dsr_threshold),
+               "costs x2": bool(x2["dsr"]["dsr_min"] >= dsr_threshold)}
+    if report.search is not None:                    # both V (8.3.a.1); with one variant V (a) is not applicable
+        sens_ii["V (a)"] = bool(base["dsr"]["dsr_a"] >= dsr_threshold)
+        sens_ii["V (b)"] = bool(base["dsr"]["dsr_b"] >= dsr_threshold)
     c2 = Criterion(CRITERION_DSR, bool(dsr_min >= dsr_threshold), rp.probability_margin(dsr_min, dsr_threshold),
-                   {"log returns": bool(base["dsr_log"]["dsr_min"] >= dsr_threshold),
-                    "costs x2": bool(x2["dsr"]["dsr_min"] >= dsr_threshold)})
+                   sens_ii, upper_bound_only=bool(base["margins"]["DSR vs threshold"]["upper_bound_only"]))
 
     def source(block, seed):
         rnd = block["random"]
