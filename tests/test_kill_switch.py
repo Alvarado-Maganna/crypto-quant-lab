@@ -12,9 +12,15 @@ import pytest
 
 from src import kill_switch, report
 from src.costs import SPOT, TAKER, per_side_parts
+from src.long_flat import COST_PARTS
 
 FLAT_10BPS = partial(per_side_parts, venue=SPOT, order_type=TAKER, spread_impact=False)
 FRAC, USDT = 1e-9, 1e-6
+
+
+def zero_cost(notional):
+    """No cost at all: every part of COST_PARTS is 0 (for the exact ≤ boundary)."""
+    return {p: 0.0 for p in COST_PARTS}
 
 
 def ts(s):
@@ -56,11 +62,27 @@ def test_hand_case():                                                           
     assert ks["label"] == "sensitivity (plan D9): no verdict, DSR or label"
     # never re-entered: one buy, one sale
     assert list(ks["result"].trades["side"]) == ["buy", "sell"]
+    # the sale is the switch's: without it the strategy stays long (R3 finding 7)
+    assert ks["exit_reason"] == "kill switch sale" and ks["exit_caused_by_switch"] is True
+    assert "(kill switch sale, caused by the switch)" in report._md_kill_switch(ks)
+
+
+def test_trigger_at_exactly_70_percent_of_the_peak():
+    """R3 finding 6: zero cost, opens 100, 100, 70, 70, 70, always long from bar 1. The first row
+    (2024-01-02: buy at 100, valued at 70) is exactly 700.0 = 0.70 × 1,000: ≤ triggers (< would not)."""
+    bars = bars_from([100, 100, 70, 70, 70])
+    target = pd.Series(1.0, index=bars.index)
+    ks = kill_switch.kill_switch_curve(bars, target, "2024-01-02", "2024-01-05", cost=zero_cost)
+    eq = ks["result_without"].daily["equity_usdt"]
+    assert eq.index[0] == ts("2024-01-02") and eq.iloc[0] == 700.0                   # exact, no tolerance
+    assert ks["triggered"] is True and ks["trigger_time"] == ts("2024-01-02")
+    assert ks["trigger_equity_usdt"] == 700.0 and ks["peak_usdt"] == 1000.0
 
 
 def test_not_triggered_keeps_the_same_curve():
     _, ks = hand(drawdown=0.5)
     assert ks["triggered"] is False and ks["trigger_time"] is None and ks["exit_time"] is None
+    assert ks["exit_reason"] is None and ks["exit_caused_by_switch"] is False
     assert ks["result"] is ks["result_without"]
     assert ks["final_usdt"] == ks["final_usdt_without"]
 
@@ -73,6 +95,37 @@ def test_trigger_on_the_last_row_has_no_exit():
     assert ks["result"].daily.index[-1] == ks["trigger_time"]
     assert ks["exit_time"] is None and ks["exit_price"] is None
     assert ks["final_usdt"] == ks["final_usdt_without"]
+    assert ks["exit_reason"] == "triggered on the last row" and ks["exit_caused_by_switch"] is False
+    assert "no exit (triggered on the last row)" in report._md_kill_switch(ks)
+
+
+def test_already_flat_at_the_trigger_has_no_exit():
+    """The strategy sells at the open of 2024-01-03 (70.1); that sale's fee takes the equity from
+    700.30 to 699.60 ≤ 700, so the trigger row (2024-01-03) is already flat. The switch only stops the
+    re-entry of 2024-01-05; there is nothing to sell."""
+    bars = bars_from([100, 100, 70.1, 70.1, 80, 90, 95])
+    target = pd.Series([1.0, 0, 0, 1, 1, 1, 1], index=bars.index)
+    ks = kill_switch.kill_switch_curve(bars, target, "2024-01-02", "2024-01-07", cost=FLAT_10BPS)
+    eq0 = ks["result_without"].daily["equity_usdt"]
+    assert eq0.iloc[0] > 700 and ks["trigger_time"] == ts("2024-01-03")
+    assert ks["result_without"].daily["executed_position"].loc[ts("2024-01-03")] == 0.0
+    assert ks["exit_time"] is None and ks["exit_price"] is None
+    assert ks["exit_reason"] == "already flat at the trigger" and ks["exit_caused_by_switch"] is False
+    assert list(ks["result"].trades["side"]) == ["buy", "sell"]                       # no re-entry
+    md = report._md_kill_switch(ks)
+    assert "no exit (already flat at the trigger)" in md and "last row" not in md
+
+
+def test_a_sale_the_strategy_makes_anyway_is_not_caused_by_the_switch():
+    """HAND prices, but the strategy itself goes flat at the close of the trigger row (2024-01-04): the
+    first sale after the trigger (2024-01-05 at 70) is also in the run without the switch."""
+    bars = bars_from(HAND_OPENS, last_close=70)
+    target = pd.Series([1.0, 1, 1, 0, 0, 1, 1, 1], index=bars.index)
+    ks = kill_switch.kill_switch_curve(bars, target, "2024-01-02", "2024-01-08", cost=FLAT_10BPS)
+    assert ks["trigger_time"] == ts("2024-01-04")
+    assert ks["exit_time"] == ts("2024-01-05") and ks["exit_price"] == pytest.approx(70.0, abs=USDT)
+    assert ks["exit_reason"] == "kill switch sale" and ks["exit_caused_by_switch"] is False
+    assert "not caused by the switch" in report._md_kill_switch(ks)
 
 
 def test_causality_prices_after_the_trigger_do_not_matter():

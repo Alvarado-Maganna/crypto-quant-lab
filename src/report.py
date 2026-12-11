@@ -1171,8 +1171,12 @@ def _md_kill_switch(ks: dict) -> str:
     if not ks["triggered"]:
         return head + f"not triggered (final {ks['final_usdt']:,.2f} USDT)"
     peak = "the initial balance" if ks["peak_time"] is None else f"{ks['peak_time']:%Y-%m-%d}"
-    exit_ = ("no exit (triggered on the last row)" if ks["exit_time"] is None
-             else f"exit {ks['exit_time']:%Y-%m-%d} at {ks['exit_price']:,.2f}")
+    if ks["exit_time"] is None:                     # "triggered on the last row" or "already flat at the trigger"
+        exit_ = f"no exit ({ks['exit_reason']})"
+    else:
+        cause = ("caused by the switch" if ks["exit_caused_by_switch"]
+                 else "a sale the strategy makes anyway, not caused by the switch")
+        exit_ = f"exit {ks['exit_time']:%Y-%m-%d} at {ks['exit_price']:,.2f} ({ks['exit_reason']}, {cause})"
     return (head + f"triggered on {ks['trigger_time']:%Y-%m-%d} (equity {ks['trigger_equity_usdt']:,.2f} USDT, "
             f"peak {ks['peak_usdt']:,.2f} USDT at {peak}); {exit_}; final {ks['final_usdt']:,.2f} USDT against "
             f"{ks['final_usdt_without']:,.2f} USDT without the kill switch")
