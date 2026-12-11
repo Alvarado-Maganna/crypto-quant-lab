@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 26
 - **Title:** F8.1 · Ridge regression on four candle features, monthly label, weekly decisions
 - **Date created:** 2026-12-11
-- **Status:** draft (sections 1–4 committed; section 5 after the preflight)
+- **Status:** pre-registered (sections 0–5); sealed after reviewer R4; run in M4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M4
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -114,8 +114,86 @@ notebook(s) and sections 6-9 may change.
 
 ## 5. Success and failure criteria
 
-*Pending: written after the preflight counts (plan D4 step 3), with the thresholds already fixed in decisions P3 and
-the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
+> *Blocks moving the goalposts: "good enough" is defined before the result is known. All figures net of costs, out-of-sample.*
+
+Decision table (protocol 8.2, 5.3.g, 6), written before running; computed with `verdict.verdict` from
+`verdict.criteria_from_report(rep, sharpe_threshold=0.676, dsr_threshold=0.95, percentile_threshold=95,
+percentile_source="max of N, main")` plus criterion (iv). Evaluated in this order:
+
+| Outcome | Criterion |
+|---|---|
+| **Inconclusive** | the minimum sample fails in the run (protocol 4.3.b, `rep.n5`): < 730 calendar days of test or < 30 round trips of the stitched strategy (the forced exit counts). Evaluated first. "Inconclusive" is not "refuted" and not "does not work". |
+| **Confirmed** | all four at once, costs × 1, on the stitched out-of-sample strategy: **(i)** net annual Sharpe > **0.676**; **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the directional counter after this card = **31** (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 5 (the variants; main seed 26); **(iv)** net annual Sharpe > the highest net annual Sharpe of the 5 benchmarks of section 4 (B1–B4 single features, B5 equal weights). |
+| **Refuted** | any other case with the minimum sample met. |
+
+- **Criterion (iv) as a `verdict.Criterion`:** name "beats every benchmark (catalog refutation)"; `passed` = sr >
+  max_b; `margin_se` = |sr − max_b| / se (se = the strategy's annual SE in the report); sensitivities
+  {"costs x2": sr at costs × 2 > max_b at costs × 2}; `upper_bound_only` False.
+- **Firmness (protocol 8.3.c):** from `verdict()`: "confirmed, firm" needs every margin ≥ 1 SE and every sensitivity
+  True — with the floor counter criterion (ii) is `upper_bound_only`, so **a "confirmed" here can only be "at
+  threshold"**; "refuted, firm" needs a failing criterion with margin ≥ 1 SE that fails under every sensitivity.
+  Sensitivities: everything `criteria_from_report` builds (log returns, costs × 2, seeds 126–426, bootstrap version
+  of (i), V (a), V (b)) and (iv) at costs × 2. An undefined sensitivity never helps firmness.
+- **Mixed (8.4.b):** `rep.base["mixed"]["mixed"]`, against buy & hold; shown next to any outcome.
+- **Informative only (they do not change the verdict):** the SR₀ reference ≈ **0.858** (N = 31, annual SE 0.411 =
+  1/√(2,160/365), DERIVED; plan D14; the report's own SE governs (ii)); the effective N; the rolling 2-year
+  walk-forward; the walk-forward optimism; the kill switch (30%); the Sharpe without the best year; net return per
+  calendar year; each variant's out-of-sample Sharpe without selection.
+- **Phase label (plan D10):** `phase_label(**phase_label_inputs(rep, bars, n_final=N_final))` with N_final = the
+  directional counter at the end of Phase 5 before any layer (31 if nothing else is added).
+- **Expected round trips (protocol 4.3.b; plan D4 proxy, decisions P9–P10):** 308 weekly decisions in
+  [2020-01-01, 2025-11-30) × switching rate 0.25 (**ASSUMED**) / 2 = **38** (≥ 30) (notebook `notebooks/25_30_phase5_preflight.ipynb`, pre-run commit `86cfbed`, run commit `67ba077`, counts only (plan D4)). An upper-bound proxy, not
+  a count of this model's positions (no fitted preflight, plan D4); the run's real count decides N5.
+- **Every outcome is labelled "not evidence of edge".**
+
+### 5a. Pre-fixed outcomes and tolerance
+
+- **Pre-fixed outcomes (closed list):** inconclusive (N5); confirmed (at threshold); refuted (firm or at threshold);
+  each with the "mixed" flag and its phase label (pass / indications / nothing / not evaluable). Nothing is decided
+  after seeing the results.
+- **Tolerance:** not applicable (no known answer).
+- **Source of 0.676:** 1.645 × 0.411, with 0.411 = 1/√(2,160/365) (decisions P3; as card 24's 0.677 for 2,154 days).
+- **Bootstrap and log-return sensitivities:** as `criteria_from_report` builds them (B7 of
+  `experiments/code-b-decisions-f5.md`); a NaN bootstrap CI → None → never firm.
+
+## 5b. Trials
+
+> *Blocks selection bias: count the tries BEFORE running.*
+
+- **Written on:** 2026-12-11 *(before running)*
+- **Unit:** trial = one variant evaluated once; trades = round trips (the forced exit counts) and position changes.
+- **N (this experiment):** **10** = 5 variants (ridge λ ∈ {0.001, 0.01, 0.1, 1, 10}) + 5 benchmarks of the
+  refutation (plan D6).
+- **Selection criterion:** in each fold, the highest in-sample net annual Sharpe among the 5 variants (benchmarks not
+  eligible).
+- **Cumulative counter before:** ≥ 21 (directional BTC spot 1d development; card 25 not run, 0).
+- **Cumulative counter after:** **≥ 31** (the N of the DSR; the DSR is an upper bound).
+- **Counter (protocol 5.2.e (a)):** directional BTC.
+- **Cumulative trials on the SAME dataset:**
+
+| Experiment | Dataset | Dates (UTC) | Variants (N) | Cumulative N |
+|---|---|---|---|---|
+| Phases 2–3 (inherited floor) | Binance BTC/USDT spot 1d, development | 2017-08-17 → 2025-11-30 | ≥ 18 | ≥ 18 |
+| 22, F4.1 reproduction | same | 2017-09-06 → 2025-11-30 | 0 | ≥ 18 |
+| 23, F4.2 TSMOM(20) | same | 2020-01-01 → 2025-11-30 | 1 | ≥ 19 |
+| 24, F4.4 z-score | same | 2020-01-01 → 2025-11-30 | 1 | ≥ 20 |
+| Protocol v1.1 (meta-rule) | same | — | 1 | ≥ 21 |
+| 25, F6.2 (not run — N5 by design) | same | — | 0 | ≥ 21 |
+| 26 (this) | same | 2020-01-01 → 2025-11-30 | 10 | ≥ 31 |
+| 27, F4.3 (not run — N5 by design) | same | — | 0 | ≥ 31 |
+
+## 5c. Seeds and report settings
+
+- **Seeds:** main = 26; sensitivity = 126, 226, 326, 426 (decisions P4).
+- **Report settings:** `report.build_search_report(bars, variants, test_periods=[("2020-01-01", "2021-01-01"),
+  ("2021-01-01", "2022-01-01"), ("2022-01-01", "2023-01-01"), ("2023-01-01", "2024-01-01"), ("2024-01-01",
+  "2025-01-01"), ("2025-01-01", "2025-12-01")], train_start="2018-04-01", seeds=[26, 126, 226, 326, 426],
+  n_trials_after=31, counter_is_floor=True, purge_days=31, label_horizon_days=31, rolling_years=2,
+  sharpe_threshold=0.676, dsr_threshold=0.95, percentile_threshold=95, n_reps=1000)`.
+- **Code pin:** the full repo commit that adds this card's rule code in M4 (it must change only the notebook and
+  the F8.1 code, not the engine); recorded in section 7 and asserted in the notebook (`git diff --stat <pin> HEAD --
+  src/ tests/ requirements.txt` empty), as notebook 24.
+- **Definitions (protocol v1.1):** B1–B9 of the template apply as rules.
 
 ## 6. Variants log
 
@@ -123,7 +201,7 @@ the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
-| 0 | Pre-registered version (sections 1–4) | 2026-12-11 | plan D4 step 1 | — |
+| 0 | Pre-registered version (sections 1–5) | 2026-12-11 | plan D4 | — |
 
 - **Total variants tried (n):** —
 

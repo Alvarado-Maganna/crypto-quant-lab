@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 25
 - **Title:** F6.2 · Extreme negative funding as a contrarian spot signal
 - **Date created:** 2026-12-11
-- **Status:** draft (sections 1–4 committed; section 5 after the preflight)
+- **Status:** not run — N5 by design (preflight, plan D5); sealed after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M4
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -116,8 +116,25 @@ notebook(s) and sections 6-9 may change.
 
 ## 5. Success and failure criteria
 
-*Pending: written after the preflight counts (plan D4 step 3), with the thresholds already fixed in decisions P3 and
-the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
+> *Blocks moving the goalposts: "good enough" is defined before the result is known.*
+
+- **Expected round trips (protocol 4.3.b; plan D4, D5):** from the signal alone (notebook `notebooks/25_30_phase5_preflight.ipynb`, pre-run commit `86cfbed`, run commit `67ba077`, counts only (plan D4)):
+
+| Variant | Out-of-sample days | Round trips (estimated) | Position changes | D5 met |
+|---|---|---|---|---|
+| V1 `f62_h10` | 1,794 | 28 | 56 | no |
+| V2 `f62_h30` | 1,794 | 13 | 26 | no |
+
+- **Plan D5 (decisions P7, per card):** at least one variant has fewer than 30 estimated round trips → the card is
+  **"not run — N5 by design"**: 0 trials, no backtest, no report, no verdict. Funding days with fewer than 3 prints, 2019-09-10 → 2025-11-30: 1 (2019-09-10, as expected).
+- No redesign (plan D5 allows one, by the owner's decision after the counts): decided on 2026-12-11, the owner delegating the call to the assistant, because keeping only the variants that reached 30 would choose with the counts (decisions P7), and forcing more round trips would change the hypothesis.
+- **Phase label (plan D10, `phase_label(run_status="not run — N5 by design")`):** **not evaluable**.
+  "Not evaluable" is not "nothing": the sample would be too small to tell.
+
+### 5b. Trials
+
+- **Written on:** 2026-12-11. **Trials added:** 0 (not run). The counter row is visible in
+  `experiments/trial-counter.md` with this card's commit.
 
 ## 6. Variants log
 
@@ -125,13 +142,13 @@ the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
-| 0 | Pre-registered version (sections 1–4) | 2026-12-11 | plan D4 step 1 | — |
+| 0 | Pre-registered version (sections 1–4) | 2026-12-11 | plan D4 step 1 | not run — N5 by design (preflight) |
 
-- **Total variants tried (n):** —
+- **Total variants tried (n):** 0 (none run; the preflight reads positions only)
 
 ## 7. Results
 
-*Not run yet.*
+*Not run (plan D5). Preflight counts in section 5.*
 
 ## 8. Deviations (post-inspection)
 
@@ -143,4 +160,7 @@ the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
 
 ## 9. Conclusion
 
-*Not run yet.*
+- **Verdict:** none (not run — N5 by design, plan D5). **Phase label:** not evaluable.
+- **What would change my mind:** a larger sample of events (more years, or pooling coins under a protocol version
+  that defines it: a candidate for the pivot question at the end of Phase 5).
+- **Next step:** none in Phase 5.

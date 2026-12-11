@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 29
 - **Title:** F7.3 · MA200 trend filter on top of a passing signal (conditional layer)
 - **Date created:** 2026-12-11
-- **Status:** draft, conditional (sections 1–4 committed; section 5 after its deferred preflight)
+- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed after reviewer R4
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M7, only if the condition is met
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -62,8 +62,16 @@ notebook(s) and sections 6-9 may change.
 
 ## 5. Success and failure criteria
 
-*Pending: written after the preflight counts (plan D4 step 3), with the thresholds already fixed in decisions P3 and
-the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
+- **Deferred (decisions P16):** written only if the condition of section 3 is met, before its own preflight and run,
+  with the thresholds and sensitivities of the signal card underneath (decisions P3) and this card's own SR₀ (plan
+  D14). If the condition is never met: "not run — condition not met", 0 trials.
+- **State after the M3 preflight:** cards 25, 27 and 28 are "not run — N5 by design"; only card 26 (F8.1) can still
+  meet the condition.
+
+### 5b. Trials
+
+- **Planned:** +2 (two variants) on the counter of the signal underneath, only if the condition is met (plan D6). Row
+  "planned (conditional)", 0 trials today.
 
 ## 6. Variants log
 
