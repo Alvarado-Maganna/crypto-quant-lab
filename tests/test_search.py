@@ -288,6 +288,13 @@ def test_search_dsr_is_the_minimum(with_flat):
         assert d["dsr"] == d["dsr_min"] == min(d["dsr_a"], d["dsr_b"])
 
 
+def test_bars_must_cover_the_oos_window():
+    with pytest.raises(ValueError, match="before the end of the out-of-sample window"):
+        report.build_search_report(gbm_bars(4).loc[:"2021-06-30"], [Variant("a", rule=sma20),
+                                   Variant("b", rule=sma40)], FOLDS3, train_start=TRAIN_START, seeds=[1],
+                                   n_trials_after=2, counter_is_floor=True, n_reps=2)
+
+
 # --- R2 M3: the in-sample cut of the backtest ----------------------------------------------------
 
 M3_FOLDS = [("2020-01-01", "2021-01-01"), ("2021-01-01", "2021-07-01")]     # fold k = 2 starts 2021-01-01
@@ -388,25 +395,25 @@ def _build(variants=None, folds=FOLDS3, **kw):
                                       n_trials_after=5, counter_is_floor=True, n_reps=2, **kw)
 
 
-@pytest.mark.parametrize("folds", [
-    [("2019-01-01", "2020-01-01"), ("2020-02-01", "2021-01-01")],             # not contiguous
-    [("2025-01-01", "2026-01-01")],                                           # passes DEV_END
+@pytest.mark.parametrize("folds, msg", [
+    ([("2019-01-01", "2020-01-01"), ("2020-02-01", "2021-01-01")], "contiguous"),   # not contiguous
+    ([("2025-01-01", "2026-01-01")], "DEV_END"),                                    # passes DEV_END
 ])
-def test_bad_folds(folds):
-    with pytest.raises(ValueError):
+def test_bad_folds(folds, msg):
+    with pytest.raises(ValueError, match=msg):
         _build(folds=folds)
 
 
 def test_bad_variants():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="at least 2"):
         _build(variants=[Variant("a", rule=sma20)])                          # one variant
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="unique"):
         _build(variants=[Variant("a", rule=sma20), Variant("a", rule=always(1))])
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="exactly one"):
         Variant("both", rule=sma20, make_rule=lambda b: sma20)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="exactly one"):
         Variant("neither")
-    with pytest.raises(ValueError):                                          # refit without label horizon
+    with pytest.raises(ValueError, match="label_horizon_days"):              # refit without label horizon
         _build(variants=[Variant("r", make_rule=lambda b: sma20), Variant("s", rule=sma20)])
 
 

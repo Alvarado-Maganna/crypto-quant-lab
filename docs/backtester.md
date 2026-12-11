@@ -288,6 +288,12 @@ The engine does **not** re-implement the accounting: it validates inputs, enforc
   effective N) is recomputed from the same variant positions run at costs × 2 (2.3.a); the selection stays at × 1.
 - **Effective N** (5.3.f): `metrics.effective_n_trials` of the variants' daily returns, formula
   `ρ̄ + (1 − ρ̄) · N` (ρ̄ = mean off-diagonal correlation). Informative only.
+- **Flat variant** (σ = 0 out of sample, never exposed): its daily Sharpe is taken as 0 for V (a) and the report says
+  "flat out of sample: Sharpe taken as 0 for V (a)"; it is left out of the effective N ("not applicable (fewer than 2
+  non-flat variants)" if fewer than 2 remain). A flat stitched strategy still raises (nothing to grade).
+- **`dsr["dsr"]`** of a search is the minimum of the two DSRs (`dsr_min`), as in `build_report`; `dsr_a` and `dsr_b`
+  keep both.
+- **The bars must reach the end of the out-of-sample window**, else `ValueError` (4.1.c).
 
 ### 3.5 Run time of a search report
 
@@ -305,9 +311,14 @@ extrapolated to 1,000.
 | `report.random_sharpes`, N = 34 | 31.1 s (MEASURED) | 66.9 s (MEASURED) | 711.9 s (DERIVED; a = −4.73 s, b = 0.7166 s per rep) |
 | `report.build_search_report`, 4 variants, `n_trials_after=34`, `counter_is_floor=True`, seeds [1, 2, 3, 4, 5] | 76.2 s (MEASURED) | 134.9 s (MEASURED) | 1191.6 s = 19.9 min (DERIVED; a = 17.45 s, b = 1.1742 s per rep) |
 
+Measured before commit d6408c1, which adds 2 × N backtests to the × 2 block (about 16 ms each): not re-measured.
+
 Reading: at the protocol's 1,000 repetitions a 4-variant search with a counter of 34 takes about 20 minutes on this
-machine (DERIVED), most of it in the max-of-N sensitivity with N = 34 (run at costs × 1 and × 2). Run it with
-`python scripts/time_search_report.py --out <path outside the repo>`.
+machine (DERIVED). The rows are not additive: row 2 uses the exposure of SMA(20), while the report uses the exposure of
+the stitched strategy, and a backtest's cost grows with turnover. On real data the time can differ a lot: it scales
+with the turnover of the strategy, with the number of variants × seeds (the main max of N runs N = the variants for
+every seed) and with the cost of each `make_rule` (called twice per fold, expanding and rolling; this script times
+fixed rules only). Run it with `python scripts/time_search_report.py --out <path outside the repo>`.
 
 ---
 
@@ -397,7 +408,7 @@ All tests use **synthetic data** (simulated prices; no file in `data/` is read).
 | [`tests/test_backtest.py`](../tests/test_backtest.py) | 25 | Hand-computed balances with a flat 10 bps fee (`test_hand_cases`); future candles do not change past results (future-invariance); `assert_causal` passes for the SMA and fails for a rule that cheats; the signal is executed at the next open (delay) and a look-ahead rule loses when executed honestly; holdout rows and an `end` after `DEV_END` raise before the rule is called; the order of the input checks; missing days reported, not filled; invalid inputs, including the perp and fractional-size doors; output format |
 | [`tests/test_backtest_reference.py`](../tests/test_backtest_reference.py) | 30 | A reference loop ("second cashier"), written day by day from the execution convention, that does not call `src/long_flat.py`; the engine must match it on GBM prices (seeds 1–5), with size-dependent costs, with `end` in the middle of the history, and with costs × 2 |
 | [`tests/test_report.py`](../tests/test_report.py) | 51 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule; Phase 5 code A: `dsr_two_variances` (HAND), fold optimism (HAND), the `n_variants != 1` error, the "protocol v1.1" stamp |
-| [`tests/test_search.py`](../tests/test_search.py) | 16 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2 |
+| [`tests/test_search.py`](../tests/test_search.py) | 23 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2; R2 fixes: a flat variant (Sharpe 0 in V (a), out of the effective N), `dsr == dsr_min`, the in-sample cut of fixed and refitted rules (spy on the dates read + prices × 10 after the cut), bars covering the window |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 

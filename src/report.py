@@ -574,7 +574,9 @@ def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily
 
     - V (a) = variance (ddof = 1) of the variants' daily Sharpe ratios (5.3.e (a));
     - V (b) = (daily SE of the chosen Sharpe)², SE from ``sr_daily``, ``n_obs``, ``skew`` and the RAW
-      kurtosis (normal = 3, 5.3.c), as ``metrics.sharpe_standard_error(r, "psr")`` (5.3.e (b)).;
+      kurtosis (normal = 3, 5.3.c), as ``metrics.sharpe_standard_error(r, "psr")`` (5.3.e (b)). It calls
+      ``metrics._sharpe_se_from_moments``, the formula behind ``sharpe_standard_error``, because this
+      function takes the moments, not the series *[post-inspection]*;
     - SR0 = ``expected_max_sharpe(n_trials, V)`` and DSR = ``deflated_sharpe`` with each V (5.3.d);
     - ``dsr_min`` = the minimum of the two, with N = the counter after the experiment (5.3.g);
       ``text`` is "DSR ≤ x" when the counter is a floor, "DSR = x" otherwise (x = ``dsr_min``, 3 decimals).
@@ -930,6 +932,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     variants = search.check_variants(variants, label_horizon_days)
     purge = search.check_purge(purge_days, label_horizon_days)
     folds, end_ts = search.check_folds(test_periods)
+    search.check_bars_cover(bars, end_ts)
     n_variants = len(variants)
     if n_trials_after < n_variants:
         raise ValueError("the counter after this experiment cannot be below its own variants")

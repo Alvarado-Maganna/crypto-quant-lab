@@ -147,6 +147,15 @@ def check_purge(purge_days, label_horizon_days=None) -> int:
     return int(purge_days)
 
 
+def check_bars_cover(bars, end) -> None:
+    """``ValueError`` unless the bars reach ``end``, the day the out-of-sample account is valued
+    (protocol 4.1.c: every fold, train and test, inside the data of the development block)."""
+    if len(bars) == 0 or bars.index[-1] < end:
+        last = "none" if len(bars) == 0 else f"{bars.index[-1]:%Y-%m-%d}"
+        raise ValueError(f"the bars end on {last}, before the end of the out-of-sample window "
+                         f"{end:%Y-%m-%d} (protocol 4.1.c)")
+
+
 def train_start_of(test_start, train_start, mode, rolling_years=None) -> pd.Timestamp:
     """First training date of a fold: ``train_start`` (expanding, 4.1.a) or ``test_start -
     rolling_years`` years, never before ``train_start`` (rolling, 4.1.d), as ``walk_forward_splits``."""
@@ -327,6 +336,7 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
     purge = check_purge(purge_days, label_horizon_days)
     train_start = backtest._date(train_start, "train_start")
     end = backtest._check_end(end)
+    check_bars_cover(bars, end)
     idx = bars.index
     one_day = pd.Timedelta(days=1)
     sharpes = np.full((len(folds), len(variants)), np.nan)
