@@ -230,3 +230,46 @@ def test_preflight_counts_rows_not_calendar_days():
 def test_preflight_bad_arguments(args):
     with pytest.raises(ValueError):
         ps.preflight_counts(*args)
+
+
+# --- strict equalities and preflight counts against the engine (R4 finding 14) ---------------------
+
+def test_f43_entry_equal_to_channel_does_not_enter():                                         # HAND
+    # closes 11, 12, 13 equal H_t on bars 3-5: no entry (strict); close 15 > H = 14 on bar 6: entry
+    assert_same(ps.f43_signal(candle_bars([10, 10, 10, 11, 12, 13, 15]), n_entry=2, n_exit=2),
+                [NAN, NAN, 0, 0, 0, 0, 1])                                                    # HAND
+
+
+def test_f61_mean_equal_to_theta_is_off():                                                     # HAND
+    # m = 1 = theta on bar 2: off (strict); m = 4/3 > 1 on bar 3: on
+    assert_same(ps.f61_signal(funding_bars([1, 1, 1, 2]), theta=1, window=3), [NAN, NAN, 0, 1])  # HAND
+
+
+def engine_fixture():
+    """Synthetic bars with one missing day; a signal long at the close before both starts and open at both ends."""
+    idx = days(30).delete(12)                                         # 2024-01-13 missing
+    rng = np.random.default_rng(7)
+    close = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, len(idx))))
+    opens = np.concatenate([[100.0], close[:-1]])
+    bars = pd.DataFrame({"open": opens, "high": np.maximum(opens, close) * 1.01,
+                         "low": np.minimum(opens, close) * 0.99, "close": close}, index=idx)
+    pattern = [1, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1]
+    signal = pd.Series(np.asarray(pattern, dtype=float), index=idx, name="signal")
+    return bars, signal
+
+
+@pytest.mark.parametrize("start,end", [("2024-01-02", "2024-01-30"), ("2024-01-05", "2024-01-24"),
+                                       ("2024-01-08", "2024-01-16")])
+def test_preflight_counts_match_the_engine(start, end):
+    from src import report
+    bars, signal = engine_fixture()
+    executed = signal.shift(1)[(signal.index >= ts(start)) & (signal.index < ts(end))]
+    assert executed.iloc[0] == 1.0                                    # long at the close before start
+    assert executed.iloc[-1] == 1.0                                   # position open at the end (forced exit)
+    assert ts("2024-01-13") not in bars.index and ts(start) < ts("2024-01-13") < ts(end)
+    with pytest.warns(UserWarning, match="missing"):                 # the engine notes the missing day
+        result = backtest.run(bars, lambda b: signal.reindex(b.index), start, end)
+    counts = ps.preflight_counts(signal, start, end)
+    rts = report.round_trips(result)
+    assert counts["round_trips"] == len(rts) and rts["forced_exit"].iloc[-1]
+    assert counts["oos_days"] == report.test_days(result)
