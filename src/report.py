@@ -51,6 +51,7 @@ MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; B
 RANDOM_BLOCK = 20                    # protocol 6, benchmark 3, non-binary position
 
 MEASURED, ASSUMED, DERIVED = "MEASURED", "ASSUMED", "DERIVED"     # protocol 9.b, verbatim
+PROTOCOL_VERSION = "1.1"             # docs/evaluation-protocol.md version these rules implement (5.5)
 
 TABLE_COLUMNS = ("Final balance (USDT)", "CAGR (%)", "Max drawdown (%)", "Max drawdown (USDT)",
                  "Peak → recovery", "Sharpe ± SE", "Sortino", "Calmar", "Round trips",
@@ -755,7 +756,8 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
         not_applicable=dict(NOT_APPLICABLE),
-        settings={"seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
+        settings={"protocol version": PROTOCOL_VERSION,
+                  "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
                   "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
                   "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
                   "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
@@ -833,7 +835,7 @@ def _md_eval(ev: dict, title: str) -> list:
 def _to_markdown(rep: ProtocolReport) -> str:
     w = rep.window
     out = [f"## Protocol report: {rep.name}", "",
-           f"Run time: {rep.run_time_utc:%Y-%m-%d %H:%M:%S} UTC · protocol v1.0 · every amount on 1,000 USDT", "",
+           f"Run time: {rep.run_time_utc:%Y-%m-%d %H:%M:%S} UTC · protocol v{PROTOCOL_VERSION} · every amount on 1,000 USDT", "",
            "### Window (1.3.a)", "",
            f"- Start {w['start']:%Y-%m-%d %H:%M} UTC → end {w['end']:%Y-%m-%d %H:%M} UTC; {w['n_days']:,} days "
            f"(rows); {w['calendar days (B8)']:,} calendar days",
