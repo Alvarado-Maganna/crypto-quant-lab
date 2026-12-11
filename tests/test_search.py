@@ -288,6 +288,85 @@ def test_search_dsr_is_the_minimum(with_flat):
         assert d["dsr"] == d["dsr_min"] == min(d["dsr_a"], d["dsr_b"])
 
 
+# --- R2 M3: the in-sample cut of the backtest ----------------------------------------------------
+
+M3_FOLDS = [("2020-01-01", "2021-01-01"), ("2021-01-01", "2021-07-01")]     # fold k = 2 starts 2021-01-01
+
+
+def _spy_in_sample(monkeypatch):
+    """Record, per rule name, the last bar date each in-sample ``backtest.run`` of ``run_search`` passes
+    to the rule."""
+    seen = {}
+    real_run = backtest.run
+
+    def run(bars, rule, start, end, **kw):
+        def spy(h):
+            seen.setdefault(getattr(rule, "tag", "?"), []).append(h.index[-1])
+            return rule(h)
+        return real_run(bars, spy, start, end, **kw)
+    monkeypatch.setattr(search.backtest, "run", run)
+    return seen
+
+
+def tagged(rule, tag):
+    rule.tag = tag
+    return rule
+
+
+def _refit_always_long(tag):
+    """Refitted variant: fits a scaler on the training bars (recorded) and is always long, so any bar
+    read after the cut changes its in-sample Sharpe."""
+    params = []
+
+    def make_rule(train):
+        params.append(search.fit_standardizer(ret20(train).dropna()))
+        return tagged(always(1), tag)
+    return make_rule, params
+
+
+def test_fixed_rules_in_sample_cut(monkeypatch):
+    seen = _spy_in_sample(monkeypatch)
+    folds, end = search.check_folds(M3_FOLDS)
+
+    def run_once(bars):
+        seen.clear()
+        variants = [Variant("long", rule=tagged(always(1), "long")), Variant("SMA(20)", rule=tagged(sma20, "sma"))]
+        sr = search.run_search(bars, variants, folds, end, train_start=TRAIN_START, check_causal=False)
+        return sr, {k: list(v) for k, v in seen.items()}
+    bars = gbm_bars(5)
+    sr, reads = run_once(bars)
+    # HAND: fold from 2021-01-01, fixed rule -> the in-sample backtest reads bars up to 2020-12-30
+    assert reads["long"][1] == ts("2020-12-30") and reads["sma"][1] == ts("2020-12-30")
+    future = bars.copy()
+    future.loc[future.index >= ts("2020-12-31"), ["open", "high", "low", "close"]] *= 10
+    sr2, _ = run_once(future)
+    np.testing.assert_array_equal(sr2.in_sample_sharpes[1], sr.in_sample_sharpes[1])
+    assert sr2.chosen[1] == sr.chosen[1]
+
+
+def test_refitted_rules_in_sample_cut(monkeypatch):
+    seen = _spy_in_sample(monkeypatch)
+    folds, end = search.check_folds(M3_FOLDS)
+
+    def run_once(bars):
+        seen.clear()
+        (mr1, p1), (mr2, p2) = _refit_always_long("r1"), _refit_always_long("r2")
+        variants = [Variant("r1", make_rule=mr1), Variant("r2", make_rule=mr2)]
+        sr = search.run_search(bars, variants, folds, end, train_start=TRAIN_START, purge_days=21,
+                               label_horizon_days=20, check_causal=False)
+        return sr, {k: list(v) for k, v in seen.items()}, p1
+    bars = gbm_bars(5)
+    sr, reads, params = run_once(bars)
+    # HAND: fold from 2021-01-01, purge 21 days -> the in-sample backtest reads bars up to 2020-12-10
+    assert reads["r1"][1] == ts("2020-12-10") and reads["r2"][1] == ts("2020-12-10")
+    future = bars.copy()
+    future.loc[future.index >= ts("2020-12-11"), ["open", "high", "low", "close"]] *= 10
+    sr2, _, params2 = run_once(future)
+    np.testing.assert_array_equal(sr2.in_sample_sharpes[1], sr.in_sample_sharpes[1])
+    assert sr2.chosen[1] == sr.chosen[1]
+    pd.testing.assert_series_equal(params2[1]["mean"], params[1]["mean"], check_exact=True)
+
+
 # --- T9. end to end with a refitted variant ---------------------------------------------------
 
 def test_search_report_with_refit_runs():
