@@ -331,7 +331,8 @@ does not import `verdict` (B1): the report gives margins and flags, `verdict()` 
 
 ```python
 # src/verdict.py
-@dataclass(frozen=True) class Criterion: name: str; passed: bool; margin_se: float | None; sensitivities: dict
+@dataclass(frozen=True) class Criterion: name: str; passed: bool; margin_se: float | None; sensitivities: dict;
+                                         upper_bound_only: bool = False; no_sensitivities: bool = False
 @dataclass(frozen=True) class Verdict: outcome; firmness; mixed; inconclusive_reason; firm_by; known_answer; criteria; text
 def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False) -> Verdict:
 def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_threshold, percentile_source) -> list:
@@ -354,12 +355,19 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
   table says inconclusive → "inconclusive (card)"; every criterion passes → "confirmed"; else "refuted". Firmness:
   "confirmed, firm" needs every margin ≥ 1 SE and every sensitivity True; "refuted, firm" needs one failing criterion
   with a margin ≥ 1 SE that fails in every sensitivity (`firm_by` names it). An undefined sensitivity (None) never
-  helps firmness (B3). "mixed" is a required bool, shown next to any outcome (B6). Known-answer tests (card 22):
-  firmness "not applicable (known-answer test)", no N5, no "mixed" (B4, *[owner]*: a gap of protocol v1.1 8.3.c).
+  helps firmness (B3). A passing criterion marked `upper_bound_only` (a DSR with a floor counter, 5.3.g) never counts
+  as a firm margin for "confirmed" (R3 finding 1). A margin of +inf (DSR exactly 0 or 1) is valid and ≥ 1 SE; NaN and
+  negative margins are refused (R3 finding 2). A criterion without sensitivities must say so with
+  `no_sensitivities=True` (R3 finding 10). "mixed" is a required bool, shown next to any outcome (B6). Known-answer
+  tests (card 22, which reproduces benchmarks 1 and 2), B4: **no N5** because protocol 4.3.b applies "for strategies
+  (not benchmarks)" and §6 says the minimum sample of 4.3.b does not apply to the benchmarks; **no "mixed"** because
+  8.4.b compares "the strategy" with a benchmark; firmness "not applicable (known-answer test)" is the only
+  *[owner]* gap (protocol v1.1 8.3.c; 8.3.a.2 measures margins in SE and card 22 has none), pending for v1.2.
 - **`criteria_from_report`** (B7): the three criteria of cards 23–24 from a report: (i) Sharpe > threshold, (ii)
   minimum DSR ≥ threshold, (iii) percentile ≥ threshold from "benchmark 3" (one variant) or "max of N, main". Each
-  carries its margin in SE and its sensitivities (log returns, costs × 2, seeds, bootstrap). The thresholds must equal
-  the report's settings.
+  carries its margin in SE and its sensitivities (log returns, costs × 2, seeds, bootstrap; in a search, (ii) also has
+  "V (a)" and "V (b)", the "both V" of 8.3.a.1). (ii) copies the report's `upper_bound_only`. The thresholds must
+  equal the report's settings, and a threshold the report did not store is refused (R3 finding 11).
 - **`phase_label()`** (plan D10, B9): "not evaluable", "pass", "indications" or "nothing", in the plan's order, with
   the text "DSR ≤ x (N = n)". It reads the verdict and never changes it; a NaN input, a known-answer verdict, an
   "inconclusive" that is not N5, or contradictory N5 inputs raise `ValueError`.
@@ -479,9 +487,9 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_backtest.py`](../tests/test_backtest.py) | 25 | Hand-computed balances with a flat 10 bps fee (`test_hand_cases`); future candles do not change past results (future-invariance); `assert_causal` passes for the SMA and fails for a rule that cheats; the signal is executed at the next open (delay) and a look-ahead rule loses when executed honestly; holdout rows and an `end` after `DEV_END` raise before the rule is called; the order of the input checks; missing days reported, not filled; invalid inputs, including the perp and fractional-size doors; output format |
 | [`tests/test_backtest_reference.py`](../tests/test_backtest_reference.py) | 30 | A reference loop ("second cashier"), written day by day from the execution convention, that does not call `src/long_flat.py`; the engine must match it on GBM prices (seeds 1–5), with size-dependent costs, with `end` in the middle of the history, and with costs × 2 |
 | [`tests/test_report.py`](../tests/test_report.py) | 57 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule; Phase 5 code A: `dsr_two_variances` (HAND), fold optimism (HAND), the `n_variants != 1` error, the "protocol v1.1" stamp; Phase 5 code B: `sharpe_ex_best_year` (HAND 1.662874473660449, tie, fewer than 2 years, flat rest) and the two new Markdown lines |
-| [`tests/test_verdict.py`](../tests/test_verdict.py) | 59 | Phase 5 code B: cards 22–24 as test cases of `verdict()` (B8, no re-grading); N5 first, card inconclusive, firm / at threshold, margin exactly 1 SE, None sensitivities, validation; `criteria_from_report` equal to direct comparisons with the report's numbers; the 13 HAND boundaries of `phase_label()` and its errors; `phase_label_inputs` on one variant and on a search (`_pct_max_n` reproduces the report's sensitivity percentile; a larger N does not raise the DSR) |
-| [`tests/test_kill_switch.py`](../tests/test_kill_switch.py) | 7 | Phase 5 code B: the HAND kill-switch case (trigger 2024-01-04, exit 2024-01-06 at 60, 598.80 against 698.60 USDT); no trigger; trigger on the last row; causality; both report blocks carry it |
-| [`tests/test_features.py`](../tests/test_features.py) | 18 | Phase 5 code B: `expanding_percentile` (two HAND cases, truncation, future invariance, `min_periods` required); `daily_funding_signal` (HAND, missing day, bad hour, duplicates, NaN, holdout); `join_non_candle` (same P&L, `assert_causal`, holdout refused, name clash, no filling, warning, `build_report` with the column) |
+| [`tests/test_verdict.py`](../tests/test_verdict.py) | 83 | Phase 5 code B: cards 22–24 as test cases of `verdict()` (B8, no re-grading; sensitivities read from the saved outputs of notebooks 23–24, cell 6); N5 first, card inconclusive, firm / at threshold, margin exactly 1 SE, None sensitivities, validation; after R3: an upper-bound DSR never makes a confirmation firm (synthetic and end to end), an infinite margin (DSR 1.0 end to end), both V in a search, declared empty sensitivities, stored thresholds; `criteria_from_report` equal to direct comparisons with the report's numbers, and a wiring test on a fake report whose sources all differ; the 13 HAND boundaries of `phase_label()` and its errors; `phase_label_inputs` on one variant and on a search (`_pct_max_n` reproduces the report's sensitivity percentile; with N + 6 the DSR goes strictly down and equals `dsr_block` / `search_dsr_block` with N_final; the percentile equals a direct `random_sharpes` call with N_final, on a fixture where it is neither 0 nor 100) |
+| [`tests/test_kill_switch.py`](../tests/test_kill_switch.py) | 10 | Phase 5 code B: the HAND kill-switch case (trigger 2024-01-04, exit 2024-01-06 at 60, 598.80 against 698.60 USDT); the exact ≤ boundary (zero cost, 700.0 = 0.70 × 1,000); no trigger; the three exit reasons (switch sale, already flat, last row) and a sale the strategy makes anyway; causality; both report blocks carry it |
+| [`tests/test_features.py`](../tests/test_features.py) | 19 | Phase 5 code B: `expanding_percentile` (two HAND cases, truncation, future invariance, `min_periods` required); `daily_funding_signal` (HAND, missing day, bad hour, duplicates, NaN, holdout, holdout after rounding 23:59:45); `join_non_candle` (same P&L, `assert_causal`, holdout refused, name clash, no filling, warning, `build_report` with the column) |
 | [`tests/test_search.py`](../tests/test_search.py) | 23 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2; R2 fixes: a flat variant (Sharpe 0 in V (a), out of the effective N), `dsr == dsr_min`, the in-sample cut of fixed and refitted rules (spy on the dates read + prices × 10 after the cut), bars covering the window |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.

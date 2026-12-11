@@ -17,19 +17,34 @@ its only sources.
 2. The **running peak** is the highest equity so far, starting at the initial balance (1,000 USDT).
 3. **Trigger:** the first row whose equity (USDT, after costs, valued at the next open) is ≤ 0.70 × the running
    peak (a fall of 30% from the peak).
-4. From the next bar on, the target position is set to 0. The rows of the daily table are valued at the next open, so:
-   - the fall is **seen** at the open that values the trigger row;
-   - the first decision after that is the **close** of that day;
-   - the sale happens at the **open two days after the trigger row**.
+4. From the next bar on, the target position is set to 0, so the sale happens at the **open two days after the
+   trigger row** (row k → sale at the open of k+2). Why two days, step by step:
+   - the engine **decides at the close of t** and **executes at the open of t+1** (as for any signal);
+   - row k of the daily table is **valued at the open of k+1**;
+   - so the first decision that can use that value is the **close of k+1**, and its sale is at the **open of k+2**.
 
-   The sale pays its costs, like any trade. This extra day is what causality costs: the switch cannot sell at a price
-   it has not seen yet.
+   The sale pays its costs, like any trade. The delay comes from the engine's convention (decide at a close, trade at
+   the next open), with the switch reading the same equity numbers the engine reports.
 5. **Never re-entered.** Once triggered, the strategy stays flat until the end of the window.
 6. A trigger on the **last active row** has no exit (there is no later open to sell at; `close_at_end` already
    sells).
 
-The code checks (an `assert`) that the curve with the switch equals the curve without it up to the day after the
-trigger row: the switch cannot change anything before it can act.
+The code checks that the curve with the switch equals the curve without it up to the day after the trigger row: the
+switch cannot change anything before it can act. It is an explicit `if not …: raise AssertionError(...)`, not an
+`assert` statement, so it still runs under `python -O` (R3 finding 9).
+
+### 2.1 The alternative R3 proposed (not adopted)
+
+R3 proposed a rule closer to plan D9 ("off" as soon as the fall reaches 30%), also without look-ahead: trigger on the
+equity **at the close price**, `cash_t + qty_t × close[t]` (minus the estimated sale fee), which is known at the close
+of t; then set the target of t to 0 and sell at the **open of t+1**, like any signal of the engine. That is **one day
+less of exposure**. Its cost: the trigger uses a second valuation (at the close) that the engine does not use for its
+daily table (valued at the next open); on Binance 1d candles the close and the next open are almost equal.
+
+**B15 is kept**, because it uses the same numbers the engine reports, it is simpler, and it is conservative (it sells
+one day later, never earlier). The kill switch is only a **sensitivity** here: it does not enter the verdict, the DSR
+or the phase label, so this choice cannot change a conclusion. **For the owner, in Phase 6:** choose the real rule
+(B15 or the close-price trigger) before a kill switch protects real money.
 
 ## 3. The 30% threshold
 
@@ -47,17 +62,24 @@ Every report block (costs × 1 and costs × 2) has one line:
 
 ```
 - Kill switch at 30% below the running peak, sensitivity (plan D9): no verdict, DSR or label: triggered on <date>
-  (equity <x> USDT, peak <y> USDT at <date or the initial balance>); exit <date> at <price>; final <z> USDT against
-  <w> USDT without the kill switch
+  (equity <x> USDT, peak <y> USDT at <date or the initial balance>); exit <date> at <price> (kill switch sale,
+  <cause>); final <z> USDT against <w> USDT without the kill switch
 ```
 
-or "not triggered (final <z> USDT)". It is a **sensitivity**: it does **not** enter the verdict, the DSR, the
+or "not triggered (final <z> USDT)". The exit part says why there is (or is not) a sale (R3 finding 7):
+
+| `exit_reason` | Markdown | Meaning |
+|---|---|---|
+| "kill switch sale" | `exit <date> at <price> (kill switch sale, caused by the switch)` | the first sale after the trigger row; `exit_caused_by_switch` is True: the run without the switch has no sale at that time |
+| "kill switch sale" | `… (kill switch sale, a sale the strategy makes anyway, not caused by the switch)` | `exit_caused_by_switch` is False: the strategy itself sells at that open |
+| "already flat at the trigger" | `no exit (already flat at the trigger)` | the position was already flat after the trigger row: nothing to sell (the switch only blocks re-entries) |
+| "triggered on the last row" | `no exit (triggered on the last row)` | there is no later open to sell at | It is a **sensitivity**: it does **not** enter the verdict, the DSR, the
 percentiles or the phase label. The numbers that grade a strategy are always the ones without the switch.
 
 ## 5. Limits
 
 - **Valued once a day at the open.** It does not see intraday falls: a crash and rebound inside one day is invisible,
-  and a crash is only acted on two opens later.
+  and a crash is only acted on two opens later (section 2.1 has a rule that acts one open earlier).
 - **Exchange outages:** if the exchange is down or the market gaps, the real sale can happen later and at a worse
   price than the next open (execution at the exact open is ASSUMED, as in the engine).
 - **The real size is Phase 6's.** At 1x and 100% of the capital, 30% is a large loss; a smaller position would need a
