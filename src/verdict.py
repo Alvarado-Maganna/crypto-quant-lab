@@ -269,3 +269,143 @@ def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_
     sens_iii["costs x2"] = bool(source(x2, main)["percentile"] >= percentile_threshold)
     c3 = Criterion(CRITERION_PERCENTILE, bool(pct >= percentile_threshold), abs(sr - thr_sharpe) / se, sens_iii)
     return [c1, c2, c3]
+
+
+# --- 3. Phase label (plan D10; B9) ----------------------------------------------------------------
+
+NOT_RUN_N5 = "not run — N5 by design"          # plan D5 / D10, with the long dash of the plan
+RUN = "run"
+LABELS = ("not evaluable", "pass", "indications", "nothing")
+PASS_DSR, INDICATIONS_DSR, INDICATIONS_PCT = 0.95, 0.80, 90      # plan D10, rules 2 and 3
+
+
+def _number(name, x) -> float:
+    if x is None or isinstance(x, bool) or not isinstance(x, (int, float, np.integer, np.floating)) \
+            or math.isnan(x):
+        raise ValueError(f"{name} must be a number, got {x!r} (plan D10: an error instead of a guess)")
+    return float(x)
+
+
+def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2,
+                sharpe_ex_best_year) -> dict:
+    """The phase label of ``experiments/phase-5-plan.md`` D10, in its order (B9). It reads the verdict
+    and never changes it.
+
+    1. **not evaluable**: ``run_status == "not run — N5 by design"`` (the other arguments may be None),
+       or the verdict is "inconclusive" by N5 (4.3.b). "Inconclusive" for any other reason raises
+       ``ValueError``: the owner decides (R3/R8).
+    2. **pass**: "confirmed" (firm or at threshold), not "mixed", ``dsr_min`` ≥ 0.95.
+    3. **indications**: not pass, and ``n5_met``; ``dsr_min`` ≥ 0.80; ``pct_max_N`` ≥ 90;
+       ``sharpe_costs_x2`` > 0; not "mixed"; ``sharpe_ex_best_year`` > 0.
+    4. **nothing**: everything else.
+
+    ``ValueError`` for: another ``run_status``; a missing or known-answer verdict; ``n5_met`` that
+    contradicts the verdict (False with a verdict that is not inconclusive by N5, True with one that is);
+    a NaN or None number, or ``mixed`` None, when the label is computed.
+
+    Returns ``label``, ``text`` ("<label> (DSR ≤ x, N = n)"; "not evaluable (not run — N5 by design)"
+    when not run; "not evaluable (inconclusive: N5)" when the numbers are missing for an inconclusive-by-N5
+    run *[post-inspection]*), ``checks`` (yes/no of every condition of rules 2 and 3, with the plan's
+    names; None when not evaluable *[post-inspection]*), ``n_final`` and ``dsr_min``.
+    """
+    if run_status == NOT_RUN_N5:
+        return {"label": "not evaluable", "text": f"not evaluable ({NOT_RUN_N5})", "checks": None,
+                "n_final": n_final, "dsr_min": dsr_min}
+    if run_status != RUN:
+        raise ValueError(f"run_status must be {RUN!r} or {NOT_RUN_N5!r}, got {run_status!r}")
+    if not isinstance(verdict, Verdict):
+        raise ValueError("a run model needs its verdict (verdict.Verdict)")
+    if verdict.known_answer:
+        raise ValueError("a known-answer test has no phase label")
+    n5_inconclusive = verdict.outcome == "inconclusive" and verdict.inconclusive_reason == REASON_N5
+    if verdict.outcome == "inconclusive" and not n5_inconclusive:
+        raise ValueError(f"verdict inconclusive for a reason other than N5 ({verdict.inconclusive_reason!r}): "
+                         "phase_label does not guess; the owner decides (R3/R8)")
+    if n5_met is False and not n5_inconclusive:
+        raise ValueError("n5_met is False but the verdict is not inconclusive by N5")
+    if n5_met is True and n5_inconclusive:
+        raise ValueError("n5_met is True but the verdict is inconclusive by N5")
+    if n5_inconclusive:
+        try:
+            text = f"not evaluable (DSR ≤ {_number('dsr_min', dsr_min):.3f}, N = {int(_number('n_final', n_final))})"
+        except ValueError:
+            text = "not evaluable (inconclusive: N5)"
+        return {"label": "not evaluable", "text": text, "checks": None, "n_final": n_final, "dsr_min": dsr_min}
+
+    if not isinstance(n5_met, (bool, np.bool_)):
+        raise ValueError("n5_met must be a bool")
+    if verdict.mixed is None:
+        raise ValueError("the verdict's 'mixed' is None: it is required for the phase label")
+    n = _number("n_final", n_final)
+    dsr = _number("dsr_min", dsr_min)
+    pct = _number("pct_max_n", pct_max_n)
+    x2 = _number("sharpe_costs_x2", sharpe_costs_x2)
+    ex = _number("sharpe_ex_best_year", sharpe_ex_best_year)
+    if n != int(n) or n < 1:
+        raise ValueError("n_final must be a positive integer")
+    n = int(n)
+
+    not_mixed = not verdict.mixed
+    pass_checks = {"verdict is confirmed": verdict.outcome == "confirmed", "not mixed": not_mixed,
+                   "dsr_min ≥ 0.95": dsr >= PASS_DSR}
+    ind_checks = {"n5_met": bool(n5_met), "dsr_min ≥ 0.80": dsr >= INDICATIONS_DSR,
+                  "pct_max_N ≥ 90": pct >= INDICATIONS_PCT, "sharpe_costs_x2 > 0": x2 > 0,
+                  "not mixed": not_mixed, "sharpe_ex_best_year > 0": ex > 0}
+    if all(pass_checks.values()):
+        label = "pass"
+    elif all(ind_checks.values()):
+        label = "indications"
+    else:
+        label = "nothing"
+    return {"label": label, "text": f"{label} (DSR ≤ {dsr:.3f}, N = {n})",
+            "checks": {"pass": pass_checks, "indications": ind_checks}, "n_final": n, "dsr_min": dsr}
+
+
+# --- 4. Inputs of the phase label (B10) -----------------------------------------------------------
+
+def _pct_max_n(report, bars, n, *, n_reps=None) -> float:
+    """Percentile of the strategy's annual Sharpe against the max of ``n`` random strategies with the
+    same spells (protocol 6, benchmark 4), seed ``seeds[0]``, on the report's window and base costs.
+    With ``n`` = the report's counter it reproduces the report's sensitivity percentile."""
+    st = report.settings
+    strat = report.base["results"]["strategy"]
+    expo = strat.daily["executed_position"]
+    sims = rp.random_sharpes(bars, expo, report.window["start"], report.window["end"], n_strategies=int(n),
+                             n_reps=st["n_reps"] if n_reps is None else n_reps, seed=st["seeds"][0])
+    return rp.percentile_below(report.base["rows"]["strategy"]["sharpe"], rp.max_of_n(sims))
+
+
+def phase_label_inputs(report, bars, *, n_final, n_reps=None) -> dict:
+    """The numbers ``phase_label`` needs, from a report and its bars (plan D10; B10).
+
+    ``n_final`` (the model's counter at the end of Phase 5) below the report's ``n_trials_after`` →
+    ``ValueError`` (the counter never goes down). Equal: the report's minimum DSR and its
+    "max of N, sensitivity (N = counter after)" percentile are reused. Larger: both are recomputed with
+    N = ``n_final``: the minimum DSR with ``report.dsr_block`` (one variant) or ``report.search_dsr_block``
+    with the variants' out-of-sample returns (a search), always ``counter_is_floor=True``; the percentile
+    with ``_pct_max_n`` (``n_reps`` defaults to the report's). ``sharpe_costs_x2`` is the strategy's
+    Sharpe at costs × 2; ``sharpe_ex_best_year`` comes from the base block (B11) and a "not applicable"
+    there raises ``ValueError``.
+    """
+    st = report.settings
+    after = int(st["n_trials_after"])
+    if n_final < after:
+        raise ValueError(f"n_final = {n_final} is below the report's counter {after}: the counter never goes down")
+    base = report.base
+    if n_final == after:
+        dsr_min = float(base["dsr"]["dsr_min"])
+        pct = float(base["random"]["max of N, sensitivity (N = counter after)"]["percentile"])
+    else:
+        strat = base["results"]["strategy"]
+        if report.search is None:
+            dsr_min = float(rp.dsr_block(strat, n_trials_after=n_final, counter_is_floor=True)["dsr_min"])
+        else:
+            dsr_min = float(rp.search_dsr_block(strat, report.search["variant_returns"], n_trials_after=n_final,
+                                                counter_is_floor=True)["dsr_min"])
+        pct = _pct_max_n(report, bars, n_final, n_reps=n_reps)
+    eb = base["ex_best_year"]
+    if not isinstance(eb, dict):
+        raise ValueError(f"Sharpe without the best year: {eb}")
+    return {"n5_met": not report.n5["inconclusive_forced"], "n_final": int(n_final), "dsr_min": dsr_min,
+            "pct_max_n": pct, "sharpe_costs_x2": float(report.x2["rows"]["strategy"]["sharpe"]),
+            "sharpe_ex_best_year": float(eb["sharpe_ex_best_year"])}

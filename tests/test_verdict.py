@@ -247,3 +247,132 @@ def test_benchmark_3_refused_for_a_search(small_search):
     cell = rep.base["random"]["max of N, main (N = variants)"]["by_seed"][SEARCH_SEEDS[0]]
     assert cs[2].passed == (cell["percentile"] >= 95)
     assert set(cs[2].sensitivities) == {"log returns", f"seed {SEARCH_SEEDS[1]}", "costs x2"}
+
+
+# --- 4. phase_label (B9): the boundaries of the decisions file ------------------------------------
+
+def a_verdict(outcome, mixed=False, n5=N5_OK):
+    """A real Verdict from verdict(): confirmed (one passing criterion) or refuted (one failing)."""
+    return vd.verdict([crit("a", outcome == "confirmed", 1.5)], n5=n5, mixed=mixed)
+
+
+BASE = dict(run_status="run", n5_met=True, n_final=20, dsr_min=0.85, pct_max_n=93,          # HAND
+            sharpe_costs_x2=0.4, sharpe_ex_best_year=0.3)                                    # HAND
+
+
+@pytest.mark.parametrize("outcome, mixed, change, label", [
+    ("refuted", False, {}, "indications"),                                                   # HAND base
+    ("confirmed", False, {"dsr_min": 0.95}, "pass"),                                         # HAND
+    ("confirmed", True, {"dsr_min": 0.95}, "nothing"),                                       # HAND
+    ("confirmed", False, {"dsr_min": 0.949}, "indications"),                                 # HAND
+    ("refuted", False, {"dsr_min": 0.80}, "indications"),                                    # HAND
+    ("refuted", False, {"dsr_min": 0.7999}, "nothing"),                                      # HAND
+    ("refuted", False, {"pct_max_n": 90}, "indications"),                                    # HAND
+    ("refuted", False, {"pct_max_n": 89.9}, "nothing"),                                      # HAND
+    ("refuted", False, {"sharpe_costs_x2": 0.0}, "nothing"),                                 # HAND
+    ("refuted", False, {"sharpe_ex_best_year": 0.0}, "nothing"),                             # HAND
+    ("refuted", False, {"sharpe_ex_best_year": -0.1}, "nothing"),                            # HAND
+])
+def test_phase_label_boundaries(outcome, mixed, change, label):
+    out = vd.phase_label(verdict=a_verdict(outcome, mixed), **{**BASE, **change})
+    assert out["label"] == label
+    assert "DSR ≤" in out["text"] and "N = 20" in out["text"]
+    assert out["text"] == f"{label} (DSR ≤ {out['dsr_min']:.3f}, N = 20)"
+    assert set(out["checks"]["pass"]) == {"verdict is confirmed", "not mixed", "dsr_min ≥ 0.95"}
+    assert set(out["checks"]["indications"]) == {"n5_met", "dsr_min ≥ 0.80", "pct_max_N ≥ 90", "sharpe_costs_x2 > 0",
+                                                 "not mixed", "sharpe_ex_best_year > 0"}
+
+
+def test_phase_label_not_run():                                                              # HAND
+    out = vd.phase_label(run_status=vd.NOT_RUN_N5, verdict=None, n5_met=None, n_final=None, dsr_min=None,
+                         pct_max_n=None, sharpe_costs_x2=None, sharpe_ex_best_year=None)
+    assert vd.NOT_RUN_N5 == "not run — N5 by design"
+    assert out["label"] == "not evaluable" and out["text"] == "not evaluable (not run — N5 by design)"
+
+
+def test_phase_label_inconclusive_by_n5():                                                   # HAND
+    v = a_verdict("confirmed", n5=N5_FAIL)
+    out = vd.phase_label(verdict=v, **{**BASE, "n5_met": False})
+    assert out["label"] == "not evaluable" and out["text"] == "not evaluable (DSR ≤ 0.850, N = 20)"
+    out = vd.phase_label(verdict=v, **{**BASE, "n5_met": None, "dsr_min": None, "pct_max_n": None})
+    assert out["label"] == "not evaluable" and out["text"] == "not evaluable (inconclusive: N5)"
+
+
+@pytest.mark.parametrize("key", ["n_final", "dsr_min", "pct_max_n", "sharpe_costs_x2", "sharpe_ex_best_year"])
+@pytest.mark.parametrize("bad", [float("nan"), None])
+def test_phase_label_refuses_nan_and_none(key, bad):
+    with pytest.raises(ValueError, match=key):
+        vd.phase_label(verdict=a_verdict("refuted"), **{**BASE, key: bad})
+
+
+def test_phase_label_errors():
+    card = vd.verdict([crit("a", True)], n5=N5_OK, mixed=False, card_inconclusive=True)
+    with pytest.raises(ValueError, match="owner decides"):
+        vd.phase_label(verdict=card, **BASE)
+    with pytest.raises(ValueError, match="n5_met is False"):
+        vd.phase_label(verdict=a_verdict("refuted"), **{**BASE, "n5_met": False})
+    with pytest.raises(ValueError, match="n5_met is True"):
+        vd.phase_label(verdict=a_verdict("refuted", n5=N5_FAIL), **BASE)
+    with pytest.raises(ValueError, match="run_status"):
+        vd.phase_label(verdict=a_verdict("refuted"), **{**BASE, "run_status": "not run"})
+    known = vd.verdict([Criterion("a", True, None, {})], n5=None, mixed=None, known_answer=True)
+    with pytest.raises(ValueError, match="known-answer"):
+        vd.phase_label(verdict=known, **BASE)
+    with pytest.raises(ValueError, match="verdict"):
+        vd.phase_label(verdict=None, **BASE)
+
+
+def test_phase_label_never_changes_the_verdict():
+    v = a_verdict("refuted")
+    before = repr(v)
+    vd.phase_label(verdict=v, **BASE)
+    assert repr(v) == before
+
+
+# --- 5. phase_label_inputs (B10) ------------------------------------------------------------------
+
+@pytest.fixture(scope="module", params=["variant", "search"])
+def any_report(request, small, small_search):
+    return small if request.param == "variant" else small_search
+
+
+def test_inputs_reuse_the_report_at_the_same_counter(any_report):
+    bars, rep = any_report
+    n = rep.settings["n_trials_after"]
+    got = vd.phase_label_inputs(rep, bars, n_final=n)
+    assert got["dsr_min"] == rep.base["dsr"]["dsr_min"]
+    assert got["pct_max_n"] == rep.base["random"]["max of N, sensitivity (N = counter after)"]["percentile"]
+    assert got["sharpe_costs_x2"] == rep.x2["rows"]["strategy"]["sharpe"]
+    assert got["sharpe_ex_best_year"] == rep.base["ex_best_year"]["sharpe_ex_best_year"]
+    assert got["n5_met"] == (not rep.n5["inconclusive_forced"]) and got["n_final"] == n
+
+
+def test_pct_max_n_recomputes_the_report_sensitivity(any_report):
+    """Same window, seed and N as the report: the recomputation gives the report's percentile."""
+    bars, rep = any_report
+    n = rep.settings["n_trials_after"]
+    assert vd._pct_max_n(rep, bars, n) == rep.base["random"]["max of N, sensitivity (N = counter after)"]["percentile"]
+
+
+def test_inputs_larger_counter_does_not_raise_the_dsr(any_report):
+    bars, rep = any_report
+    n = rep.settings["n_trials_after"]
+    got = vd.phase_label_inputs(rep, bars, n_final=n + 6, n_reps=3)
+    assert got["dsr_min"] <= rep.base["dsr"]["dsr_min"] + FRAC
+    assert 0 <= got["pct_max_n"] <= 100 and got["n_final"] == n + 6
+
+
+def test_inputs_smaller_counter_raises(any_report):
+    bars, rep = any_report
+    with pytest.raises(ValueError, match="never goes down"):
+        vd.phase_label_inputs(rep, bars, n_final=rep.settings["n_trials_after"] - 1)
+
+
+def test_inputs_feed_phase_label(small):
+    bars, rep = small
+    cs = vd.criteria_from_report(rep, sharpe_threshold=0.5, dsr_threshold=0.95, percentile_threshold=95,
+                                 percentile_source="benchmark 3")
+    v = vd.verdict(cs, n5=rep.n5, mixed=rep.base["mixed"]["mixed"])
+    inputs = vd.phase_label_inputs(rep, bars, n_final=rep.settings["n_trials_after"])
+    out = vd.phase_label(run_status="run", verdict=v, **inputs)
+    assert out["label"] in vd.LABELS
