@@ -281,6 +281,13 @@ def test_effective_n_not_applicable_with_one_non_flat_variant():
     assert report.EFFECTIVE_N_TOO_FEW in rep.to_markdown()
 
 
+def test_search_dsr_is_the_minimum(with_flat):
+    _, rep = with_flat
+    for ev in (rep.base, rep.x2):
+        d = ev["dsr"]
+        assert d["dsr"] == d["dsr_min"] == min(d["dsr_a"], d["dsr_b"])
+
+
 # --- T9. end to end with a refitted variant ---------------------------------------------------
 
 def test_search_report_with_refit_runs():

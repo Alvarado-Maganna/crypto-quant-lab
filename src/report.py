@@ -603,7 +603,9 @@ def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n
                      counter_is_floor, log=False) -> dict:
     """``dsr_block`` for a search (protocol 5.3): the same keys, with V (a) from the variants' daily
     out-of-sample returns (one column per variant, same days as the strategy) and the DSR of
-    ``dsr_two_variances``. ``dsr_min`` is the minimum of the two DSRs. ``log=True``: both V recomputed on daily log
+    ``dsr_two_variances``. As in ``dsr_block``, ``dsr`` is the DSR that decides: ``dsr = dsr_min``, the
+    minimum of the two (5.3.g); ``dsr_a`` / ``dsr_b`` keep both, and ``sr0_daily`` is the SR0 of the
+    variance that gives the minimum *[post-inspection]*. ``log=True``: both V recomputed on daily log
     returns (sensitivity, 3.1.a).
 
     A variant whose out-of-sample series has σ = 0 (flat: never exposed) has its daily Sharpe taken as
@@ -623,7 +625,8 @@ def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n
     out.update(two)
     moving = [c for c in vr.columns if c not in flat]
     eff = effective_n_trials(returns=vr[moving]) if len(moving) >= 2 else EFFECTIVE_N_TOO_FEW
-    out.update({"dsr": two["dsr_b"], "sr0_daily": two["sr0_b"],
+    out.update({"dsr": two["dsr_min"],
+                "sr0_daily": two["sr0_a"] if two["dsr_a"] <= two["dsr_b"] else two["sr0_b"],
                 "effective_n": eff, "flat_variants": flat,
                 "variant_sharpes_daily": dict(zip(vr.columns, variant_sr))})
     return out
