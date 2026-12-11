@@ -529,3 +529,67 @@ def test_drawdown_and_n5_with_missing_days():
         res = backtest.run_positions(gap_bars(), {"spot": pd.Series(1.0, index=gap_bars().index)},
                                      "2018-01-02", "2018-01-07")
     assert res.meta["n_days"] == 4 and report.test_days(res) == 5
+
+
+# --- Phase 5, code B: Sharpe without the best year (B11) and the new Markdown lines ---------------
+
+def result_from_returns(dates, returns, initial=1000.0):
+    """A BacktestResult built by hand (as ``hand_result``): equity = initial × cumulative (1 + r)."""
+    idx = pd.DatetimeIndex([ts(d) for d in dates])
+    eq = initial * np.cumprod(1 + np.asarray(returns, dtype=float))
+    d = pd.DataFrame({"target_position": 1.0, "executed_position": 1.0, "price": 100.0, "exit_price": 100.0,
+                      "cost_usdt": 0.0, "equity_usdt": eq}, index=idx)
+    trades = pd.DataFrame(columns=list(backtest.TRADE_COLUMNS))
+    meta = {"start": idx[0], "end": idx[-1] + pd.Timedelta(days=1), "initial": initial, "n_days": len(idx)}
+    return backtest.BacktestResult(daily=d, trades=trades, meta=meta)
+
+
+EX_DATES = ["2020-12-30", "2020-12-31", "2021-12-30", "2021-12-31", "2022-01-01", "2022-01-02"]
+
+
+def test_sharpe_ex_best_year_hand():                                                 # HAND
+    res = result_from_returns(EX_DATES, [0.10, 0.10, -0.10, 0.05, 0.20, -0.10])     # HAND
+    eb = report.sharpe_ex_best_year(res)
+    np.testing.assert_allclose(eb["yearly"].to_numpy(), [0.21, -0.055, 0.08], rtol=0, atol=FRAC)  # HAND
+    assert eb["best_year"] == 2020                                                  # HAND
+    assert eb["best_year_return"] == pytest.approx(0.21, abs=FRAC)
+    assert eb["sharpe_ex_best_year"] == pytest.approx(1.662874473660449, abs=FRAC)  # HAND
+    assert eb["n_days_ex"] == 4
+    # with every day (no year dropped) the same formula gives the HAND value 6.6298356402380225
+    assert report.annual_sharpe(res) == pytest.approx(6.6298356402380225, abs=FRAC)  # HAND
+
+
+def test_sharpe_ex_best_year_tie_goes_to_the_earliest():
+    res = result_from_returns(EX_DATES, [0.10, 0.10, 0.10, 0.10, -0.05, 0.02])
+    assert report.sharpe_ex_best_year(res)["best_year"] == 2020
+
+
+def test_sharpe_ex_best_year_needs_two_years():
+    res = result_from_returns(["2021-01-01", "2021-01-02", "2021-12-31"], [0.1, -0.1, 0.1])
+    with pytest.raises(ValueError, match="2 calendar years"):
+        report.sharpe_ex_best_year(res)
+
+
+def test_sharpe_ex_best_year_flat_rest_is_nan():
+    res = result_from_returns(["2020-12-31", "2021-01-01", "2021-01-02"], [0.5, 0.0, 0.0])
+    eb = report.sharpe_ex_best_year(res)
+    assert eb["best_year"] == 2020 and np.isnan(eb["sharpe_ex_best_year"])
+
+
+def test_report_ex_best_year_and_kill_switch_lines(full_report):
+    for ev in (full_report.base, full_report.x2):
+        eb = ev["ex_best_year"]
+        assert eb["sharpe_ex_best_year"] == pytest.approx(
+            report.sharpe_ex_best_year(ev["results"]["strategy"])["sharpe_ex_best_year"], abs=FRAC)
+        assert "kill_switch" in ev
+    md = full_report.to_markdown()
+    assert md.count("- Sharpe without the best year (informative; plan D10, B11): ") == 2
+    assert md.count("sensitivity (plan D9): no verdict, DSR or label") == 2
+
+
+def test_report_ex_best_year_not_applicable_in_one_year():
+    rep = report.build_report(gbm_bars(3, n=200), every5_rule, "2018-01-25", "2018-06-01", seeds=[1],
+                              n_trials_after=1, counter_is_floor=False, n_reps=2)
+    assert rep.base["ex_best_year"] == report.EX_BEST_YEAR_NOT_APPLICABLE
+    assert "Sharpe without the best year (informative; plan D10, B11): not applicable (fewer than 2 calendar " \
+           "years)" in rep.to_markdown()

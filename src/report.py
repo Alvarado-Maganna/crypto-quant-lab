@@ -26,6 +26,11 @@ Phase 5, code A: ``build_search_report`` grades a search over several variants (
 walk-forward selection (``src/search.py``), V (a), the two-variance DSR (``dsr_two_variances``),
 the effective N and the walk-forward optimism.
 
+Phase 5, code B (``experiments/code-b-decisions-f5.md``): every block (costs × 1 and × 2) adds two
+informative lines, the Sharpe without the best year (``sharpe_ex_best_year``, B11) and the kill switch
+(``src/kill_switch.py``, B15, a sensitivity with no verdict, DSR or label). The verdict itself lives in
+``src/verdict.py``, which this module does not import (B1, B2).
+
 No real data: the functions take bars and rules; tests use synthetic prices only. Money in USDT,
 times in UTC.
 """
@@ -38,7 +43,7 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from src import backtest, search
+from src import backtest, kill_switch, search
 from src.backtest import BacktestResult, daily_returns, run, run_positions
 from src.long_flat import shuffle_spells, sma_signal
 from src.metrics import (annualize_sharpe, bootstrap_ci, cagr, calmar, deflated_sharpe,
@@ -490,6 +495,30 @@ def yearly_returns(result: BacktestResult) -> pd.Series:
     return (last / prev - 1).rename("net return")
 
 
+EX_BEST_YEAR_NOT_APPLICABLE = "not applicable (fewer than 2 calendar years)"
+
+
+def sharpe_ex_best_year(result: BacktestResult) -> dict:
+    """Net annual Sharpe without the strategy's best calendar year (phase 5 plan D10; decision B11).
+
+    Best year = the calendar year (UTC, by the year of the daily index) with the highest net return in
+    ``yearly_returns``; partial years included; a tie goes to the earliest year. Its days are dropped
+    from ``backtest.daily_returns`` and the annual Sharpe (rf = 0, ddof = 1, × √365) of the rest is
+    computed; NaN if the rest has σ = 0. Fewer than 2 calendar years → ``ValueError`` (the report writes
+    "not applicable (fewer than 2 calendar years)"). Informative: an input of ``verdict.phase_label``.
+    Returns ``best_year``, ``best_year_return``, ``sharpe_ex_best_year``, ``n_days_ex`` and ``yearly``.
+    """
+    yearly = yearly_returns(result)
+    if len(yearly) < 2:
+        raise ValueError("Sharpe without the best year needs at least 2 calendar years")
+    best = int(yearly.idxmax())                        # first occurrence: the earliest year on a tie
+    r = daily_returns(result)
+    rest = r[r.index.year != best].to_numpy(dtype=float)
+    sr = (sharpe(rest, DAYS_PER_YEAR) if rest.size >= 2 and np.std(rest, ddof=1) > 0 else float("nan"))
+    return {"best_year": best, "best_year_return": float(yearly.loc[best]), "sharpe_ex_best_year": float(sr),
+            "n_days_ex": int(rest.size), "yearly": yearly}
+
+
 def _fmt(x, nd=2):
     return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:,.{nd}f}"
 
@@ -772,9 +801,17 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
              "balance_diff": rows["strategy"]["final_balance"] - bh["final_balance"],
              "mixed": is_mixed(sr_s, bh["sharpe"], rows["strategy"]["final_balance"], bh["final_balance"])}
     yearly = pd.DataFrame({"strategy": yearly_returns(strat), "buy & hold": yearly_returns(res["buy & hold"])})
+    try:
+        ex_best = sharpe_ex_best_year(strat)
+    except ValueError:
+        ex_best = EX_BEST_YEAR_NOT_APPLICABLE
+    # kill switch (plan D9, B15): a sensitivity on the strategy's target position, same costs as the block
+    strat_target = rule(bars.loc[:end]) if target is None else target
+    kill = kill_switch.kill_switch_curve(bars, strat_target, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)
     return {"results": res, "rows": rows, "table": table, "random": random, "uncertainty": unc,
             "dsr": dsr, "dsr_log": dsr_log, "decomposition": decomposition, "margins": margins,
-            "mixed": mixed, "yearly": yearly, "same_as_sma20": same_as_sma, "cost_scale": cost_scale}
+            "mixed": mixed, "yearly": yearly, "same_as_sma20": same_as_sma, "cost_scale": cost_scale,
+            "ex_best_year": ex_best, "kill_switch": kill}
 
 
 def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_after, counter_is_floor,
@@ -1113,9 +1150,32 @@ def _md_eval(ev: dict, title: str) -> list:
     mx = ev["mixed"]
     out.append(f"- Against {mx['benchmark']}: Sharpe difference {mx['sharpe_diff']:+.3f}, final-balance difference "
                f"{mx['balance_diff']:+,.2f} USDT; mixed: {'yes' if mx['mixed'] else 'no'}")
+    out += [_md_ex_best_year(ev["ex_best_year"]), _md_kill_switch(ev["kill_switch"])]
     yr = ev["yearly"].map(lambda x: f"{100 * x:.1f}")
     out += ["", "Net return per calendar year, % (informative):", "", _md_table(yr.rename_axis("year")), ""]
     return out
+
+
+def _md_ex_best_year(eb) -> str:
+    """The informative line of the Sharpe without the best year (plan D10, B11)."""
+    head = "- Sharpe without the best year (informative; plan D10, B11): "
+    if isinstance(eb, str):
+        return head + eb
+    return (head + f"{_fmt(eb['sharpe_ex_best_year'], 3)} (best year {eb['best_year']}, net return "
+            f"{100 * eb['best_year_return']:.1f}%, dropped; {eb['n_days_ex']:,} days left) (DERIVED)")
+
+
+def _md_kill_switch(ks: dict) -> str:
+    """The informative line of the kill switch (plan D9, B15)."""
+    head = f"- Kill switch at {100 * ks['drawdown']:.0f}% below the running peak, {ks['label']}: "
+    if not ks["triggered"]:
+        return head + f"not triggered (final {ks['final_usdt']:,.2f} USDT)"
+    peak = "the initial balance" if ks["peak_time"] is None else f"{ks['peak_time']:%Y-%m-%d}"
+    exit_ = ("no exit (triggered on the last row)" if ks["exit_time"] is None
+             else f"exit {ks['exit_time']:%Y-%m-%d} at {ks['exit_price']:,.2f}")
+    return (head + f"triggered on {ks['trigger_time']:%Y-%m-%d} (equity {ks['trigger_equity_usdt']:,.2f} USDT, "
+            f"peak {ks['peak_usdt']:,.2f} USDT at {peak}); {exit_}; final {ks['final_usdt']:,.2f} USDT against "
+            f"{ks['final_usdt_without']:,.2f} USDT without the kill switch")
 
 
 def _md_search(s: dict) -> list:
