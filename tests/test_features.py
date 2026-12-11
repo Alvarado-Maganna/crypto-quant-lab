@@ -113,6 +113,13 @@ def test_daily_funding_holdout():
         features.daily_funding_signal(prints([("2025-11-30 16:00", 0.0001), ("2025-12-01 00:00", 0.0001)]))
 
 
+def test_daily_funding_holdout_after_rounding():
+    """R3 finding 12: 23:59:45 on the last development day passes the first check, but it rounds to
+    2025-12-01 00:00 (the seen block): the second check, after rounding, must refuse it."""
+    with pytest.raises(HoldoutViolation):
+        features.daily_funding_signal(prints([("2025-11-30 16:00", 0.0001), ("2025-11-30 23:59:45", 0.0001)]))
+
+
 # --- join_non_candle (B12) ------------------------------------------------------------------------
 
 def gbm_bars(seed, n=300, sigma=0.03, start="2019-01-01"):
