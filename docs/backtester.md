@@ -2,6 +2,8 @@
 
 **Phase 4, M8 — 2026-12-10.** Design, verification and limits of the lab's own backtesting engine
 (`src/backtest.py` + `src/report.py`). It follows [`docs/evaluation-protocol.md`](evaluation-protocol.md) v1.1.
+**Phase 5, code A — 2026-12-10:** search over several variants (`src/search.py`, `report.build_search_report`;
+sections 3.2, 3.4, 3.5 and 9).
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
 **DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
@@ -66,7 +68,8 @@ flags, never the verdict; each experiment's card fixes its own verdict rule befo
 
 - Binance **BTC/USDT spot**, **1d** candles (one candle per UTC day);
 - **long/flat**, position **0 or 1** (no fractions, no shorts, no leverage);
-- **one fixed variant** per experiment (no search over parameters);
+- **one fixed variant** per experiment (no search over parameters). Phase 5, code A adds a search over several
+  variants with a walk-forward selection (section 3.4);
 - the **development block** only (2017-08-17 → 2025-11-30, protocol 1.1); the seen block and the holdout are
   refused.
 
@@ -160,6 +163,31 @@ class ProtocolReport:
     def to_markdown(self) -> str:
 
 def plot_equity_drawdown(report: ProtocolReport):
+
+PROTOCOL_VERSION = "1.1"
+```
+
+Phase 5, code A (a search over several variants, protocol 5.3.h):
+
+```python
+def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor,
+                        purge_days=21, label_horizon_days=None, rolling_years=2, sharpe_threshold=None,
+                        dsr_threshold=0.95, percentile_threshold=95, n_reps=1_000, initial=INITIAL_USDT,
+                        name="search", now=None) -> ProtocolReport:
+def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily, n_trials,
+                      counter_is_floor) -> dict:
+def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n_trials_after,
+                     counter_is_floor, log=False) -> dict:
+
+# src/search.py
+@dataclass(frozen=True)
+class Variant:
+    name: str
+    rule: Callable | None = None
+    make_rule: Callable | None = None
+
+def fit_standardizer(train_df: pd.DataFrame) -> dict:
+def apply_standardizer(df: pd.DataFrame, params: dict) -> pd.DataFrame:
 ```
 
 - `build_report` runs the strategy, buy & hold, the fixed SMA(20) and the random benchmarks on the same window,
@@ -168,6 +196,22 @@ def plot_equity_drawdown(report: ProtocolReport):
   `uncertainty`, `dsr`, `dsr_log`, `decomposition`, `margins`, `mixed`, `yearly`, `same_as_sma20`, `cost_scale`.
 - `to_markdown()` writes the report as Markdown with fixed rows; `plot_equity_drawdown` draws the equity and
   drawdown paths (protocol 11, "Path plots").
+- `PROTOCOL_VERSION`: the protocol version stamped on every report ("protocol v1.1" in the Markdown header and
+  `settings["protocol version"]`).
+- `build_report(..., n_variants != 1)` raises `ValueError` pointing to `build_search_report`.
+- `build_search_report`: the same report for a **search** (at least 2 variants). The strategy graded is one account on
+  the positions stitched from the variant chosen in each fold (section 3.4); every section of `build_report` is
+  computed on it. `ProtocolReport.search` (None for one variant) adds: the per-fold tables and the optimism of the
+  expanding walk-forward (main) and of the rolling 2-year one (sensitivity, 4.1.d); each variant's out-of-sample
+  Sharpe without selection (annual and daily); V (a), V (b), SR0 and DSR with each; "DSR ≤ x" from the minimum; the
+  effective N against the counter, "informative only; the DSR uses the counter (5.3.g)". The Markdown has a section
+  "Search (4.3.a, 5.3)". The DSR lines (also on log returns) and the USDT decomposition (5.4) use both V.
+- `dsr_two_variances`: V (a) = variance (ddof = 1) of the variants' daily Sharpe ratios; V (b) = (daily SE of the
+  chosen Sharpe)²; SR0 and DSR with each; `dsr_min` and its text "DSR ≤ x" (floor counter) or "DSR = x" (5.3.e, 5.3.g).
+- `Variant`: exactly one of `rule` (a fixed rule, `rule(bars) -> signal`) or `make_rule` (refitted in each fold,
+  `make_rule(train_bars) -> rule`).
+- `fit_standardizer` / `apply_standardizer`: mean and standard deviation (ddof = 1) of the training columns only,
+  then `(x - mean) / sd`. Called inside `make_rule`, which only sees the purged training bars.
 
 Public helpers (each docstring cites its protocol section):
 
@@ -208,10 +252,73 @@ def dsr_block(result: BacktestResult, *, n_trials_after, counter_is_floor, log=F
 | [`src/long_flat.py`](../src/long_flat.py) | `build_segments`, `run_long_flat`, `close_at_end`, `COST_PARTS` (the accounting, shared with notebooks 17–19); `sma_signal` (benchmark 2) and `shuffle_spells` (benchmarks 3 and 4) |
 | [`src/costs.py`](../src/costs.py) | `per_side_parts` with `SPOT`, `TAKER` (fee + spread/impact per side); fees ASSUMED (`FEE_SOURCE`) |
 | [`src/validation.py`](../src/validation.py) | `DEV_END`, `HoldoutViolation`, `assert_no_holdout` |
-| [`src/metrics.py`](../src/metrics.py) | `annualize_sharpe`, `bootstrap_ci`, `cagr`, `calmar`, `deflated_sharpe`, `drawdown_series`, `expected_max_sharpe`, `moments`, `psr`, `sharpe`, `sharpe_standard_error`, `sortino` |
+| [`src/metrics.py`](../src/metrics.py) | `annualize_sharpe`, `bootstrap_ci`, `cagr`, `calmar`, `deflated_sharpe`, `drawdown_series`, `effective_n_trials` (search), `expected_max_sharpe`, `moments`, `psr`, `sharpe`, `sharpe_standard_error`, `sortino` |
+| [`src/search.py`](../src/search.py) | (used by `build_search_report`) `Variant`, `check_folds`, `fold_of`, `run_search`, `stitch_target`, `variant_oos_results`, `purged_train_bars`, `select_best` |
 
 The engine does **not** re-implement the accounting: it validates inputs, enforces the data blocks and calls
 `long_flat.py`.
+
+### 3.4 How a search chooses and stitches (Phase 5, code A)
+
+- **Folds** (protocol 4.1.b-c). `test_periods` are `(start, end)` pairs with the end excluded, in order and
+  contiguous (each start = the previous end), inside the development block. The out-of-sample window runs from the
+  first start to `min(last end − 1 day, DEV_END)`, with the `end` convention of `backtest.run`. Every out-of-sample row
+  belongs to exactly one fold by its date: `a_k ≤ date < b_k` (`search.fold_of`, tested).
+- **Training window.** Main: **expanding** from `train_start` (4.1.a). Sensitivity: **rolling**, the last
+  `rolling_years` years before the fold, never before `train_start` (4.1.d); it reports only its stitched
+  out-of-sample Sharpe and its optimism, no random benchmarks.
+- **Choice in each fold.** Every variant is backtested in sample with `backtest.run`, costs × 1. A fixed rule's
+  backtest reads bars dated before `a_k − 1 day` (strictly causal: it never needs the open of `a_k`); a refitted
+  rule's backtest reads bars dated before `a_k − purge_days`. The highest in-sample annual Sharpe wins; an exact tie
+  goes to the first variant in the declared order; an undefined Sharpe (σ = 0) is not eligible; a fold with no
+  eligible variant raises `ValueError`.
+- **Refit and purge** (4.2.b). A `make_rule` variant receives only the bars dated in `[lo_k, a_k − purge_days)`
+  (`search.purged_train_bars`); `purge_days ≥ 21` and `≥ label_horizon_days` (required with a refitted variant).
+  No other path gives `make_rule` any data. A leak test multiplies the prices from `a_3` on by 10 and checks that the
+  choices, the scaler parameters, the in-sample Sharpes and the positions up to `a_3` do not change.
+- **Embargo: not implemented** in the walk-forward. It always trains before it tests, so no training day comes after a
+  test day; the embargo of 4.2 belongs to the purged k-fold (`purged_kfold_splits`, not touched).
+- **Stitching** (4.3.a). The position executed on an out-of-sample day d of fold k is the signal, at the close of the
+  bar before d, of the rule chosen for fold k (a refitted `rule_k` is applied to `bars.loc[:end]`; it is causal, so
+  only its values up to that close matter). One target series, one account (`run_positions`): a switch of variant
+  between folds pays its trades. Costs × 2 runs the same stitched positions. `backtest.assert_causal` runs on every
+  fixed rule and every `rule_k` on 3 dates of its fold.
+- **V (a)** (5.3.e). Each variant's out-of-sample series without selection, on the same window (a fixed variant alone;
+  a refitted variant with its own `rule_k` stitched fold by fold), costs × 1. In the costs × 2 block V (a) (and the
+  effective N) is recomputed from the same variant positions run at costs × 2 (2.3.a); the selection stays at × 1.
+- **Effective N** (5.3.f): `metrics.effective_n_trials` of the variants' daily returns, formula
+  `ρ̄ + (1 − ρ̄) · N` (ρ̄ = mean off-diagonal correlation). Informative only.
+- **Flat variant** (σ = 0 out of sample, never exposed): its daily Sharpe is taken as 0 for V (a) and the report says
+  "flat out of sample: Sharpe taken as 0 for V (a)"; it is left out of the effective N ("not applicable (fewer than 2
+  non-flat variants)" if fewer than 2 remain). A flat stitched strategy still raises (nothing to grade).
+- **`dsr["dsr"]`** of a search is the minimum of the two DSRs (`dsr_min`), as in `build_report`; `dsr_a` and `dsr_b`
+  keep both.
+- **The bars must reach the end of the out-of-sample window**, else `ValueError` (4.1.c).
+
+### 3.5 Run time of a search report
+
+Measured once with [`scripts/time_search_report.py`](../scripts/time_search_report.py) on **synthetic** GBM candles
+(seed 20261210, 3,028 days 2017-08-17 → 2025-11-30; `train_start` 2018-01-01; out-of-sample 2020-01-01 → 2025-11-30,
+6 annual folds; 4 fixed variants SMA 10, 20, 40, 80), run 2026-12-11 01:40 UTC on: CPU Intel64 Family 6 Model 158
+Stepping 10, 8 logical cores, Windows 11; Python 3.13.7, numpy 2.5.4, pandas 3.1.1. Figures copied from the
+script's output. MEASURED = timed; DERIVED = a two-point line `time = a + b · n_reps` through n_reps = 50 and 100,
+extrapolated to 1,000.
+
+| What | n_reps = 50 | n_reps = 100 | n_reps = 1,000 |
+|---|---|---|---|
+| One `backtest.run_positions` on the out-of-sample window (2,160 days), median of 200 calls | 15.91 ms (MEASURED) | | |
+| `report.random_sharpes`, N = 4 | 3.5 s (MEASURED) | 7.0 s (MEASURED) | 69.4 s (DERIVED; a = 0.05 s, b = 0.0694 s per rep) |
+| `report.random_sharpes`, N = 34 | 31.1 s (MEASURED) | 66.9 s (MEASURED) | 711.9 s (DERIVED; a = −4.73 s, b = 0.7166 s per rep) |
+| `report.build_search_report`, 4 variants, `n_trials_after=34`, `counter_is_floor=True`, seeds [1, 2, 3, 4, 5] | 76.2 s (MEASURED) | 134.9 s (MEASURED) | 1191.6 s = 19.9 min (DERIVED; a = 17.45 s, b = 1.1742 s per rep) |
+
+Measured before commit d6408c1, which adds 2 × N backtests to the × 2 block (about 16 ms each): not re-measured.
+
+Reading: at the protocol's 1,000 repetitions a 4-variant search with a counter of 34 takes about 20 minutes on this
+machine (DERIVED). The rows are not additive: row 2 uses the exposure of SMA(20), while the report uses the exposure of
+the stitched strategy, and a backtest's cost grows with turnover. On real data the time can differ a lot: it scales
+with the turnover of the strategy, with the number of variants × seeds (the main max of N runs N = the variants for
+every seed) and with the cost of each `make_rule` (called twice per fold, expanding and rolling; this script times
+fixed rules only). Run it with `python scripts/time_search_report.py --out <path outside the repo>`.
 
 ---
 
@@ -259,8 +366,8 @@ Also:
 
 - **Holdout guard inside the engine.** `assert_no_holdout(bars, require_dev=True)` runs in `_check_bars`
   (`src/backtest.py:125`) before the rule sees any data; every leg of a target position gets the same check
-  before any alignment (`src/backtest.py:156`). `build_report` also checks the bars before calling the rule
-  (`src/report.py:711`).
+  before any alignment (`src/backtest.py:156`). `build_report` and `build_search_report` also check the bars before
+  calling any rule (`src/report.py:777`, `:902`).
 - **`assert_causal(rule, bars, check_dates)`** (`src/backtest.py:298-320`). For each date d it checks that
   `rule(bars.loc[:d]).loc[d]` equals `rule(bars).loc[d]`: the signal at d is the same whether or not the rule can see
   the candles after d. It refuses a date that is not a candle and the last candle (there both calls see the same data,
@@ -283,7 +390,9 @@ Also:
   |---|---|---|
   | Perpetual legs and funding | `"perp legs and funding: Phase 5"` | `src/backtest.py:158` |
   | Fractional size (0 < position < 1) | `"fractional size not supported yet"` | `src/backtest.py:169` |
-  | More than one variant in the report | `"n_variants > 1 (a search) needs V (a), effective N and the optimism: not in this report yet"` | `src/report.py:707` |
+
+  More than one variant in `build_report` now raises `ValueError` ("n_variants != 1 is a search: use
+  build_search_report (protocol 5.3.h)", `src/report.py:773-774`): searches go through `build_search_report`.
 
   A negative position (short) and a position above 1 (leverage) raise `ValueError` (`src/backtest.py:166-171`).
 
@@ -298,9 +407,10 @@ All tests use **synthetic data** (simulated prices; no file in `data/` is read).
 |---|---|---|
 | [`tests/test_backtest.py`](../tests/test_backtest.py) | 25 | Hand-computed balances with a flat 10 bps fee (`test_hand_cases`); future candles do not change past results (future-invariance); `assert_causal` passes for the SMA and fails for a rule that cheats; the signal is executed at the next open (delay) and a look-ahead rule loses when executed honestly; holdout rows and an `end` after `DEV_END` raise before the rule is called; the order of the input checks; missing days reported, not filled; invalid inputs, including the perp and fractional-size doors; output format |
 | [`tests/test_backtest_reference.py`](../tests/test_backtest_reference.py) | 30 | A reference loop ("second cashier"), written day by day from the execution convention, that does not call `src/long_flat.py`; the engine must match it on GBM prices (seeds 1–5), with size-dependent costs, with `end` in the middle of the history, and with costs × 2 |
-| [`tests/test_report.py`](../tests/test_report.py) | 47 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule |
+| [`tests/test_report.py`](../tests/test_report.py) | 51 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule; Phase 5 code A: `dsr_two_variances` (HAND), fold optimism (HAND), the `n_variants != 1` error, the "protocol v1.1" stamp |
+| [`tests/test_search.py`](../tests/test_search.py) | 23 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2; R2 fixes: a flat variant (Sharpe 0 in V (a), out of the effective N), `dsr == dsr_min`, the in-sample cut of fixed and refitted rules (spy on the dates read + prices × 10 after the cut), bars covering the window |
 
-The `n_variants > 1` door of `build_report` has no test (`grep -c n_variants tests/test_report.py` gives 0).
+The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
 ---
 
@@ -343,12 +453,13 @@ What the engine assumes or cannot see:
 
 ## 9. What is missing for Phase 5
 
-Not built here. In order:
+Written at the end of Phase 4; points 1, 6 and 7 were done in Phase 5 code A. Still missing: two legs + funding (2),
+non-candle inputs (3), fractional size (4) and the shared verdict (5).
 
-1. **Several variants per experiment**: V (a), effective N, max of N random with N = the variants, walk-forward
-   optimism. Needed by almost the whole shortlist (F4.3, F8.1, F6.1, F6.2; `docs/model-catalog.md`, "Phase 5
-   shortlist"). Today: `NotImplementedError` in `build_report` (`src/report.py:707`). Protocol v1.1, 5.3.h: no such
-   experiment runs until this exists with synthetic tests.
+1. ~~**Several variants per experiment**~~ **Done** (Phase 5 code A, commits 93e4aa0 and d82e1df; tests f2306aa):
+   `build_search_report` computes V (a), the effective N, the max of N random with N = the variants and the
+   walk-forward optimism, with a walk-forward refit, purge ≥ 21 days and causal scaling (sections 3.2, 3.4). Protocol
+   v1.1, 5.3.h asks for these with synthetic tests: `tests/test_search.py`, `tests/test_report.py`.
 2. **Two legs (spot + perpetual) and funding** (F6.1 carry). Today: `NotImplementedError("perp legs and funding:
    Phase 5")` (`src/backtest.py:158`); the target position is already a dict of legs. It would need: a perp leg with
    `funding_mode="from_position"` at 1x (protocol 2.2); funding on mark price / execution on last (ASSUMED); the exit
@@ -358,10 +469,11 @@ Not built here. In order:
    (protocol v1.1, 1.2.c).
 4. **Fractional size** (sizing overlays F7.x). Today: `NotImplementedError("fractional size not supported yet")`
    (`src/backtest.py:169`); definition B3 (non-binary random benchmark) is provisional until then.
-5. **One shared verdict function** (today each notebook writes its own `verdict()`).
-6. **Version stamp**: `src/report.py:836` stamps "protocol v1.0" on every report; fix in a code PR before the first
-   v1.1 run.
-7. **No test covers the `n_variants > 1` error** of `build_report` (`src/report.py:707`).
+5. **One shared verdict function** (today each notebook writes its own `verdict()`). Phase 5 plan, code B.
+6. ~~**Version stamp**~~ **Done** (commit d4ec5da): `PROTOCOL_VERSION = "1.1"` in `src/report.py`; every report
+   stamps "protocol v1.1".
+7. ~~**No test covers the `n_variants > 1` error**~~ **Done** (commit f2306aa): `build_report(..., n_variants != 1)`
+   raises `ValueError` pointing to `build_search_report`, tested.
 8. Minor: `ProtocolReport.to_markdown` had no docstring (added in this branch).
 
 ---

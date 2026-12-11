@@ -22,6 +22,10 @@ says **Definition Bx (protocol v1.1, section ...)**. Definitions used here:
   calendar days the window covers, missing days included.
 - B9 (3.1.g): Sharpe of simple daily returns including the days out of the market (notebooks 17-19).
 
+Phase 5, code A: ``build_search_report`` grades a search over several variants (5.3.h) with a
+walk-forward selection (``src/search.py``), V (a), the two-variance DSR (``dsr_two_variances``),
+the effective N and the walk-forward optimism.
+
 No real data: the functions take bars and rules; tests use synthetic prices only. Money in USDT,
 times in UTC.
 """
@@ -34,12 +38,13 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from src import backtest
+from src import backtest, search
 from src.backtest import BacktestResult, daily_returns, run, run_positions
 from src.long_flat import shuffle_spells, sma_signal
 from src.metrics import (annualize_sharpe, bootstrap_ci, cagr, calmar, deflated_sharpe,
-                         drawdown_series, expected_max_sharpe, moments, psr, sharpe,
-                         sharpe_standard_error, sortino)
+                         drawdown_series, effective_n_trials, expected_max_sharpe, moments, psr,
+                         sharpe, sharpe_standard_error, sortino)
+from src.metrics import _sharpe_se_from_moments
 
 DAYS_PER_YEAR = 365                  # protocol 3.1.c (Sharpe) and 3.1.e (CAGR)
 INITIAL_USDT = 1_000.0               # protocol 3.1.f and 9.a
@@ -51,6 +56,7 @@ MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; B
 RANDOM_BLOCK = 20                    # protocol 6, benchmark 3, non-binary position
 
 MEASURED, ASSUMED, DERIVED = "MEASURED", "ASSUMED", "DERIVED"     # protocol 9.b, verbatim
+PROTOCOL_VERSION = "1.1"             # docs/evaluation-protocol.md version these rules implement (5.5)
 
 TABLE_COLUMNS = ("Final balance (USDT)", "CAGR (%)", "Max drawdown (%)", "Max drawdown (USDT)",
                  "Peak → recovery", "Sharpe ± SE", "Sortino", "Calmar", "Round trips",
@@ -562,6 +568,76 @@ def dsr_block(result: BacktestResult, *, n_trials_after, counter_is_floor, log=F
             "mean_daily": m["mean"], "sigma_daily": m["sigma"], "label": DERIVED}
 
 
+def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily, n_trials,
+                      counter_is_floor) -> dict:
+    """DSR of a search with both variances (protocol 5.3.b, 5.3.e, 5.3.g). Everything DAILY.
+
+    - V (a) = variance (ddof = 1) of the variants' daily Sharpe ratios (5.3.e (a));
+    - V (b) = (daily SE of the chosen Sharpe)², SE from ``sr_daily``, ``n_obs``, ``skew`` and the RAW
+      kurtosis (normal = 3, 5.3.c), as ``metrics.sharpe_standard_error(r, "psr")`` (5.3.e (b)). It calls
+      ``metrics._sharpe_se_from_moments``, the formula behind ``sharpe_standard_error``, because this
+      function takes the moments, not the series *[post-inspection]*;
+    - SR0 = ``expected_max_sharpe(n_trials, V)`` and DSR = ``deflated_sharpe`` with each V (5.3.d);
+    - ``dsr_min`` = the minimum of the two, with N = the counter after the experiment (5.3.g);
+      ``text`` is "DSR ≤ x" when the counter is a floor, "DSR = x" otherwise (x = ``dsr_min``, 3 decimals).
+    Label: DERIVED.
+    """
+    v = np.asarray(variant_sharpes_daily, dtype=float).ravel()
+    if v.size < 2 or np.isnan(v).any():
+        raise ValueError("V (a) needs the daily Sharpe of at least 2 variants, none undefined")
+    va = float(np.var(v, ddof=1))
+    vb = float(_sharpe_se_from_moments(sr_daily, n_obs, skew, raw_kurtosis) ** 2)
+    sr0_a, sr0_b = expected_max_sharpe(n_trials, va), expected_max_sharpe(n_trials, vb)
+    dsr_a = deflated_sharpe(sr_daily, n_obs, skew, raw_kurtosis, n_trials, va)
+    dsr_b = deflated_sharpe(sr_daily, n_obs, skew, raw_kurtosis, n_trials, vb)
+    dsr_min = min(dsr_a, dsr_b)
+    sign = "≤" if counter_is_floor else "="
+    return {"V_a": va, "V_b": vb, "sr0_a": float(sr0_a), "sr0_b": float(sr0_b), "dsr_a": float(dsr_a),
+            "dsr_b": float(dsr_b), "dsr_min": float(dsr_min), "n_trials": n_trials,
+            "counter_is_floor": counter_is_floor, "text": f"DSR {sign} {dsr_min:.3f}", "label": DERIVED}
+
+
+FLAT_VARIANT_NOTE = "flat out of sample: Sharpe taken as 0 for V (a)"
+EFFECTIVE_N_TOO_FEW = "not applicable (fewer than 2 non-flat variants)"
+
+
+def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n_trials_after,
+                     counter_is_floor, log=False) -> dict:
+    """``dsr_block`` for a search (protocol 5.3): the same keys, with V (a) from the variants' daily
+    out-of-sample returns (one column per variant, same days as the strategy) and the DSR of
+    ``dsr_two_variances``. As in ``dsr_block``, ``dsr`` is the DSR that decides: ``dsr = dsr_min``, the
+    minimum of the two (5.3.g); ``dsr_a`` / ``dsr_b`` keep both, and ``sr0_daily`` is the SR0 of the
+    variance that gives the minimum *[post-inspection]*. ``log=True``: both V recomputed on daily log
+    returns (sensitivity, 3.1.a).
+
+    A variant whose out-of-sample series has σ = 0 (flat: never exposed) has its daily Sharpe taken as
+    0.0 for V (a) (no exposure, no return above zero) and is listed in ``flat_variants`` with the note
+    "flat out of sample: Sharpe taken as 0 for V (a)". The effective N (``metrics.effective_n_trials``,
+    5.3.f) uses the non-flat variants only (a constant column has no correlation); with fewer than 2 it
+    is "not applicable (fewer than 2 non-flat variants)". It is informative only: the DSR uses the counter
+    (5.3.g). A flat strategy (σ = 0) still raises: there is nothing to grade. Label: DERIVED."""
+    out = dsr_block(result, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor, log=log)
+    vr = variant_returns.astype(float)
+    if log:
+        vr = np.log1p(vr)
+    flat = [c for c in vr.columns if np.std(vr[c].to_numpy(), ddof=1) == 0]
+    variant_sr = [0.0 if c in flat else sharpe(vr[c].to_numpy()) for c in vr.columns]
+    two = dsr_two_variances(out["sharpe_daily"], out["n_obs"], out["skewness"], out["raw_kurtosis"],
+                            variant_sr, n_trials_after, counter_is_floor)
+    out.update(two)
+    moving = [c for c in vr.columns if c not in flat]
+    eff = effective_n_trials(returns=vr[moving]) if len(moving) >= 2 else EFFECTIVE_N_TOO_FEW
+    out.update({"dsr": two["dsr_min"],
+                "sr0_daily": two["sr0_a"] if two["dsr_a"] <= two["dsr_b"] else two["sr0_b"],
+                "effective_n": eff, "flat_variants": flat,
+                "variant_sharpes_daily": dict(zip(vr.columns, variant_sr))})
+    return out
+
+
+def _fmt_effective_n(x) -> str:
+    return f"{x:.2f}" if isinstance(x, float) else str(x)
+
+
 def _bh_rule(bars):
     return pd.Series(1.0, index=bars.index)
 
@@ -592,6 +668,7 @@ class ProtocolReport:
     not_applicable: dict
     settings: dict
     notes: list = field(default_factory=list)
+    search: dict | None = None      # build_search_report only (Phase 5, code A); None for one variant
 
     def to_markdown(self) -> str:
         """The whole report as one Markdown string, with the same fixed rows for every experiment."""
@@ -599,8 +676,14 @@ class ProtocolReport:
 
 
 def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, n_trials_after,
-              counter_is_floor, sharpe_threshold, dsr_threshold, percentile_threshold):
-    res = {"strategy": run(bars, rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale),
+              counter_is_floor, sharpe_threshold, dsr_threshold, percentile_threshold, target=None,
+              variant_returns=None):
+    """Every number of one cost level. ``target`` (a search): the strategy is that stitched target
+    position, run with ``run_positions``; ``variant_returns`` (a search): the DSR uses both variances."""
+    strat_res = (run(bars, rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale) if target is None
+                 else run_positions(bars, {"spot": target}, start, end, initial=INITIAL_USDT,
+                                    cost_scale=cost_scale))
+    res = {"strategy": strat_res,
            "buy & hold": run(bars, _bh_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale),
            "SMA(20) fixed": run(bars, _sma20_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)}
     check_same_dates(res)
@@ -660,11 +743,18 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
     random["label"] = DERIVED
 
     unc = {k: sharpe_uncertainty(v, seeds) for k, v in res.items()}
-    dsr = dsr_block(strat, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor)
-    dsr_log = dsr_block(strat, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor, log=True)
+    if variant_returns is None:
+        dsr = dsr_block(strat, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor)
+        dsr_log = dsr_block(strat, n_trials_after=n_trials_after, counter_is_floor=counter_is_floor, log=True)
+    else:
+        kw_dsr = dict(n_trials_after=n_trials_after, counter_is_floor=counter_is_floor)
+        dsr = search_dsr_block(strat, variant_returns, **kw_dsr)
+        dsr_log = search_dsr_block(strat, variant_returns, log=True, **kw_dsr)
     decomposition = {"V (b)": dsr_usdt_decomposition(dsr["mean_daily"], dsr["sigma_daily"], dsr["se_daily"],
                                                      n_trials_after, dsr["V_b"]),
-                     "V (a)": NOT_APPLICABLE["V (a) of the DSR (5.3.e)"]}
+                     "V (a)": NOT_APPLICABLE["V (a) of the DSR (5.3.e)"] if variant_returns is None else
+                     dsr_usdt_decomposition(dsr["mean_daily"], dsr["sigma_daily"], dsr["se_daily"],
+                                            n_trials_after, dsr["V_a"])}
 
     thr4 = by_seed[main]["threshold_sharpe"]
     margins = {"Sharpe vs max-of-N threshold (main N, main seed)": {
@@ -700,12 +790,11 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
     bootstrap use every seed; the sensitivity with N = ``n_trials_after`` uses the main seed. At × 2
     only the main seed is used. The bars are validated (UTC, holdout, daily) before the rule is
     called. Thresholds come from the card (8.1); this function gives margins and flags,
-    never the verdict. ``n_variants`` > 1 (a search) is not supported yet: V (a), the effective N
-    and the walk-forward optimism need the variants' data.
+    never the verdict. One fixed variant only: a search over several variants (V (a), effective N,
+    walk-forward optimism; 5.3.h) goes through ``build_search_report``.
     """
     if n_variants != 1:
-        raise NotImplementedError("n_variants > 1 (a search) needs V (a), effective N and the optimism: "
-                                  "not in this report yet")
+        raise ValueError("n_variants != 1 is a search: use build_search_report (protocol 5.3.h)")
     if initial != INITIAL_USDT:
         raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
     backtest._check_bars(bars)                    # before the rule sees any data (protocol 1.2.a)
@@ -755,12 +844,196 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
         not_applicable=dict(NOT_APPLICABLE),
-        settings={"seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
+        settings={"protocol version": PROTOCOL_VERSION,
+                  "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
                   "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
                   "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
                   "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
                   "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}"},
         notes=notes)
+
+
+SEARCH_NOT_APPLICABLE_REMOVED = ("walk-forward optimism (4.3.a)", "rolling walk-forward, 2 years (4.1.d)",
+                                 "V (a) of the DSR (5.3.e)")
+EFFECTIVE_N_NOTE = "informative only; the DSR uses the counter (5.3.g)"
+
+
+def _sharpe_or_nan(r) -> float:
+    """Annual Sharpe of daily returns ``r`` (3.1.a-d); NaN when undefined (σ = 0 or < 2 days)."""
+    try:
+        return sharpe(np.asarray(r, dtype=float), DAYS_PER_YEAR)
+    except ValueError:
+        return float("nan")
+
+
+def _fold_table(sr, variants, folds, result) -> pd.DataFrame:
+    """One row per fold (protocol 4.3.a, B7): training window, chosen variant, its in-sample annual
+    Sharpe and the annual Sharpe of the stitched strategy on that fold's days (informative)."""
+    r = daily_returns(result)
+    which = search.fold_of(r.index, folds)
+    rows = []
+    for k, (a, b) in enumerate(folds):
+        c = sr.chosen[k]
+        v = variants[c]
+        rows.append({"fold": k + 1,
+                     "test": f"{a:%Y-%m-%d} → {b - pd.Timedelta(days=1):%Y-%m-%d}",
+                     "training window": f"{sr.train[k]['train_start']:%Y-%m-%d} → "
+                                        f"{sr.train[k]['last_read'][v.name]:%Y-%m-%d}",
+                     "chosen variant": v.name,
+                     "Sharpe in sample (annual)": float(sr.in_sample_sharpes[k, c]),
+                     "Sharpe OOS of the fold (annual, informative)": _sharpe_or_nan(r[which == k])})
+    return pd.DataFrame(rows).set_index("fold")
+
+
+def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor,
+                        purge_days=21, label_horizon_days=None, rolling_years=2, sharpe_threshold=None,
+                        dsr_threshold=0.95, percentile_threshold=95, n_reps=1_000, initial=INITIAL_USDT,
+                        name="search", now=None) -> ProtocolReport:
+    """Grade a search over several variants (protocol v1.1, 5.3.h; phase 5 plan D7, code A).
+
+    ``variants``: an ordered list of ``search.Variant`` (at least 2; unique names). ``test_periods``:
+    contiguous ``(start, end)`` pairs, end excluded, inside the development block (4.1.b-c); the
+    out-of-sample window runs from the first start to ``min(last end - 1 day, DEV_END)``.
+
+    - **Main walk-forward: expanding from ``train_start``** (4.1.a). In each fold the variant with the
+      best in-sample annual Sharpe (costs × 1) is chosen; the chosen rules are stitched into one target
+      position and run as one account (``src/search.py``), so switching between variants pays costs.
+      Everything ``build_report`` computes (benchmarks 1-4, costs × 2, uncertainty, margins, N5) is
+      computed on that account. The max of N random uses N = the variants (main, every seed) and N =
+      ``n_trials_after`` (sensitivity, main seed) (6, benchmark 4).
+    - **Rolling walk-forward of ``rolling_years`` years** (4.1.d): sensitivity, only its stitched
+      out-of-sample Sharpe and its optimism, without random benchmarks.
+    - **V (a), two-variance DSR** (5.3.e, 5.3.g): V (a) from each variant's out-of-sample series without
+      selection (costs × 1 in the base block; in the costs × 2 block the same positions re-run at costs
+      × 2, so V (a) is recomputed there, 2.3.a); ``dsr_two_variances``; "DSR ≤ x" with a floor counter;
+      also on log returns and in USDT (5.4) with each V. The selection per fold always uses costs × 1.
+    - **Effective N** (5.3.f): ``metrics.effective_n_trials`` of the variants' daily returns (of each cost
+      block), informative only (the DSR uses the counter, 5.3.g).
+    - **Optimism** (4.3.a, B7): ``walk_forward_optimism`` of the chosen in-sample Sharpes against the
+      stitched out-of-sample Sharpe, with a per-fold table.
+    - **Refit and purge** (4.2.b): a ``make_rule`` variant is refitted in each fold on bars dated in
+      ``[lo_k, a_k - purge_days)`` only; ``purge_days >= 21`` and ``>= label_horizon_days``
+      (required with a refitted variant).
+    - **Embargo: not implemented** in the walk-forward. It always trains before it tests, so no training
+      day comes after a test day; the embargo (4.2) belongs to the purged k-fold, which this does not use.
+
+    ``train_start`` must be after the warm-up of every fixed rule and of the benchmarks (as ``start``
+    in ``build_report``); each refitted ``rule_k`` is checked at its own training start. Gives margins
+    and flags, never the verdict.
+    """
+    if initial != INITIAL_USDT:
+        raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
+    backtest._check_bars(bars)                    # before any rule sees any data (protocol 1.2.a)
+    seeds = list(seeds)
+    if not seeds:
+        raise ValueError("declare at least one seed (protocol 6)")
+    for sd in seeds:
+        _check_seed(sd)
+    variants = search.check_variants(variants, label_horizon_days)
+    purge = search.check_purge(purge_days, label_horizon_days)
+    folds, end_ts = search.check_folds(test_periods)
+    search.check_bars_cover(bars, end_ts)
+    n_variants = len(variants)
+    if n_trials_after < n_variants:
+        raise ValueError("the counter after this experiment cannot be below its own variants")
+    train_ts = backtest._date(train_start, "train_start")
+    start_ts = folds[0][0]
+    if train_ts >= start_ts:
+        raise ValueError("train_start must be before the first test period")
+    warm = {v.name: search.first_valid_position(v.rule, bars, end_ts) for v in variants if not v.refit}
+    warm.update({"SMA(20) fixed": _warmup(_sma20_rule, bars, end_ts), "buy & hold": _warmup(_bh_rule, bars, end_ts)})
+    longest = max(warm.values())
+    first_ok = bars.loc[:end_ts].index[longest]
+    if train_ts < first_ok:
+        raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest} bars): "
+                         f"the first possible day is {first_ok:%Y-%m-%d} (protocol 7.a)")
+
+    kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days)
+    main = search.run_search(bars, variants, folds, end_ts, mode="expanding", **kw_s)
+    roll = search.run_search(bars, variants, folds, end_ts, mode="rolling", rolling_years=rolling_years, **kw_s)
+    var_res = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT)
+    variant_returns = pd.DataFrame({k: daily_returns(r) for k, r in var_res.items()})
+    # costs × 2 (2.3.a): the same variant positions, only the costs change, so V (a) is recomputed
+    var_res_x2 = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT, cost_scale=2.0)
+    variant_returns_x2 = pd.DataFrame({k: daily_returns(r) for k, r in var_res_x2.items()})
+
+    kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
+              counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, target=main.target)
+    base = _evaluate(bars, None, start_ts, end_ts, cost_scale=1.0, seeds=seeds, variant_returns=variant_returns, **kw)
+    x2 = _evaluate(bars, None, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1],
+                   variant_returns=variant_returns_x2, **kw)
+    strat = base["results"]["strategy"]
+    check_same_dates({"strategy": strat, **var_res})
+    check_same_dates({"strategy": strat, **var_res_x2})
+    if (search.fold_of(strat.daily.index, folds) < 0).any():
+        raise AssertionError("an out-of-sample row belongs to no fold")
+
+    oos_main = annual_sharpe(strat)
+    roll_res = run_positions(bars, {"spot": roll.target}, start_ts, end_ts, initial=INITIAL_USDT, cost_scale=1.0)
+    oos_roll = _sharpe_or_nan(daily_returns(roll_res))
+    is_main = [float(main.in_sample_sharpes[k, c]) for k, c in enumerate(main.chosen)]
+    is_roll = [float(roll.in_sample_sharpes[k, c]) for k, c in enumerate(roll.chosen)]
+    d = base["dsr"]
+    variants_table = pd.DataFrame({
+        "Sharpe OOS (annual)": {c: _sharpe_or_nan(variant_returns[c]) for c in variant_returns.columns},
+        "Sharpe OOS (daily)": d["variant_sharpes_daily"]}).rename_axis("variant")
+    search_out = {
+        "variants": [v.name for v in variants], "refit": {v.name: v.refit for v in variants},
+        "folds": folds, "purge_days": purge, "label_horizon_days": label_horizon_days,
+        "rolling_years": rolling_years, "train_start": train_ts,
+        "main": {"mode": "expanding", "fold_table": _fold_table(main, variants, folds, strat),
+                 "in_sample_sharpes": is_main, "oos_sharpe": oos_main,
+                 "optimism": walk_forward_optimism(is_main, oos_main), "run": main},
+        "rolling": {"mode": f"rolling, {rolling_years} years", "fold_table": _fold_table(roll, variants, folds, roll_res),
+                    "in_sample_sharpes": is_roll, "oos_sharpe": oos_roll,
+                    "optimism": walk_forward_optimism(is_roll, oos_roll), "run": roll, "result": roll_res},
+        "variants_table": variants_table, "variant_returns": variant_returns, "variant_results": var_res,
+        "variant_returns_x2": variant_returns_x2, "variant_results_x2": var_res_x2,
+        "dsr": {k: d[k] for k in ("V_a", "V_b", "sr0_a", "sr0_b", "dsr_a", "dsr_b", "dsr_min", "n_trials",
+                                  "text")},
+        "effective_n": d["effective_n"], "flat_variants": d["flat_variants"], "n_trials_after": n_trials_after,
+        "effective_n_note": EFFECTIVE_N_NOTE, "label": DERIVED}
+
+    meta = strat.meta
+    first_day = strat.daily.index[0]
+    window = {"start": meta["start"], "end": meta["end"], "n_days": meta["n_days"],
+              "calendar days (B8)": test_days(strat),
+              "warm-up (bars)": warm, "longest warm-up (bars)": longest,
+              "gap_days": meta["gap_days"], "gap_rows": meta["gap_rows"],
+              "signal at the close before the start": (bars.index[bars.index.get_loc(first_day) - 1],
+                                                       float(strat.daily["target_position"].iloc[0]))}
+    n5 = min_sample_check(test_days(strat), len(round_trips(strat)))
+    agree = position_agreement(strat.daily["executed_position"],
+                               base["results"]["SMA(20) fixed"].daily["executed_position"])
+    labels = {"backtest results (table, costs, balances)": MEASURED,
+              "SE, CIs, PSR, DSR, USDT decomposition, effective N, optimism": DERIVED,
+              "random benchmarks (simulated; 9.b has no separate label)": DERIVED,
+              "fees (Binance VIP 0, costs.FEE_SOURCE)": ASSUMED,
+              "additional slippage beyond the spread + impact model: 0": ASSUMED}
+    notes = ["Search: the out-of-sample days are the joined test folds of the expanding walk-forward; the "
+             "strategy is one account on the stitched positions (4.3.a). N5 counts them in calendar days (B8).",
+             "Selection uses costs × 1; costs × 2 runs the same stitched positions (2.3.a).",
+             "V (a) comes from the variants' out-of-sample series without selection at the costs of each block "
+             "(× 1 and × 2, same positions) (5.3.e, 2.3.a).",
+             "Embargo: not applied in the walk-forward (training always precedes testing); purge "
+             f"{purge} days for refitted variants (4.2.b).",
+             "Costs × 2 uses only the main seed for the random benchmarks.",
+             "CAGR uses years = calendar days / 365 (3.1.e)."]
+    not_applicable = {k: v for k, v in NOT_APPLICABLE.items() if k not in SEARCH_NOT_APPLICABLE_REMOVED}
+    return ProtocolReport(
+        name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
+        window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
+        not_applicable=not_applicable,
+        settings={"protocol version": PROTOCOL_VERSION,
+                  "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
+                  "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
+                  "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
+                  "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
+                  "train_start": f"{train_ts:%Y-%m-%d}", "purge_days": purge,
+                  "label_horizon_days": label_horizon_days, "rolling_years": rolling_years,
+                  "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}"},
+        notes=notes, search=search_out)
 
 
 # --- Markdown and plots -----------------------------------------------------------------------
@@ -804,14 +1077,29 @@ def _md_eval(ev: dict, title: str) -> list:
                f"{ss['percentile']:.1f}; Sharpe at the threshold {ss['threshold_sharpe']:.3f}{logpart(ss)} "
                f"({rnd['label']})")
     d = ev["dsr"]
-    out.append(f"- {d['text']} (N = {d['n_trials']}, V (b) = {d['V_b']:.3g}, SR0 daily = {d['sr0_daily']:.4f}, "
-               f"raw kurtosis {d['raw_kurtosis']:.2f}, skewness {d['skewness']:.2f}, effective N = "
-               f"{d['effective_n']:.0f}; V (a): {d['V_a']}) ({d['label']})")
-    out.append(f"- Log returns (sensitivity): {ev['dsr_log']['text']} (N = {ev['dsr_log']['n_trials']}) (DERIVED)")
-    dec = ev["decomposition"]["V (b)"]
-    out.append(f"- USDT on 1,000, mean daily return × 365, uncompounded, V (b): total {dec['total']:.2f}; "
-               f"explained by the search {dec['explained']:.2f}; rest {dec['rest']:.2f} ± {dec['se']:.2f} "
-               f"(95%: {dec['low95']:.2f} to {dec['high95']:.2f}) ({dec['label']})")
+    if "dsr_a" in d:                               # a search: both variances (5.3.e, 5.3.g)
+        out.append(f"- {d['text']} (minimum of V (a) and V (b); N = {d['n_trials']}; V (a) = {d['V_a']:.3g}, "
+                   f"SR0 daily {d['sr0_a']:.4f}, DSR {d['dsr_a']:.3f}; V (b) = {d['V_b']:.3g}, SR0 daily "
+                   f"{d['sr0_b']:.4f}, DSR {d['dsr_b']:.3f}; raw kurtosis {d['raw_kurtosis']:.2f}, skewness "
+                   f"{d['skewness']:.2f}; effective N = {_fmt_effective_n(d['effective_n'])}, {EFFECTIVE_N_NOTE}) "
+                   f"({d['label']})")
+        for name in d["flat_variants"]:
+            out.append(f"- {name}: {FLAT_VARIANT_NOTE}; left out of the effective N")
+        dl = ev["dsr_log"]
+        out.append(f"- Log returns (sensitivity): {dl['text']} (N = {dl['n_trials']}; DSR with V (a) "
+                   f"{dl['dsr_a']:.3f}, with V (b) {dl['dsr_b']:.3f}) (DERIVED)")
+    else:
+        out.append(f"- {d['text']} (N = {d['n_trials']}, V (b) = {d['V_b']:.3g}, SR0 daily = {d['sr0_daily']:.4f}, "
+                   f"raw kurtosis {d['raw_kurtosis']:.2f}, skewness {d['skewness']:.2f}, effective N = "
+                   f"{d['effective_n']:.0f}; V (a): {d['V_a']}) ({d['label']})")
+        out.append(f"- Log returns (sensitivity): {ev['dsr_log']['text']} (N = {ev['dsr_log']['n_trials']}) (DERIVED)")
+    for vk in ("V (b)", "V (a)"):
+        dec = ev["decomposition"][vk]
+        if not isinstance(dec, dict):
+            continue
+        out.append(f"- USDT on 1,000, mean daily return × 365, uncompounded, {vk}: total {dec['total']:.2f}; "
+                   f"explained by the search {dec['explained']:.2f}; rest {dec['rest']:.2f} ± {dec['se']:.2f} "
+                   f"(95%: {dec['low95']:.2f} to {dec['high95']:.2f}) ({dec['label']})")
     for k, m in ev["margins"].items():
         if k == "DSR vs threshold":                # an absolute distance (8.3.a): no sign
             side = "above" if d["dsr_min"] > m["threshold"] else "below"
@@ -830,10 +1118,38 @@ def _md_eval(ev: dict, title: str) -> list:
     return out
 
 
+def _md_search(s: dict) -> list:
+    """The "Search (4.3.a, 5.3)" section of a search report."""
+    def fmt_table(df):
+        return df.map(lambda x: f"{x:.3f}" if isinstance(x, float) else x)
+    out = ["### Search (4.3.a, 5.3)", "",
+           f"- Variants (in declared order): {', '.join(s['variants'])}; refitted: "
+           f"{', '.join(k for k, v in s['refit'].items() if v) or 'none'}; purge {s['purge_days']} days "
+           f"(label horizon {s['label_horizon_days']}); no embargo in the walk-forward", ""]
+    for key, title in (("main", "Main walk-forward (expanding, 4.1.a)"),
+                       ("rolling", f"Sensitivity: rolling walk-forward, {s['rolling_years']} years (4.1.d)")):
+        w = s[key]
+        out += [f"{title}:", "", _md_table(fmt_table(w["fold_table"])), "",
+                f"- Optimism (4.3.a, B7) = mean in-sample Sharpe of the chosen variants "
+                f"{np.mean(w['in_sample_sharpes']):.3f} − stitched out-of-sample Sharpe {w['oos_sharpe']:.3f} = "
+                f"{w['optimism']:.3f} (DERIVED)", ""]
+    out += ["Variants, out-of-sample without selection (costs × 1):", "",
+            _md_table(fmt_table(s["variants_table"]).map(str)), ""]
+    d = s["dsr"]
+    out += [f"- V (a) = {d['V_a']:.6g} (variance of the variants' daily Sharpe); V (b) = {d['V_b']:.6g} "
+            f"(squared daily SE of the strategy's Sharpe) (DERIVED)",
+            f"- SR0 daily with V (a) = {d['sr0_a']:.4f}, with V (b) = {d['sr0_b']:.4f} (N = {d['n_trials']})",
+            f"- DSR with V (a) = {d['dsr_a']:.3f}, with V (b) = {d['dsr_b']:.3f}; minimum: {d['text']}",
+            *[f"- {name}: {FLAT_VARIANT_NOTE}; left out of the effective N" for name in s["flat_variants"]],
+            f"- Effective N = {_fmt_effective_n(s['effective_n'])} against the counter N = {s['n_trials_after']} "
+            f"({s['effective_n_note']})", ""]
+    return out
+
+
 def _to_markdown(rep: ProtocolReport) -> str:
     w = rep.window
     out = [f"## Protocol report: {rep.name}", "",
-           f"Run time: {rep.run_time_utc:%Y-%m-%d %H:%M:%S} UTC · protocol v1.0 · every amount on 1,000 USDT", "",
+           f"Run time: {rep.run_time_utc:%Y-%m-%d %H:%M:%S} UTC · protocol v{PROTOCOL_VERSION} · every amount on 1,000 USDT", "",
            "### Window (1.3.a)", "",
            f"- Start {w['start']:%Y-%m-%d %H:%M} UTC → end {w['end']:%Y-%m-%d %H:%M} UTC; {w['n_days']:,} days "
            f"(rows); {w['calendar days (B8)']:,} calendar days",
@@ -846,6 +1162,8 @@ def _to_markdown(rep: ProtocolReport) -> str:
     out += [""]
     out += _md_eval(rep.base, "Base costs")
     out += _md_eval(rep.x2, "Costs × 2 (2.3.a)")
+    if rep.search is not None:
+        out += _md_search(rep.search)
     n5 = rep.n5
     out += ["### Minimum sample (4.3.b)", "",
             f"- Test days {n5['n_test_days']:,} (calendar, B8; ≥ 730 needed: {'yes' if n5['days_ok'] else 'no'}); round trips "
