@@ -445,7 +445,7 @@ What the engine assumes or cannot see:
 Written at the end of Phase 4; points 1, 6 and 7 were done in Phase 5 code A. Still missing: two legs + funding (2),
 non-candle inputs (3), fractional size (4) and the shared verdict (5).
 
-1. ~~**Several variants per experiment**~~ **Done** (Phase 5 code A, commits 746918a and eb93462; tests 5a72da3):
+1. ~~**Several variants per experiment**~~ **Done** (Phase 5 code A, commits 93e4aa0 and d82e1df; tests f2306aa):
    `build_search_report` computes V (a), the effective N, the max of N random with N = the variants and the
    walk-forward optimism, with a walk-forward refit, purge ≥ 21 days and causal scaling (sections 3.2, 3.4). Protocol
    v1.1, 5.3.h asks for these with synthetic tests: `tests/test_search.py`, `tests/test_report.py`.
@@ -459,9 +459,9 @@ non-candle inputs (3), fractional size (4) and the shared verdict (5).
 4. **Fractional size** (sizing overlays F7.x). Today: `NotImplementedError("fractional size not supported yet")`
    (`src/backtest.py:169`); definition B3 (non-binary random benchmark) is provisional until then.
 5. **One shared verdict function** (today each notebook writes its own `verdict()`). Phase 5 plan, code B.
-6. ~~**Version stamp**~~ **Done** (commit 54d9bda): `PROTOCOL_VERSION = "1.1"` in `src/report.py`; every report
+6. ~~**Version stamp**~~ **Done** (commit d4ec5da): `PROTOCOL_VERSION = "1.1"` in `src/report.py`; every report
    stamps "protocol v1.1".
-7. ~~**No test covers the `n_variants > 1` error**~~ **Done** (commit 5a72da3): `build_report(..., n_variants != 1)`
+7. ~~**No test covers the `n_variants > 1` error**~~ **Done** (commit f2306aa): `build_report(..., n_variants != 1)`
    raises `ValueError` pointing to `build_search_report`, tested.
 8. Minor: `ProtocolReport.to_markdown` had no docstring (added in this branch).
 
