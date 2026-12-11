@@ -13,13 +13,20 @@ instrument + frequency + block.
 | 2026-12-09 | F4.2 TSMOM(20) | close_t / close_{t−20} − 1 > 0, long/flat (experiment 23) | Binance, BTC/USDT, spot, 1d, development | 2020-01-01 → 2025-11-30 | +1 → ≥ 19 | — | trial | new variant | 8d3412a | run (2026-12-10) |
 | 2026-12-09 | F4.4 z-score −2/0 | price z on 20 closes (ddof 1, day t included), entry ≤ −2, exit ≥ 0, long/flat (experiment 24) | Binance, BTC/USDT, spot, 1d, development | 2020-01-01 → 2025-11-30 | +1 → ≥ 20 | — | trial | new variant | e8fc731 | run (2026-12-10) |
 | 2026-12-10 | Protocol v1.1 | meta-rule (protocol changed after seeing 22–24) | Binance, BTC/USDT, spot, 1d, development | — | +1 → ≥ 21 | — | trial | protocol 5.5 | 758884a (revised after the M8 review: 5eae32b) | counted |
+| 2026-12-11 | F6.2 extreme funding (experiment 25) | `f62_h10`, `f62_h30` (q 10, `min_periods` 180) | Binance, BTC/USDT, spot, 1d, development; signal: Binance USDⓈ-M BTCUSDT funding | 2021-01-01 → 2025-11-30 | +0 → ≥ 21 | — | trial | plan D5: preflight 28 / 13 round trips (< 30); decisions P7 (per card); no redesign | 748e45d | not run — N5 by design |
+| 2026-12-11 | F8.1 ridge regression (experiment 26) | 5 variants `ridge_l0.001` … `ridge_l10` + 5 benchmarks (B1–B4 single features, B5 equal weights) + 1 pre-run change of section 4 (x3, R4 finding 1) | Binance, BTC/USDT, spot, 1d, development | 2020-01-01 → 2025-11-30 | +11 → ≥ 32 | — | trial | plan D6 (benchmarks +1 each); plan D4 (+1 for the change of section 4) | 748e45d | planned (run in M4) |
+| 2026-12-11 | F4.3 Donchian breakouts (experiment 27) | `donchian_20_10`, `donchian_55_20` | Binance, BTC/USDT, spot, 1d, development | 2020-01-01 → 2025-11-30 | +0 → ≥ 32 | — | trial | plan D5: preflight 30 / 16 round trips (V2 < 30); decisions P7 (per card); no redesign | 748e45d | not run — N5 by design |
+| 2026-12-11 | F6.1 delta-neutral carry (experiment 28) | `carry_theta0`, `carry_theta3bp` | Binance, BTC/USDT spot + USDⓈ-M BTCUSDT perpetual, 1d, development | 2021-01-01 → 2025-11-30 | — | +0 → ≥ 1 | trial | plan D5: preflight 20 / 18 round trips (< 30); no redesign | 748e45d | not run — N5 by design |
+| 2026-12-11 | F7.3 MA200 layer (experiment 29) | `ma200`, `ma200_band2` | the counter of the signal underneath | that of the signal underneath | +0 today (+2, and +1 for the pre-run change of section 4, only if it runs) | — | trial | plan D6; decisions P16 | 748e45d | planned (conditional) |
+| 2026-12-11 | F7.2 σ layer (experiment 30) | `sigma30_p67`, `sigma30_p80` | the counter of the signal underneath | that of the signal underneath | +0 today (+2, and +1 for the pre-run changes of sections 3–4, only if it runs) | — | trial | plan D6; decisions P16 | 748e45d | planned (conditional) |
 
 Counters are set by the return stream being graded (protocol v1.1, 5.2.e): directional BTC exposure (spot or
 perpetual, whatever the signal reads) uses the directional counter; a delta-neutral spot + perpetual carry uses the
-counter "BTCUSDT delta-neutral carry, development", which is ≥ 1 before its first experiment and has no rows yet.
+counter "BTCUSDT delta-neutral carry, development", which is ≥ 1 before its first experiment; its first row is
+experiment 28 (not run — N5 by design, 0 trials).
 
 **How it is counted (D3.d).** The same variant re-run after a fix adds 0 but is logged here. Any other variant adds
 +1 (a changed parameter, definition, window or dataset is another variant). The counter is written "≥" because the
 inherited count is a floor (Phase 1 is "N unknown", counted as 1), so every DSR computed with it is an upper bound
 ("DSR ≤ x"). The "Card commit" column holds the hash of the last commit that changed each card (revised after the independent review, before any run). "Status" moves from planned
-to run (with the date) when the experiment runs; a trial counts once its result has been seen, even if it fails.
+to run (with the date) when the experiment runs; a trial counts once its result has been seen, even if it fails. "not run — N5 by design" (plan D5) adds 0; "planned (conditional)" adds 0 until its condition is met.
