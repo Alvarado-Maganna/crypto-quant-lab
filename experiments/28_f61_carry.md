@@ -1,0 +1,126 @@
+Follows docs/evaluation-protocol.md v1.1 — complete its checklist.
+# Experiment 28: F6.1 · Delta-neutral funding carry (long spot + short perpetual), on/off by trailing funding
+
+<!--
+Phase 5 card (plan D3, D4). Plan: `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`). Decisions: `experiments/cards-decisions-f5.md` (P1–P20).
+Plan D4: (1) sections 0–4 are committed first and frozen: changing them afterwards = +1 trial and a deviation in
+section 8; (2) preflight (counts only); (3) section 5 is written with the counts; the card is sealed after reviewer R4.
+The pre-registration commit of protocol 8.1.c is the seal commit; after it only the header's Status and Related
+notebook(s) and sections 6-9 may change.
+-->
+
+## 0. Header
+
+- **Experiment ID:** 28
+- **Title:** F6.1 · Delta-neutral funding carry (long spot + short perpetual), on/off by trailing funding
+- **Date created:** 2026-12-11
+- **Status:** draft (sections 1–4 committed; section 5 after the preflight)
+- **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M6 (after code C)
+- **Branch / PR:** `feat/phase-5-cards`
+- **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
+
+## 1. Hypothesis and economic rationale
+
+- **Claim:** holding 500 USDT of BTC spot long and 500 USDT of the BTCUSDT perpetual short (delta-neutral) while the
+  trailing 7-day funding is above θ earns funding net of both legs' costs × 2, with no single event erasing the
+  accumulated gain, out of sample. Testable form: section 5.
+- **Why the edge would exist:** a risk premium: leveraged longs pay funding for convenience and capital. It fades
+  with less appetite for leverage or more competing capital (model catalog, F6.1).
+
+## 2. Pre-registration status
+
+> *Blocks confirmation bias: results that were not predicted cannot confirm a prediction.*
+
+- **Sections 1, 3 and 4 written before any code or results?** yes — date: 2026-12-11 (plan D4 step 1, before the
+  preflight and before `src/phase5_signals.py`). Section 5 is written after the preflight counts (plan D4 step 3).
+  Nothing in sections 1–4 was chosen after seeing any count or result of this model.
+
+## 3. Data
+
+- **Source / exchange / symbols / quote currency:** Binance spot BTC/USDT 1d and Binance USDⓈ-M BTCUSDT perpetual
+  (funding prints; mark price from 2019-12-23, measured). Data files under `data/16_...` only (P2).
+- **Frequency and window (UTC):** 1d decisions; section 3b.
+- **Known data issues:** as card 25 for funding; mark price missing before 2019-12-23 (outside every window of this
+  card: training starts 2020-01-01).
+- **In-sample:** walk-forward; the only choice made in sample is which of the 2 variants trades each fold.
+- **Out-of-sample:** not touched in this experiment.
+- **Validation inside in-sample:** walk-forward, annual calendar folds `[YYYY-01-01, YYYY+1-01-01)` from 2021-01-01 (5 folds), the
+  last one `[2025-01-01, 2025-12-01)`; expanding training window from `train_start` (main), rolling 2 years
+  (sensitivity, protocol 4.1.d). In each fold the variant with the highest in-sample net annual Sharpe (costs × 1)
+  is chosen; exact tie → the first variant in the declared order; σ = 0 → not eligible (docs/backtester.md §3.4).
+
+### 3b. Exact dates
+
+- **Start (UTC):** 2021-01-01 00:00 · **End (UTC):** 2025-11-30 00:00 · **Number of days:** 1,794
+- **`train_start`:** 2020-01-01
+- **First bar passed to the rule:** 2017-08-17 00:00 UTC.
+- **Warm-up:** 7 defined `funding_day` values (first defined signal at the close of 2019-09-17).
+- **Non-candle inputs (protocol 1.2.c):** `funding_day` exactly as card 25 (same convention: the funding of day t is
+  known at the close of t). For the P&L (code C): the 8-hour prints themselves via `costs.funding_events`, valued at
+  the mark price (ASSUMED: execution on last).
+- **The account starts in cash, with no position, at the start.**
+- **Not the holdout:** "Development window only; the holdout (from 2026-12-01) and the seen block (2025-12-01 →
+  2026-11-30) are not touched." Data files: only `data/16_btc_statistical_tour/` (decision P2), which has no row on or
+  after 2025-12-01.
+
+## 4. Method
+
+- **Rule:** carry on (both legs open) while the trailing funding is above θ; off (both legs closed) otherwise.
+- **Exact variant** (`src/phase5_signals.f61_signal`, decisions P14):
+  - m_t = mean(funding_day_{t−6…t}), defined only if all 7 values are defined.
+  - signal_t = 1 if m_t > θ else 0; NaN before the first defined m_t; a NaN m_t afterwards → 0 (off).
+  - **Variants (declared order):** V1 `carry_theta0` (θ = 0), V2 `carry_theta3bp` (θ = 0.0003 per day = the base
+    rate 0.01% × 3 prints).
+  - Any other definition (another window, θ, weights, tolerance) = another trial (+1).
+- **Legs and weights (plan D7-C):** when on, 0.5 / 0.5 of equity: spot long notional = perp short notional = equity / 2
+  at the open of t+1, perp at 1x (margin = its notional). Both legs open together and close together.
+- **Rebalancing / delta tolerance:** at each decision close, if |spot notional − perp notional| / equity > 5%, both
+  legs go back to 0.5 / 0.5 at the next open, paying the trades. A rebalance is not a round trip.
+- **Round trip (protocol 4.3.b, two-leg):** opening and closing **both** legs.
+- **Timing:** signal at the close of t; trades at the open of t+1 (protocol 2.1.e).
+- **Funding P&L:** the short receives rate × notional when funding > 0 and pays when < 0, on the prints that fall
+  inside the holding segment (`costs.assign_funding_to_segments`: (start, end]); notional at the mark price
+  (ASSUMED); hand-computed test in code C (plan D7-C).
+- **Costs:** spot as cards 25–27; perp taker per `costs.per_side_parts(notional, PERP, TAKER)`; costs × 2 doubles the
+  trading costs of both legs **without doubling funding** (protocol 2.3.a).
+- **Sizing:** 1,000 USDT, two legs of 500 at 1x; no leverage beyond the margin of the short leg.
+- **Risk controls:** kill switch at **10%** below the running peak (owner's ASSUMPTION, decisions P15; plan D9 asks the
+  carry for its own threshold), sensitivity only. Liquidation of the short at 1x: reported (catalog bias).
+- **Benchmarks:** carry always on (from the start, both legs), and random on/off with the same spells (protocol 6,
+  benchmarks 3–4 applied to the on/off state); buy & hold reported for information. "Mixed" against carry always on.
+- **Bias checks planned:** funding net of **both** legs; mark vs last alignment; `assert_causal`; Deflated Sharpe with
+  N = the carry counter after this card (floor).
+- **Counter (protocol 5.2.e (b)):** "BTCUSDT delta-neutral carry, development" (≥ 1 before this card).
+- **Preflight now (plan D4):** round trips counted from the signal alone; code C is written only if this card passes
+  D5 (plan M5).
+
+## 5. Success and failure criteria
+
+*Pending: written after the preflight counts (plan D4 step 3), with the thresholds already fixed in decisions P3 and
+the card's own SR₀ (plan D14). Sections 5a, 5b and 5c likewise.*
+
+## 6. Variants log
+
+> *Blocks hidden multiple testing. Every variant counts, including failures and quick checks.*
+
+| # | What changed | Date | Why | Result |
+|---|---|---|---|---|
+| 0 | Pre-registered version (sections 1–4) | 2026-12-11 | plan D4 step 1 | — |
+
+- **Total variants tried (n):** —
+
+## 7. Results
+
+*Not run yet.*
+
+## 8. Deviations (post-inspection)
+
+> *Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.*
+
+| Change | Reason | Effect on result |
+|---|---|---|
+| BTC only (plan D1); the catalog row pools BTC and ETH | Phase decision D1, recorded in the plan before this card | Fewer events than the catalog assumed; decided by the preflight (plan D5) |
+
+## 9. Conclusion
+
+*Not run yet.*
