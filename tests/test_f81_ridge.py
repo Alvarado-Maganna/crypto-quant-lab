@@ -300,6 +300,95 @@ def test_refit_never_sees_the_future(make_variants, leak_bars):
     assert res.daily.index[up_to][-1] == a3
 
 
+# --- post-run tests (R5 findings 3, 4) ------------------------------------------------------------------
+
+def _future_new_path(bars, a, seed, sigma=0.03):
+    """Bars equal to ``bars`` before ``a``; from ``a`` on, the log returns are replaced by an independent GBM path
+    (a change of shape, not of scale). Candles are rebuilt as in ``gbm_bars``: open = previous close, high/low =
+    max/min(open, close) × 1.01 / 0.99. Rows before ``a`` are copied, so they are bit-identical."""
+    after = bars.index >= a
+    rng = np.random.default_rng(seed)
+    last_close = float(bars["close"].to_numpy()[~after][-1])
+    close = last_close * np.exp(np.cumsum(rng.normal(0.0005, sigma, int(after.sum()))))
+    open_ = np.r_[last_close, close[:-1]]
+    future = bars.copy()
+    future.loc[after, "open"] = open_
+    future.loc[after, "close"] = close
+    future.loc[after, "high"] = np.maximum(open_, close) * 1.01
+    future.loc[after, "low"] = np.minimum(open_, close) * 0.99
+    return future
+
+
+def test_future_new_path_changes_shape_only_after_a(leak_bars):
+    """Post-inspection, added after the run (R5 findings 3, 4); the rule does not change. Checks the fixture."""
+    a = pd.Timestamp("2020-01-01", tz="UTC")
+    new = _future_new_path(leak_bars, a, seed=99)
+    before = leak_bars.index < a
+    pd.testing.assert_frame_equal(new.loc[before], leak_bars.loc[before], check_exact=True)
+    ratio = (new["close"] / leak_bars["close"]).loc[~before]
+    assert ratio.std() > 0.1                                  # not a constant scale
+
+
+@pytest.mark.parametrize("make_variants", [RIDGE_VARIANTS, BENCH_VARIANTS], ids=["ridge", "benchmarks"])
+def test_refit_never_sees_a_changed_future_path(make_variants, leak_bars):
+    """Post-inspection, added after the run (R5 findings 3, 4); the rule does not change.
+
+    For each fold start a_k the log returns from a_k on are replaced by an independent GBM path. The fits of
+    every fold ≤ k (standardizer, intercept, slopes), their in-sample Sharpes, the chosen variants and the
+    executed positions up to a_k must be bit-identical. Unlike the × 10 test, every feature and label after a_k
+    changes, so a leak of any later bar (not only those near a_k) would show."""
+    bars = leak_bars
+    sr, res, folds = _leak_run(bars, make_variants())
+    for k, (a, _) in enumerate(folds):
+        sr2, res2, _ = _leak_run(_future_new_path(bars, a, seed=1000 + k), make_variants())
+        np.testing.assert_array_equal(sr2.in_sample_sharpes[:k + 1], sr.in_sample_sharpes[:k + 1])
+        assert sr2.chosen[:k + 1] == sr.chosen[:k + 1]
+        for fold1, fold2 in zip(_fits(sr)[:k + 1], _fits(sr2)[:k + 1]):
+            for p, q in zip(fold1, fold2):
+                pd.testing.assert_series_equal(p["standardizer"]["mean"], q["standardizer"]["mean"],
+                                               check_exact=True)
+                pd.testing.assert_series_equal(p["standardizer"]["std"], q["standardizer"]["std"], check_exact=True)
+                assert p["intercept"] == q["intercept"]
+                np.testing.assert_array_equal(p["coef"], q["coef"])
+        up_to = res.daily.index <= a
+        assert res.daily.index[up_to][-1] == a
+        np.testing.assert_array_equal(res2.daily["executed_position"].to_numpy()[up_to],
+                                      res.daily["executed_position"].to_numpy()[up_to])
+        if k + 1 < len(folds):                                  # the changed path does reach the later folds
+            assert not np.array_equal(sr2.in_sample_sharpes[k + 1:], sr.in_sample_sharpes[k + 1:], equal_nan=True)
+
+
+def _sunday_check_dates(rule, bars, a, b):
+    """Sundays of the fold [a, b) where the rule's signal changes (vs the day before); if none, the first 3
+    Sundays of the fold. Never the last bar."""
+    sig = rule(bars)
+    days = sig.loc[a:b].index
+    days = days[(days < b) & (days < bars.index[-1])]
+    sun = days[days.day_of_week == 6]
+    prev = sig.shift(1)
+    changes = [d for d in sun if pd.notna(prev.loc[d]) and pd.notna(sig.loc[d]) and prev.loc[d] != sig.loc[d]]
+    return changes if changes else list(sun[:3])
+
+
+@pytest.mark.parametrize("make_variants", [RIDGE_VARIANTS, BENCH_VARIANTS], ids=["ridge", "benchmarks"])
+def test_fold_rules_are_causal_on_sundays(make_variants, leak_bars):
+    """Post-inspection, added after the run (R5 findings 3, 4); the rule does not change.
+
+    The in-run checks of ``search.run_search`` use the first, middle and last day of each fold, which are rarely
+    Sundays, so for a weekly rule they compare carried values. Here every rule_k of a synthetic run goes through
+    ``backtest.assert_causal`` on the Sundays of fold k where its position changes."""
+    bars = leak_bars
+    sr, _, folds = _leak_run(bars, make_variants())
+    n_changes = 0
+    for k, (a, b) in enumerate(folds):
+        for rule in sr.fold_rules[k]:
+            dates = _sunday_check_dates(rule, bars, a, b)
+            assert len(dates) > 0 and all(d.day_of_week == 6 for d in dates)
+            n_changes += len(dates)
+            backtest.assert_causal(rule, bars, dates)
+    assert n_changes >= 3 * len(folds)
+
+
 # --- mutations that must fail ---------------------------------------------------------------------------
 
 def test_mutation_ge_instead_of_gt_fails(monkeypatch):
