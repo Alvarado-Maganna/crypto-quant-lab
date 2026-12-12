@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 30
 - **Title:** F7.2 · Simple σ filter on top of a passing signal (conditional layer)
 - **Date created:** 2026-12-11
-- **Status:** planned (conditional): runs only if a signal card is labelled "pass"; sealed 2026-12-11 after reviewer R4
+- **Status:** not run — condition not met (F8.1 not "pass", card 26, 2026-12-11)
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M7, only if the condition is met
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.

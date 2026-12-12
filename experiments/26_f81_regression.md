@@ -14,8 +14,8 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 26
 - **Title:** F8.1 · Ridge regression on four candle features, monthly label, weekly decisions
 - **Date created:** 2026-12-11
-- **Status:** pre-registered (sections 0–5); sealed 2026-12-11 after reviewer R4; run in M4
-- **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M4
+- **Status:** pre-registered (sections 0–5); sealed 2026-12-11 after reviewer R4; run 2026-12-11 (M4): inconclusive (N5) → phase label "not evaluable"
+- **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); `notebooks/26_f81_regression.ipynb` (run; pre-run `2663f2b`, run `9762c25`)
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
 
@@ -219,12 +219,166 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 |---|---|---|---|---|
 | 0 | Pre-registered version (sections 1–4, `59e8f2f`) | 2026-12-11 | plan D4 step 1 | — |
 | 1 | x3 = drawdown from the 200-day maximum; windows count rows (section 4) | 2026-12-11 | R4 finding 1, before any run | +1 (N = 32) |
+| 2 | Run (single) | 2026-12-11 | M4 | 11 trials counted (results seen) |
 
-- **Total variants tried (n):** —
+- **Total variants tried (n):** 5 variants + 5 benchmarks evaluated; 11 trials with the pre-run change of section 4
 
 ## 7. Results
 
-*Not run yet.*
+All numbers are copied from the outputs of `notebooks/26_f81_regression.ipynb` (run commit `9762c25`) or from the
+independent review R5 (`experiments/review-f81-run-f5.md`); none is computed afterwards. Labels as protocol 9.b:
+backtest figures MEASURED; SE, DSR, effective N, optimism, random benchmarks DERIVED; fees and the additional slippage
+of 0 ASSUMED.
+
+### 7a. Run record
+
+- **Commits:** code decisions E1–E17 `467ddd5`; code pin `ed45919` (`src/f81_ridge.py`, `tests/test_f81_ridge.py`);
+  pre-run (notebook without outputs) `2663f2b`; run `9762c25`; independent review R5 `34f08ff`. The notebook printed
+  HEAD `2663f2b…` and `git diff --stat ed45919… HEAD -- src/ tests/ requirements.txt: (empty)`.
+- **Stamps (protocol 8.1.d, from the notebook output):** run started 2026-12-11 22:56:20 UTC, ended 2026-12-11
+  23:14:56 UTC; total run time 1,115 s (18.6 min).
+- **Interpreter:** `C:\Users\Ivan Alejandro\Downloads\crypto-quant-lab\.venv\Scripts\python.exe` (python 3.13.7), numpy
+  2.5.4, pandas 3.1.1. The kernelspec saved in the notebook metadata reads `python3`, but the printed executable is
+  the one of `.venv` (R5 finding 9).
+- **Data:** 3,028 daily candles, 2017-08-17 → 2025-11-30 UTC, 0 missing days; `assert_no_holdout(require_dev=True)`
+  passed. First Sunday with every feature defined: 2018-03-04.
+- **Aborted first attempt:** see section 8 (0 trials).
+
+### 7b. Minimum sample and verdict
+
+- **N5 (evaluated first, card section 5):** test days 2,160 (≥ 730: yes); round trips 22 (≥ 30: no) → **verdict
+  forced to "inconclusive (N5)"**.
+- **Round-trip proxy vs measured (R5 finding 11):** the card's proxy was 38 round trips at an ASSUMED switching rate
+  of 0.25; the run measured 22, a realised rate of about 0.14 (DERIVED, R5: about 44 position changes over 308
+  Sunday decisions). This fact opens no redesign: plan D5's "one redesign per model" applies only before a run.
+
+**Criteria table (informative under N5):**
+
+| Criterion | Threshold | Value | Passes | Margin (SE) | Sensitivities | `upper_bound_only` |
+|---|---|---|---|---|---|---|
+| (i) Sharpe > threshold | > 0.676 | 1.169344 | yes | 1.210559 | log returns: True, costs x2: True, bootstrap seed 26: True, bootstrap seed 126: True, … | False |
+| (ii) DSR ≥ threshold | ≥ 0.95 (DSR ≤ 0.779, N = 32) | 0.779187 | no | 0.875404 | log returns: False, costs x2: False, V (a): True, V (b): False | False |
+| (iii) percentile ≥ threshold | ≥ 95 (max of N = 5, seed 26, 1,000 reps) | 70.900000 | no | 0.300626 | log returns: False, seed 126: False, seed 226: False, seed 326: False, seed 426: False … | False |
+| (iv) beats every benchmark (catalog refutation) | > max of B1–B5 = 1.127427 | 1.169344 | yes | 0.102856 | costs x2: True, log returns: True | False |
+
+Under card section 5, N5 is evaluated first: criteria (i)–(iv) are informative only and grade nothing; '(iv) passes'
+is not a passed catalog refutation (R5 finding 6).
+
+- **Verdict:** `inconclusive (N5)`; firmness None.
+- **Why `upper_bound_only` is False on (ii) (R5 finding 5):** the engine (`src/report.py`, `upper_bound_only =
+  counter_is_floor and dsr_min >= dsr_threshold`) sets the flag only when the DSR passes, because it only matters for
+  firmness; the DSR here is below the threshold, so the flag is False. The counter is still a floor, so the DSR is
+  written "DSR ≤ 0.779".
+- **Mixed (8.4.b, against buy & hold):** no (Sharpe difference +0.162357; balance difference +4,873.16 USDT).
+
+### 7c. Phase label (plan D10)
+
+- `phase label: not evaluable (DSR ≤ 0.779, N = 32) | criterion (iv): passes (margin 0.103 SE) | N = 32`;
+  inputs: n5_met = False, n_final = 32, dsr_min = 0.7791866474880451, pct_max_n = 11.0, sharpe_costs_x2 =
+  1.1554410021876753, sharpe_ex_best_year = 0.6571238154105407. "not evidence of edge".
+- **Two max-of-N percentiles (R5 finding 8):** criterion (iii) uses N = 5 (the variants), seed 26: percentile
+  **70.9** (Sharpe at the threshold 1.292). The phase label's `pct_max_n` uses N = N_final = 32 (plan D10), seed 26:
+  percentile **11.0** (Sharpe at the threshold 1.436). Both are correct; they answer different questions.
+
+### 7d. Base costs and costs × 2 (MEASURED)
+
+| Row | Costs | Final balance (USDT) | CAGR (%) | Max drawdown (%) | Max drawdown (USDT) | Sharpe ± SE | Round trips | Costs (USDT) | Hit rate (%) | Exposure (%) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| strategy | × 1 | 17,467.70 | 62.15 | 69.67 | 11,084.51 | 1.169 ± 0.408 | 22 | 395.40 | 54.5 | 87.0 |
+| buy & hold | × 1 | 12,594.54 | 53.43 | 76.63 | 7,184.31 | 1.007 ± 0.420 | 1 | 13.64 | 100.0 | 100.0 |
+| SMA(20) fixed | × 1 | 4,149.00 | 27.18 | 66.80 | 3,910.76 | 0.782 ± 0.406 | 127 | 744.12 | 25.2 | 54.2 |
+| random, same exposure (median of 1000; DERIVED) | × 1 | 9,007.42 | 44.98 | 75.06 | 5,788.03 | 0.935 ± 0.420 | 22.0 | 218.87 | 59.1 | 87.0 |
+| strategy | × 2 | 16,715.20 | 60.95 | 70.10 | 10,985.61 | 1.155 ± 0.408 | 22 | 771.53 | 54.5 | 87.0 |
+| buy & hold | × 2 | 12,569.34 | 53.38 | 76.63 | 7,177.14 | 1.006 ± 0.420 | 1 | 27.25 | 100.0 | 100.0 |
+| SMA(20) fixed | × 2 | 3,218.27 | 21.84 | 69.35 | 3,866.06 | 0.679 ± 0.406 | 127 | 1,289.96 | 25.2 | 54.2 |
+| random, same exposure (median of 1000; DERIVED) | × 2 | 8,619.66 | 43.91 | 75.27 | 5,751.97 | 0.923 ± 0.420 | 22.0 | 426.03 | 59.1 | 87.0 |
+
+- Strategy Sharpe on log returns 0.907 (× 1), 0.893 (× 2); DSR ≤ 0.769 at costs × 2; log returns DSR ≤ 0.543.
+- Signal at the close of 2019-12-31 (before the start): 1 — the Sunday 2019-12-29 decision of the fold-1 rule, as
+  section 5 expects (R5: not a bug).
+
+### 7e. Informative items (card section 5; they do not change the verdict)
+
+- **SR₀ reference** (N = 32, annual SE 0.411): 0.863046 (DERIVED). The report's SR₀ × √365 with V (a) / V (b):
+  0.083470 / 0.855767.
+- **Effective N:** 1.37 against the counter N = 32 (the DSR uses the counter, 5.3.g). V (a) = 4.32893e-06, V (b) =
+  0.000455024; DSR with V (a) 0.996, with V (b) 0.779.
+- **Walk-forward:** main (expanding) OOS Sharpe 1.169344, optimism −0.102272 (mean in-sample Sharpe of the chosen
+  variants 1.067 − 1.169); rolling 2 years OOS Sharpe 0.945498, optimism 0.280059.
+
+Per fold, main walk-forward (expanding):
+
+| Fold | Test | Training window | Chosen variant | λ | Sharpe in sample | Sharpe OOS of the fold |
+|---|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-04-01 → 2019-11-30 | ridge_l0.1 | 0.1 | 0.640 | 3.355 |
+| 2 | 2021-01-01 → 2021-12-31 | 2018-04-01 → 2020-11-30 | ridge_l0.001 | 0.001 | 1.510 | 1.269 |
+| 3 | 2022-01-01 → 2022-12-31 | 2018-04-01 → 2021-11-30 | ridge_l0.1 | 0.1 | 1.462 | −1.181 |
+| 4 | 2023-01-01 → 2023-12-31 | 2018-04-01 → 2022-11-30 | ridge_l1 | 1 | 0.728 | 1.663 |
+| 5 | 2024-01-01 → 2024-12-31 | 2018-04-01 → 2023-11-30 | ridge_l0.1 | 0.1 | 1.059 | 1.494 |
+| 6 | 2025-01-01 → 2025-11-30 | 2018-04-01 → 2024-11-30 | ridge_l0.001 | 0.001 | 1.004 | 0.223 |
+
+Per fold, rolling walk-forward (2 years):
+
+| Fold | Test | Training window | Chosen variant | λ | Sharpe in sample | Sharpe OOS of the fold |
+|---|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-04-01 → 2019-11-30 | ridge_l0.1 | 0.1 | 0.640 | 3.355 |
+| 2 | 2021-01-01 → 2021-12-31 | 2019-01-01 → 2020-11-30 | ridge_l10 | 10 | 1.555 | 1.157 |
+| 3 | 2022-01-01 → 2022-12-31 | 2020-01-01 → 2021-11-30 | ridge_l1 | 1 | 1.789 | −1.288 |
+| 4 | 2023-01-01 → 2023-12-31 | 2021-01-01 → 2022-11-30 | ridge_l0.001 | 0.001 | 0.477 | 1.748 |
+| 5 | 2024-01-01 → 2024-12-31 | 2022-01-01 → 2023-11-30 | ridge_l0.001 | 0.001 | 0.704 | 1.010 |
+| 6 | 2025-01-01 → 2025-11-30 | 2023-01-01 → 2024-11-30 | ridge_l0.001 | 0.001 | 2.189 | 0.127 |
+
+Each variant out of sample without selection (costs × 1):
+
+| Variant | Sharpe OOS (annual) | Sharpe OOS (daily) |
+|---|---|---|
+| ridge_l0.001 | 1.028710 | 0.053845 |
+| ridge_l0.01 | 1.014139 | 0.053082 |
+| ridge_l0.1 | 1.104243 | 0.057799 |
+| ridge_l1 | 1.018655 | 0.053319 |
+| ridge_l10 | 1.006986 | 0.052708 |
+
+Benchmarks B1–B5 out of sample (refitted per fold, not eligible; σ = 0 → Sharpe 0):
+
+| Benchmark | Sharpe × 1 | Sharpe × 2 | Sharpe, log returns × 1 | Final USDT × 1 | Flat |
+|---|---|---|---|---|---|
+| B1_dist_ma200 | 0.976829 | 0.975201 | 0.649363 | 11165.771244 | False |
+| B2_sigma30 | 0.770531 | 0.765904 | 0.46237 | 5088.917001 | False |
+| B3_drawdown200 | 0.985125 | 0.983497 | 0.657478 | 11508.900998 | False |
+| B4_dist_high20 | 1.061716 | 1.058208 | 0.775682 | 13950.570932 | False |
+| B5_equal_weights | 1.127427 | 1.116249 | 0.861012 | 15633.335801 | False |
+
+- **Sharpe without the best year:** 0.657 (best year 2020, net return 531.8%, dropped; 1,794 days left); 0.642 at
+  costs × 2.
+- **Net return per calendar year, % (costs × 1):**
+
+| Year | Strategy | Buy & hold |
+|---|---|---|
+| 2020 | 531.8 | 301.6 |
+| 2021 | 84.8 | 59.8 |
+| 2022 | −56.7 | −64.2 |
+| 2023 | 83.8 | 155.6 |
+| 2024 | 86.7 | 121.3 |
+| 2025 | 0.6 | −3.1 |
+
+- **Kill switch (sensitivity only, plan D9), full text of the report (R5 finding 7):** "Kill switch at 30% below the
+  running peak, sensitivity (plan D9): no verdict, DSR or label: triggered on 2021-05-15 (equity 8,511.79 USDT, peak
+  12,480.31 USDT at 2021-02-21); exit 2021-05-17 at 46,426.83 (kill switch sale, a sale the strategy makes anyway,
+  not caused by the switch); final 8,442.16 USDT against 17,467.70 USDT without the kill switch".
+
+### 7f. Known limits of the run (from R5)
+
+- **Warm-up inside every fold (R5 finding 12):** the features are computed from the training bars only, so the first
+  ~199 rows of every training set are warm-up and each fold trains on fewer rows than `train_start` suggests (fold 1
+  ≈ 380 rows, roughly 2018-10-17 → 2019-10-30, according to R5's reading of the code; `rule.fit["n_rows"]` was not
+  printed). This is what section 4 specifies, not a deviation.
+- **In-run causality checks (R5 finding 4):** `search.run_search` checks each `rule_k` on the first, middle and last
+  day of its fold; for a weekly rule these dates rarely fall on a Sunday (only 2023-01-01 among the fold starts), so
+  they mostly compare carried values. The coverage comes from the synthetic tests: `check_dates` in the pinned tests
+  and the post-run test `test_fold_rules_are_causal_on_sundays` (`ee72e16`, section 8).
+- **Leak test (R5 finding 3):** the pinned leak test (prices × 10 from a₃) mainly sees bars near a₃; the post-run
+  shape-change test (`ee72e16`, section 8) closes that gap on synthetic data. No leak was found by reading the code
+  (R5).
 
 ## 8. Deviations (post-inspection)
 
@@ -235,7 +389,28 @@ percentile_source="max of N, main")` plus criterion (iv). Evaluated in this orde
 | x3 redefined from "drawdown from the first bar" to "drawdown from the 200-day maximum", and "windows count rows" added, after the §1–4 commit and before any run (R4 finding 1) | `make_rule` sees only the training bars, so a running maximum from the first bar meant one thing in training and another in prediction; 200 rows warm up with the MA200, so `train_start` is unchanged | Plan D4: **+1 trial** (N = 32) |
 | Features previously seen descriptively (R4 finding 17): MA200 regimes and σ (notebook 10), "near the high" (open question of `10`) | Disclosure; x3 has no catalog card: its reason is the distance from a recent peak (capitulation / recovery regime) | Counted through B1–B4 (+1 each) |
 | Weekly decisions instead of the "monthly rebalances" of plan D4's proxy text; the monthly label is kept | Arithmetic before any data (decisions P9): 71 monthly decisions in 2020-01-01 → 2025-11-30 allow at most 35 round trips, and 30 would need a change in ≥ 85% of months: the card would be "not evaluable" by design | The proxy uses 308 weekly decisions × an ASSUMED rate 0.25 (P10); the run's real N5 decides |
+| (a) Aborted first execution attempt, 2026-12-11 22:53:20–22:53:30 UTC: the numpy pin assertion of cell 1 stopped it under the system kernel (numpy 2.3.3), before any data was loaded (R5 finding 2) | No data loaded, no output seen, no code change; fixed with the kernelspec `cql-venv` (the `.venv` interpreter) and a smoke test; the committed run (`9762c25`) used `.venv` with numpy 2.5.4 | 0 trials; not a second run (protocol 5.1) |
+| (b) Small code decisions made while writing the code, before the run, labelled post-inspection: `rule.predict`, B5 error on a NaN ρ, atol 1e-12 in the features-equality test, the leak-test fixture (notebook cell 1) | Testing and error handling only | None on the rule (R5) |
+| (c) Post-run tests added after the run (`ee72e16`; R5 findings 3, 4): shape-change leak test and Sunday causality checks, synthetic data only | Close the test gaps R5 found; `src/` unchanged | None on the rule or the result; the notebook's pin assertion (`git diff ed45919 HEAD -- src/ tests/` empty) would no longer hold with the current `tests/`; the notebook is not re-executed |
+| (d) "Key takeaways" in section 9 and not in the notebook (R5 finding 10) | A new cell after the run would break protocol 8.1.b (every cell source identical between pre-run and run); deviation from CLAUDE.md fixed by the owner | None on the result |
+| (e) The HAND values were verified outside the repo by two independent implementations; the scripts are not kept (R5 finding 13) | Labelled DERIVED, as the P-files | None; the tests use the HAND values exactly (R5) |
 
 ## 9. Conclusion
 
-*Not run yet.*
+Inconclusive (N5): 22 round trips < 30 over 2,160 days. Phase label: not evaluable (DSR ≤ 0.779, N = 32). Criterion
+(iv), informative under N5: 1.169 > 1.127 (B5), margin 0.103 SE. Mixed: no. Not evidence of edge. Not evaluable ≠
+does not work. No redesign, no other λ, feature or window (card section 5). Layers 29–30: not run (condition 'F8.1
+pass' not met).
+
+### Key takeaways
+
+- **Mostly long, and ahead of buy & hold on this window:** exposure 87.0%; final balance 17,467.70 USDT and Sharpe
+  1.169 against 12,594.54 USDT and 1.007 for buy & hold (costs × 1); "mixed: no".
+- **One year carries much of it:** 2020 returned 531.8% (buy & hold 301.6%); without the best year the Sharpe falls
+  to 0.657 over 1,794 days.
+- **The five λ are nearly the same model:** effective N 1.37; the variants' out-of-sample Sharpes without selection
+  range from 1.006986 to 1.104243.
+- **The pain is real:** maximum drawdown 69.67% (11,084.51 USDT) at costs × 1, 70.10% (10,985.61 USDT) at costs × 2.
+- **Sample size is the binding constraint:** with daily BTC spot, none of the 4 models of the Phase 5 short list
+  reached the minimum sample (cards 25, 27 and 28 not run — N5 by design; card 26: 22 round trips < 30). This is an
+  input to the pivot question; it is not decided here.
