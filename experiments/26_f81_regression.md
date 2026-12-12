@@ -405,7 +405,7 @@ pass' not met).
 ### Key takeaways
 
 - **Mostly long, and ahead of buy & hold on this window:** exposure 87.0%; final balance 17,467.70 USDT and Sharpe
-  1.169 against 12,594.54 USDT and 1.007 for buy & hold (costs × 1); "mixed: no".
+  1.169 against 12,594.54 USDT and 1.007 for buy & hold (costs × 1); "mixed: no" (informative under N5; gap below 1 SE; not evidence of edge).
 - **One year carries much of it:** 2020 returned 531.8% (buy & hold 301.6%); without the best year the Sharpe falls
   to 0.657 over 1,794 days.
 - **The five λ are nearly the same model:** effective N 1.37; the variants' out-of-sample Sharpes without selection

@@ -32,8 +32,9 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 2 | Data science for finance | Explanatory notebooks | ✅ done (2026-12-06) |
 | 3 | Model catalog | Catalog document | ✅ done (2026-12-09) |
 | 4 | Simple models | Own backtesting engine + first experiments | ✅ done (2026-12-10) |
-| 5 | Intermediate and advanced models | Documented experiments | not started |
-| 6 | Production | Automation, paper trading, monitoring | not started |
+| 5 | Intermediate and advanced models | Documented experiments | ✅ done (2026-12-11): 4/4 not evaluable; F8.1 not evaluable (DSR ≤ 0.779, N = 32). [Phase 5 summary](experiments/phase-5-summary.md) |
+| 6 | Finer data (4h first) | Next, per the owner's direction decision; plan to be written before any data is touched | next |
+| later | Production | Automation, paper trading, monitoring | later |
 
 ## Notebooks (portfolio)
 
@@ -79,6 +80,15 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   Verdict: refuted, at threshold (not mixed) — not evidence of edge.
   [24b · first-bar check](notebooks/24b_f44_first_bar_check.ipynb): both readings of where the rule's state starts give
   identical signals from 2019-12-31 to 2025-11-30, and σ > 0 on every bar (minimum 55.78 USDT).
+- [25–30 · Phase 5 preflight](notebooks/25_30_phase5_preflight.ipynb): counts only (no prices, no returns) of the
+  round trips each sealed Phase 5 card would make in the development window, to apply the minimum of 30 before any
+  trial is spent. Key numbers (ESTIMATED, V1 / V2): F6.2 28 / 13, F4.3 30 / 16, F6.1 20 / 18 → cards 25, 27 and 28
+  "not run — N5 by design" (0 trials each).
+- [26 · F8.1 ridge regression](notebooks/26_f81_regression.ipynb): a ridge regression on four candle features,
+  decided weekly, long/flat, BTC/USDT spot 1d, walk-forward with refit, 2020-01-01 → 2025-11-30, one run. Key
+  numbers: 22 round trips < 30 → "inconclusive (N5)", phase label "not evaluable (DSR ≤ 0.779, N = 32)". Informative
+  under N5, not evidence of edge: Sharpe 1.169 ± 0.408 vs buy & hold 1.007 ± 0.420 (gap below 1 SE); exposure 87.0%.
+  Reproduces from commit `2663f2b` with the kernel `cql-venv` ([how](docs/backtester.md#11-running-notebooks-reproducibly)).
 
 ## Evaluation protocol
 
@@ -92,14 +102,17 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 It turns a rule into a day-by-day USDT account: the signal is read at the close of day t, traded at the open of
 t+1, and every change of position pays fees, spread and impact. The report then computes every number the protocol
 asks for (metrics table, Sharpe uncertainty, DSR, four benchmarks, costs × 2). Scope today: Binance BTC/USDT spot,
-daily candles, long/flat (position 0 or 1), one fixed variant per experiment, development block only.
+daily candles, long/flat (position 0 or 1), one fixed variant or a walk-forward search over several variants (with
+refit and purge), development block only. Two legs (spot + perpetual) with funding is not supported (postponed).
 
-Verification in Phase 4 (a verdict on the engine, not on strategies):
+Verification (a verdict on the engine, not on strategies):
 
-- Reproduces known answers: yes (experiment 22, 17 of 17 criteria).
-- Tests pass: yes (synthetic data only).
-- Report complete: yes, for one fixed variant (several variants are not supported yet).
-- "Inconclusive": only shown on synthetic data; never triggered on real data.
+- Reproduces known answers: yes (experiment 22, 17 of 17 criteria; Phase 4).
+- Tests pass: yes, 819 at the Phase 5 close (synthetic data only).
+- Report complete: yes, for one fixed variant and, since Phase 5 code A, for a search over several variants (V (a),
+  effective N, walk-forward optimism); run on real data in card 26 (5 variants with refit, 18.6 min).
+- "Inconclusive": shown on synthetic data and, in Phase 5, on real data: card 26 was "inconclusive (N5)" (22 round
+  trips < 30).
 
 ## Model catalog
 
@@ -115,6 +128,16 @@ Verification in Phase 4 (a verdict on the engine, not on strategies):
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+Before running any notebook, register the `.venv` interpreter as the Jupyter kernel `cql-venv` and run the smoke test
+(it must print the `.venv` interpreter and numpy 2.5.4); then run notebooks with
+`jupyter nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=cql-venv <notebook>`. Steps and the
+reason (the default `python3` kernel can be the system Python):
+[Running notebooks reproducibly](docs/backtester.md#11-running-notebooks-reproducibly).
+
+```bash
+.venv\Scripts\python.exe -m ipykernel install --user --name cql-venv --display-name "crypto-quant-lab .venv"
 ```
 
 ## Scripts

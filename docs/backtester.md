@@ -4,6 +4,11 @@
 (`src/backtest.py` + `src/report.py`). It follows [`docs/evaluation-protocol.md`](evaluation-protocol.md) v1.1.
 **Phase 5, code A — 2026-12-10:** search over several variants (`src/search.py`, `report.build_search_report`;
 sections 3.2, 3.4, 3.5 and 9).
+**Phase 5, code B — 2026-12-10:** verdict, phase label, non-candle features and kill switch (`src/verdict.py`,
+`src/features.py`, `src/kill_switch.py`; section 3.6).
+**Phase 5 close — 2026-12-11:** F8.1 and the Phase 5 signals (`src/f81_ridge.py`, `src/phase5_signals.py`; section
+3.7), shape-change leak tests (section 3.4), test table (section 6), Phase 5 verification (section 7), status of
+section 9, and how to run notebooks reproducibly (section 11).
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
 **DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
@@ -20,7 +25,8 @@ Contents:
 [7. Verification in Phase 4](#7-verification-in-phase-4) ·
 [8. Limits](#8-limits) ·
 [9. What is missing for Phase 5](#9-what-is-missing-for-phase-5) ·
-[10. How to run an experiment with it](#10-how-to-run-an-experiment-with-it)
+[10. How to run an experiment with it](#10-how-to-run-an-experiment-with-it) ·
+[11. Running notebooks reproducibly](#11-running-notebooks-reproducibly)
 
 ---
 
@@ -277,6 +283,19 @@ The engine does **not** re-implement the accounting: it validates inputs, enforc
   (`search.purged_train_bars`); `purge_days ≥ 21` and `≥ label_horizon_days` (required with a refitted variant).
   No other path gives `make_rule` any data. A leak test multiplies the prices from `a_3` on by 10 and checks that the
   choices, the scaler parameters, the in-sample Sharpes and the positions up to `a_3` do not change.
+- **Rule: a leak test must change the *shape* of the inputs, not only their scale** (R5 finding 3,
+  `experiments/review-f81-run-f5.md`). Prices × 10 leave every ratio and log difference unchanged (moving-average
+  distances, σ of log returns, drawdowns, log-return labels), so such a test only sees the few rows whose windows
+  straddle the cut and would miss a leak of bars further ahead. Post-run test of F8.1 (commit `ee72e16`,
+  post-inspection, synthetic data): `test_refit_never_sees_a_changed_future_path` in
+  [`tests/test_f81_ridge.py`](../tests/test_f81_ridge.py), for the ridge variants and the benchmarks B1–B5. For each
+  fold start `a_k` the log returns from `a_k` on are replaced by an independent GBM path (`_future_new_path`; candles
+  rebuilt, rows before `a_k` bit-identical; `test_future_new_path_changes_shape_only_after_a` checks the fixture).
+  The fits of every fold ≤ k (standardizer mean and std, intercept, slopes), their in-sample Sharpes, the chosen
+  variants and the executed positions up to `a_k` must be bit-identical, and the in-sample Sharpes of the later folds
+  must change (the changed path does reach them). The same commit adds `test_fold_rules_are_causal_on_sundays`
+  (R5 finding 4): the in-run `assert_causal` checks use the first, middle and last day of each fold, which are rarely
+  Sundays, so for a weekly rule every `rule_k` is also checked on the Sundays of its fold where its position changes.
 - **Embargo: not implemented** in the walk-forward. It always trains before it tests, so no training day comes after a
   test day; the embargo of 4.2 belongs to the purged k-fold (`purged_kfold_splits`, not touched).
 - **Stitching** (4.3.a). The position executed on an out-of-sample day d of fold k is the signal, at the close of the
@@ -382,6 +401,19 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
   UTC day (prints rounded to the minute; NaN with fewer than 3; known at the close of day t);
   `expanding_percentile` is the past-only, strictly-below percentile (it calls
   `market_profile.past_only_percentile`, which already computes exactly that).
+
+### 3.7 F8.1 and the Phase 5 signals (Phase 5, M3–M4)
+
+Experiment modules, not part of the engine: they use `backtest`, `search`, `report` and `verdict` through their public
+functions and do not change them. Their tests use synthetic data only (section 6).
+
+| Module | What it holds |
+|---|---|
+| [`src/f81_ridge.py`](../src/f81_ridge.py) | F8.1 (card 26; code decisions E1–E17 of `experiments/f81-run-decisions-f5.md`): `f81_features` (x1 `dist_ma200`, x2 `sigma30`, x3 `drawdown200`, x4 `dist_high20` at each close; windows count rows), `f81_label` (y = ln(open_{t+1+h} / open_{t+1}), h = 30), `ridge_fit` (unpenalized intercept), `weekly_signal` (the Sunday decision, carried through the week), `make_ridge_rule` / `make_benchmark_rule` (`make_rule(train_bars) -> rule` for `search.Variant`; fitted on the purged training bars only), `benchmark_oos` (B1–B4 one feature each, B5 equal weights; refitted per fold, costs × 1 and × 2) and `criterion_iv` (criterion (iv) of card 26 as a `verdict.Criterion`) |
+| [`src/phase5_signals.py`](../src/phase5_signals.py) | `f62_signal` (F6.2 extreme funding, card 25), `f43_signal` (F4.3 Donchian breakouts, card 27), `f61_signal` (F6.1 carry on/off state, card 28) and `preflight_counts` (round-trip counts from a signal's positions only, never prices; plan D4). Decisions P5, P8, P13, P14 of `experiments/cards-decisions-f5.md`; funding is read only from the `funding_day` column of the bars (protocol v1.1, 1.2.c) |
+
+Any change to the definitions in these modules after the cards' preflight or run is another trial for the cards that
+use them (card 26 section 4, "Code"; decisions P5).
 
 ---
 
@@ -491,6 +523,9 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_kill_switch.py`](../tests/test_kill_switch.py) | 10 | Phase 5 code B: the HAND kill-switch case (trigger 2024-01-04, exit 2024-01-06 at 60, 598.80 against 698.60 USDT); the exact ≤ boundary (zero cost, 700.0 = 0.70 × 1,000); no trigger; the three exit reasons (switch sale, already flat, last row) and a sale the strategy makes anyway; causality; both report blocks carry it |
 | [`tests/test_features.py`](../tests/test_features.py) | 19 | Phase 5 code B: `expanding_percentile` (two HAND cases, truncation, future invariance, `min_periods` required); `daily_funding_signal` (HAND, missing day, bad hour, duplicates, NaN, holdout, holdout after rounding 23:59:45); `join_non_candle` (same P&L, `assert_causal`, holdout refused, name clash, no filling, warning, `build_report` with the column) |
 | [`tests/test_search.py`](../tests/test_search.py) | 23 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2; R2 fixes: a flat variant (Sharpe 0 in V (a), out of the effective N), `dsr == dsr_min`, the in-sample cut of fixed and refitted rules (spy on the dates read + prices × 10 after the cut), bars covering the window |
+| [`tests/test_f81_ridge.py`](../tests/test_f81_ridge.py) | 51 | Phase 5 F8.1 (card 26): HAND values for `ridge_fit`, `weekly_signal` (Sundays only), the four features, the label, the training rows and the model fit; predictions only where every feature is defined; training features equal prediction features; the card's defaults; causality of the rules; the × 10 leak test and, post-run (`ee72e16`, R5 findings 3, 4), the shape-change leak test and the Sunday causality checks (section 3.4); mutations that must fail (≥ instead of >, ddof 0, label h − 1, a feature read with shift −1, the standardizer fitted on all bars); `benchmark_oos`, `criterion_iv` and input errors |
+| [`tests/test_phase5_signals.py`](../tests/test_phase5_signals.py) | 50 | Phase 5 signals (cards 25, 27, 28): HAND cases of `f62_signal`, `f43_signal` and `f61_signal` with their boundaries (entry equal to the channel, mean equal to θ) and argument errors; causality, a "reads tomorrow" mutation, funding read only from the column of `bars`; `preflight_counts` (HAND, open run at the end, rows not calendar days) and equal to the engine's round trips |
+| **Total in this table** | **348** | The full suite collects **819** tests in 31 files (MEASURED, `pytest --collect-only -q`, Phase 5 close); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -503,15 +538,27 @@ This is a verdict on **the engine**, not on the strategies.
 | Question | Answer | Evidence | Label | Limit |
 |---|---|---|---|---|
 | Does it reproduce known answers? | Yes | Card 22 (commit 1d5649f): outcome 1, 17/17 criteria (card 22, section 7 "Totals" and section 9). Buy & hold 20,753.56 USDT / Sharpe 0.884; F4.1 SMA(20) 4,149.00 / 0.782 / 127 round trips; notebook-18 window: SMA(20) 6,203.75 / 0.760 / 161, buy & hold 7,869.82 / 0.741; percentile 89.7 within [86.1, 92.5] (card 22, section 7, runs A, B and C) | MEASURED (range: DERIVED, 5 seeds ± 3σ, card 22, section 5a) | (a) The engine calls `long_flat.py`, the same code notebooks 17–19 used: the calibration tests the new layer (windows, guards, report), not the underlying accounting, which the reference-loop tests of M2 cover. (b) The percentile can only reproduce within a range (one generator served 12 lengths in notebook 18; card 22, section 5a) |
-| Do the tests pass? | Yes | Full suite at PR #30 (code pinned at ccb66d9, cards 22–24, section 5c); every trio notebook asserted `git diff ccb66d9 -- src/ tests/ requirements.txt` empty (cards 22–24, section 7; `experiments/review-m5-m7-f4.md`, "Sealing"); re-run in this branch: 573 passed | MEASURED | Synthetic data only; written by the same author as the code (reviewed in M3–M4); spot, 1d, 0/1 only |
+| Do the tests pass? | Yes | Full suite at PR #30 (code pinned at ccb66d9, cards 22–24, section 5c); every trio notebook asserted `git diff ccb66d9 -- src/ tests/ requirements.txt` empty (cards 22–24, section 7; `experiments/review-m5-m7-f4.md`, "Sealing"); re-run in the Phase 4 branch: 573 passed; at the Phase 5 close: 819 passed (`.venv`, `pytest -q -p no:cacheprovider`) | MEASURED | Synthetic data only; written by the same author as the code (reviewed in M3–M4); spot, 1d, 0/1 only |
 | Is the report complete? | Yes, for one fixed variant (it still stamps "protocol v1.0", section 9) | `experiments/review-m5-m7-f4.md`, "Copying" and "Mechanical verdicts": every figure of the cards matches the saved outputs; 4 benchmarks, costs × 2, 5 seeds, bootstrap with 0 NaN resamples | MEASURED (independent check) | V (a), effective N and walk-forward optimism are "not applicable" with one variant; `n_variants > 1` raises (`src/report.py:707`) |
-| Can it say "inconclusive"? | Yes on synthetic data; never triggered on real data | `min_sample_check` (definition B8) with synthetic tests (M3; `test_min_sample_hand`); the notebooks' `verdict()` checks the minimum sample first (`experiments/review-m5-m7-f4.md`, "Notebook ↔ card fidelity") | MEASURED on synthetic data; on real data: not observed | Card 24 passed the minimum sample by 3 round trips (33 vs 30; card 24, section 7). The verdict is written by each notebook, not by the report (by design), so the rule is repeated in every notebook |
+| Can it say "inconclusive"? | Yes on synthetic data; on real data first in Phase 5: card 26 (F8.1) was "inconclusive (N5)", 22 round trips < 30 | `min_sample_check` (definition B8) with synthetic tests (M3; `test_min_sample_hand`); the notebooks' `verdict()` checks the minimum sample first (`experiments/review-m5-m7-f4.md`, "Notebook ↔ card fidelity"); card 26, section 7 | MEASURED on synthetic data and, in Phase 5, on real data (card 26) | Card 24 passed the minimum sample by 3 round trips (33 vs 30; card 24, section 7). The verdict is written by each notebook, not by the report (by design), so the rule is repeated in every notebook |
 | No look-ahead, no holdout? | Yes | `assert_no_holdout(require_dev=True)` in the engine; `assert_causal` on 6–8 dates per notebook (cards 22–24, section 7); M2 tests | MEASURED | The engine guards bars and positions only; other inputs a rule reads inside its own function (funding, open interest) are not guarded by the engine (protocol v1.1, 1.2.c, puts that on the notebook) |
 
-**Judgement:** ready only for single-fixed-variant spot 1d long/flat experiments. No Phase 5 shortlist experiment can
-run on it today (section 9).
+**Judgement (end of Phase 4):** ready only for single-fixed-variant spot 1d long/flat experiments. No Phase 5 shortlist
+experiment can run on it today (section 9).
 
 Nothing from the trio enters the Phase 5 shortlist or the holdout; every trio outcome is "not evidence of edge".
+
+### 7.1 Verification in Phase 5 (close, 2026-12-11)
+
+| Question | Answer | Evidence | Label | Limit |
+|---|---|---|---|---|
+| Can it run a search over several variants with a walk-forward refit, on real data? | Yes | Card 26 (F8.1): 5 ridge variants refitted per fold with purge, benchmarks B1–B5, costs × 1 and × 2, one run (run commit `9762c25`); total run time 1,115 s (18.6 min) (card 26, section 7) | MEASURED | One model, one dataset (Binance BTC/USDT spot 1d); the post-run tests of `ee72e16` changed `tests/` after the run (card 26, section 8 (c)) |
+| Does the verdict reach a mechanical phase label? | Yes | `verdict()` → "inconclusive (N5)" → `phase_label()` → "not evaluable (DSR ≤ 0.779, N = 32)" (card 26, section 7) | MEASURED | The label is mechanical; it is not evidence about edge either way |
+| Do the tests pass? | Yes | 819 passed at the Phase 5 close (section 6) | MEASURED | Synthetic data only |
+
+**Judgement (Phase 5 close):** the engine ran a multi-variant search with refit (F8.1: 5 variants, 18.6 min) and
+produced a mechanical label. The Phase 5 shortlist ended "not evaluable" (4/4) because of N5 (too few round trips in
+the development window), not because of limits of the engine. Two legs + funding is still not supported (section 9).
 
 ---
 
@@ -537,6 +584,13 @@ What the engine assumes or cannot see:
 
 Written at the end of Phase 4; points 1, 6 and 7 were done in Phase 5 code A; point 5 and part of point 3 in Phase 5
 code B. Still missing: two legs + funding (2), the closure limit of non-candle inputs (3) and fractional size (4).
+
+**Status at the close of Phase 5 (2026-12-11).** The shortlist ended 4/4 "not evaluable": F6.2 (card 25), F4.3
+(card 27) and F6.1 (card 28) "not run — N5 by design" (preflight counts below 30 round trips); F8.1 (card 26) run
+once, "not evaluable (DSR ≤ 0.779, N = 32)" (22 round trips < 30); layers F7.3 / F7.2 (cards 29–30) "not run —
+condition not met". See [`experiments/phase-5-summary.md`](../experiments/phase-5-summary.md). **Code C (two legs +
+funding, point 2) is postponed:** it was not built in Phase 5 (card 28 did not run) and it is not in the next plan.
+Fractional size (point 4) was not needed either (cards 29–30 did not run).
 
 1. ~~**Several variants per experiment**~~ **Done** (Phase 5 code A, commits 93e4aa0 and d82e1df; tests f2306aa):
    `build_search_report` computes V (a), the effective N, the max of N random with N = the variants and the
@@ -574,8 +628,52 @@ code B. Still missing: two legs + funding (2), the closure limit of non-candle i
    `assert_no_holdout(obj, require_dev=True)` (1.2.c).
 4. **Commit the notebook without outputs** (the "pre-run commit", protocol v1.1, 8.1.b).
 5. Run it **once**, top to bottom, on a fresh kernel: `python scripts/run_notebook.py notebooks/<NN>_<name>.ipynb`.
+   That script starts the kernel named `python3`, which on the owner's machine is the system Python, not `.venv`:
+   run the smoke test of section 11 first, or use the `nbconvert` command of section 11 with `cql-venv`.
 6. **Commit the notebook with its outputs** (the "run commit").
 7. Fill sections 6–9 of the card, citing both commits and the start and end times printed by the notebook; update the
    counter row's status to "run (date)".
 8. Guided reading of the outputs with the owner (CLAUDE.md, notebook cycle).
 9. Independent review, then the pull request; the owner merges.
+
+---
+
+## 11. Running notebooks reproducibly
+
+A notebook that pins numpy (as notebook 26 does: numpy 2.5.4, `requirements.txt`) must run on the `.venv`
+interpreter. The default `python3` kernel can be the system Python: the first execution attempt of notebook 26 was
+stopped by its numpy assertion under the system kernel (numpy 2.3.3), before any data was loaded (card 26, section 8
+(a); R5 finding 2).
+
+1. **Create the kernelspec `cql-venv`** once, pointing to the `.venv` interpreter (standard ipykernel command; it
+   matches the kernelspec used for the notebook 26 run):
+
+   ```
+   .venv\Scripts\python.exe -m ipykernel install --user --name cql-venv --display-name "crypto-quant-lab .venv"
+   ```
+
+   `jupyter kernelspec list` should then show `cql-venv`, and its `kernel.json` should start
+   `.venv\Scripts\python.exe`.
+2. **Smoke test before any run.** Run a two-line script through the kernel and confirm that it reports the `.venv`
+   interpreter and numpy 2.5.4:
+
+   ```
+   # smoke.py (outside the repo):  import sys, numpy; print(sys.executable); print("numpy", numpy.__version__)
+   jupyter run --kernel=cql-venv smoke.py
+   ```
+
+   Expected: `...\crypto-quant-lab\.venv\Scripts\python.exe` and `numpy 2.5.4`. Anything else: stop, do not run the
+   notebook.
+3. **Run the notebook** with that kernel:
+
+   ```
+   jupyter nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=cql-venv notebooks/<NN>_<name>.ipynb
+   ```
+
+   Without `--inplace`, nbconvert writes a copy `<name>.nbconvert.ipynb` next to the notebook. `jupyter` and
+   `nbconvert` are not in `requirements.txt` (MEASURED 2026-12-11: `jupyter` comes from the system Python's
+   install, nbconvert 7.16.6); only the kernel needs `.venv`.
+
+**Notebook 26** reproduces from commit `2663f2b` (code pinned at `ed45919`) with the kernel `cql-venv`. At HEAD its pin
+assertion (`git diff ed45919 HEAD -- src/ tests/` empty) fails by design, because `tests/test_f81_ridge.py` gained the
+post-run shape-change leak test (`ee72e16`; section 3.4). The notebook is not edited and is not re-executed.
