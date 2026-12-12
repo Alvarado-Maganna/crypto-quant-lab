@@ -4,7 +4,7 @@ The cumulative count of trials per counter (protocol v1.1, sections 5.2 and 5.2.
 experiment uses the **counter after** that experiment as its N (5.3.g).
 
 **Unit:** a **trial** = one variant (rule + parameters + dataset) evaluated once. Dataset = exchange + symbol +
-instrument + frequency + block.
+instrument + frequency + block. [v1.2] Since protocol v1.2 (section 12, I9) the bar size is not part of the dataset: 1d, 4h and 1h experiments on the same exchange, asset and market type share one counter.
 
 | Date | Model | Variant | Dataset (exchange, symbol, instrument, frequency, block) | Window (UTC) | Directional BTC counter (spot 1d dev) | Delta-neutral carry counter | Unit | Reason | Card commit | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -19,6 +19,9 @@ instrument + frequency + block.
 | 2026-12-11 | F6.1 delta-neutral carry (experiment 28) | `carry_theta0`, `carry_theta3bp` | Binance, BTC/USDT spot + USDⓈ-M BTCUSDT perpetual, 1d, development | 2021-01-01 → 2025-11-30 | — | +0 → ≥ 1 | trial | plan D5: preflight 20 / 18 round trips (< 30); no redesign | 748e45d | not run — N5 by design |
 | 2026-12-11 | F7.3 MA200 layer (experiment 29) | `ma200`, `ma200_band2` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
 | 2026-12-11 | F7.2 σ layer (experiment 30) | `sigma30_p67`, `sigma30_p80` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
+| 2026-12-11 | Protocol v1.2 | meta-rule (protocol changed after seeing Phase 5 results; written before any 4h/1h/ETH data) | Binance, BTC/USDT, spot, all bar sizes (1d/4h/1h), development | — | +1 → ≥ 33 | — | trial | protocol 5.5 | 38d4454 | counted |
+
+Binance ETHUSDT spot directional counter: opened at ≥ 1 by protocol v1.2 (12, PC3). Pooled experiments add their trials to every coin in the pool.
 
 Note (R8 F9, 2026-12-11): the "Card commit" column is the commit of the card's last change at the time the row was written, not always the seal commit. Seal commit for cards 25–30: 748e45d. F8.1 row: a54db95 is the post-run card update; seal 748e45d. F7.3 / F7.2 rows: cards 29 and 30 were last changed in a54db95 (Status); seal 748e45d.
 
