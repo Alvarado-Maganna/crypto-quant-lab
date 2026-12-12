@@ -14,7 +14,7 @@ notebook(s) and sections 6-9 may change.
 - **Experiment ID:** 30
 - **Title:** F7.2 · Simple σ filter on top of a passing signal (conditional layer)
 - **Date created:** 2026-12-11
-- **Status:** not run — condition not met (F8.1 not "pass", card 26, 2026-12-11)
+- **Status:** not run — condition not met (no signal card labelled "pass": 25 and 27 not run — N5 by design; 26 not evaluable)
 - **Related notebook(s):** `notebooks/25_30_phase5_preflight.ipynb` (preflight, counts only); run notebook: M7, only if the condition is met
 - **Branch / PR:** `feat/phase-5-cards`
 - **Governed by:** protocol v1.1; `experiments/phase-5-plan.md` (`c2110b0`; Git blob sha256 `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084`); `experiments/cards-decisions-f5.md`.
@@ -101,4 +101,4 @@ notebook(s) and sections 6-9 may change.
 
 ## 9. Conclusion
 
-*Not run yet.*
+Not run — condition not met. The condition was "a signal card is labelled pass" (cards 25, 26, 27). Card 25 and card 27: not run — N5 by design. Card 26: not evaluable (DSR ≤ 0.779, N = 32). 0 trials; counter +0. See experiments/phase-5-summary.md.

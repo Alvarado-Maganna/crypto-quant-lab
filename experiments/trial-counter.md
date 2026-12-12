@@ -20,6 +20,8 @@ instrument + frequency + block.
 | 2026-12-11 | F7.3 MA200 layer (experiment 29) | `ma200`, `ma200_band2` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
 | 2026-12-11 | F7.2 σ layer (experiment 30) | `sigma30_p67`, `sigma30_p80` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
 
+Note (R8 F9, 2026-12-11): the "Card commit" column is the commit of the card's last change at the time the row was written, not always the seal commit. Seal commit for cards 25–30: 748e45d. F8.1 row: a54db95 is the post-run card update; seal 748e45d. F7.3 / F7.2 rows: cards 29 and 30 were last changed in a54db95 (Status); seal 748e45d.
+
 Counters are set by the return stream being graded (protocol v1.1, 5.2.e): directional BTC exposure (spot or
 perpetual, whatever the signal reads) uses the directional counter; a delta-neutral spot + perpetual carry uses the
 counter "BTCUSDT delta-neutral carry, development", which is ≥ 1 before its first experiment; its first row is
