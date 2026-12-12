@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Version 1.1 — 2026-12-10** (version 1.0: 2026-12-06)
+**Version 1.2 — 2026-12-11** (version 1.1: 2026-12-10; version 1.0: 2026-12-06)
 
 This document says what every experiment MUST report before its result counts. It is normative: it does not
 compute anything new, and every number in it comes from a notebook that already ran.
@@ -17,6 +17,7 @@ How to read it:
 - **[v1.1]**: a rule that is new or changed in version 1.1. **[v1.1, was draft Bx]**: a Phase 4 draft definition
   (B1–B9, used by `src/report.py` and the cards of experiments 22–24) adopted as a rule. Every v1.1 change is listed
   in [Changes from v1.0](#changes-from-v10).
+- **[v1.2]**: added or changed in version 1.2 (section 12 and the lines that point to it).
 
 Code is cited by its real name in `src/`. Where a rule has no helper yet, the text says **"no function yet"**:
 the rule still applies, and the notebook computes it inline.
@@ -34,7 +35,7 @@ Contents:
 [8. Hypotheses & verdicts](#8-hypotheses--verdicts) ·
 [9. USDT conversion & labels](#9-usdt-conversion--labels) ·
 [10. Holdout policy](#10-holdout-policy) ·
-[11. Report checklist](#11-report-checklist)
+[11. Report checklist](#11-report-checklist) · [12. Intraday bars, pooled coins and kill switch (v1.2)](#12-intraday-bars-pooled-coins-and-kill-switch-v12)
 
 ---
 
@@ -67,6 +68,7 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 | N1 | 4.3.b, 11 | No exception for carry: the minimum sample applies to every strategy. Every card writes its expected round trips before running, from the signal alone (never returns), once; a later parameter change = +1; below 30 → the owner's go-ahead; two-leg round trip = both legs opened and closed; pooling coins not defined | the carry shortlist row assumed ≈ 34 round trips, "little margin" | `docs/model-catalog.md`, "Phase 5 shortlist", row 1 |
 | X1 | 0, 2.2.b | Wording: "Scope of v1.1"; "an experiment with leverage needs a later version". 5.3.g unchanged | v1.1 still has no rules for leverage | — |
 | D1 | 2.3.a, 4.3.a, 5.4.a, 6 (benchmarks 3 and 4) | "No function yet" replaced by the function that now exists (`backtest.run(..., cost_scale=2)`, `report.walk_forward_optimism`, `report.dsr_usdt_decomposition`, `report.shuffle_blocks`, `report.random_sharpes` + `report.max_of_n`) | the functions were added in Phase 4 (M2–M3) | `experiments/review-m8-f4.md`, finding 15 |
+| V2 | 0, 1, 2, 3, 4, 5.3.h, 6, 11, new 12 | Version 1.2: rules for intraday bars (I1–I10), pooled coins (PC1–PC4), kill switch (KS1), text fixes (TX1 5.3.h `ValueError`, TX2 known-answer tests, TX3 `upper_bound_only`), pointers and checklist items. Meta-rule: the protocol changed after seeing Phase 5 results → +1 trial to the Binance BTCUSDT spot directional counter (≥ 32 → ≥ 33), once; Binance ETHUSDT spot directional counter opened at ≥ 1; carry counter unchanged (pooling rules apply to directional experiments only). Written and committed before any 4h, 1h or ETH prices or returns were loaded for research. | Phase 6 needs intraday and pooling rules | experiments/phase-6-plan.md |
 
 **Files touched by v1.1** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`,
 `docs/model-catalog.md` (dated notes only), `docs/backtester.md` (new), `README.md`, `src/report.py` (docstrings only).
@@ -76,9 +78,12 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 ## 0. Purpose & scope
 
 - **Bar**: one row of price data (here, one day: open, high, low, close).
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 - **Strategy**: a rule that decides, from past data only, how much to hold at each bar.
 - **Benchmark**: a simple reference strategy that the strategy must beat (section 6).
-- This protocol applies to every **strategy experiment of Phases 4 and 5** (see the roadmap in the
+- This protocol applies to every **strategy experiment of Phases 4–6** (see the roadmap in the
   [README](../README.md)).
 - An experiment **passes** this protocol when:
   1. it meets every MUST rule below, **and**
@@ -87,7 +92,7 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
   skipped a MUST rule does not.
 - Phase 2 builds the tools (metrics, costs, validation). **No strategy has been approved by this protocol.**
   The SMA rules of notebooks 17–19 are teaching examples, not candidates *[post-inspection]*.
-- [v1.1] **Scope of v1.1** *[owner]*: spot, and perpetuals **at 1x without leverage** only (section 2.2), as in
+- [v1.1] **Scope of v1.2** *[owner]*: spot, and perpetuals **at 1x without leverage** only (section 2.2), as in
   v1.0. An experiment with leverage needs a later version.
 - Each write-up in `experiments/` starts from [`experiments/TEMPLATE.md`](../experiments/TEMPLATE.md) and completes
   the checklist of section 11.
@@ -141,6 +146,8 @@ Rules:
   Why: the engine guards only `bars` and the positions; `assert_causal` and `end` cut only `bars`, so a series
   captured inside the rule's own function is never cut and could leak the future or the holdout
   ([`docs/backtester.md`](backtester.md), section 5).
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
 
 ### 1.3 Declaring the window
 
@@ -200,6 +207,8 @@ All constants below are in [`src/costs.py`](../src/costs.py).
   `build_segments` / `positions`). `timing="same_bar"` MUST NOT be used for a decision that reads the close
   *[post-inspection]*. Why: deciding at a bar's open with that bar's close is look-ahead.
 
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 ### 2.2 Perpetuals (v1.0, unchanged in v1.1 except 2.2.b) *[owner]*
 
 - **2.2.a** Perpetuals are traded **only at 1x, without leverage**, with `run_long_flat(..., funding_mode="from_position")`
@@ -247,6 +256,9 @@ All functions below are in [`src/metrics.py`](../src/metrics.py) unless another 
 - **3.1.c** The Sharpe ratio **and its standard error** MUST be reported **annualized with √365**
   (`annualize_sharpe(x, periods_per_year=365)`) *[owner]*. The DSR uses daily values (section 5.3).
   Why: crypto trades every day, and a daily SE next to an annual Sharpe makes every margin look large.
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 - **3.1.d** Standard deviations use **ddof = 1** (divide by n − 1), as `sharpe` and `moments` do. Why: so that every
   notebook reproduces the same number.
 - **3.1.e** CAGR uses **years = days / 365**, as `cagr` says *[post-inspection]*. Do not use
@@ -258,6 +270,8 @@ All functions below are in [`src/metrics.py`](../src/metrics.py) unless another 
   flat day is a return of 0), as notebooks 17–19 computed it (`report.annual_sharpe`).
   Why: dropping the flat days would raise the Sharpe of a rule that is rarely in the market, and a reader could not
   tell which definition was used.
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
 
 ### 3.2 The required metrics table
 
@@ -356,6 +370,9 @@ Why: each pair looks the same in a table but answers a different question.
   (`purged_kfold_detail` shows the removed days).
 - **4.2.b** **Purge = the label horizon. Embargo = the longest lookback of any feature.**
   Why: without them, training days share information with the test days next to them.
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 - **4.2.c** **Shuffled k-fold MUST NOT be used** (random days in each fold), except in demos labelled as demos
   (`shuffled_kfold_splits` exists only for that). Why: each test day has its neighbours in the training set.
 
@@ -386,6 +403,8 @@ neighbouring days: the variant is chosen with data from after the test period.
   Why: with few trades or few years, the result depends on luck more than on the rule. The carry row of the
   catalog's Phase 5 shortlist assumed ≈ 34 round trips pooled, "little margin" (`docs/model-catalog.md`).
 
+*[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 ---
 
 ## 5. Variants & trials
@@ -405,6 +424,9 @@ Why: every result seen can steer the next choice, even when the variant is disca
   **1d** = daily bars. A new dataset starts its own counter; trials on a related dataset (same coin) SHOULD be listed
   in the Trials table for information. [v1.1] A dataset still defines the data; **which counter** an experiment on a
   dataset uses is set by 5.2.e (the return stream being graded).
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 - **5.2.a** Every experiment MUST record in the **Trials** section of `experiments/TEMPLATE.md` (5b):
   N for this experiment, the **counter before**, and the **counter after = before + N** *[owner]*.
 - **5.2.b** [v1.1] The counter is **cumulative per counter** (5.2.e; v1.0: "per dataset") and never goes down.
@@ -445,6 +467,8 @@ Why: the best of 18 tries looks better than a single try by luck alone (section 
     An experiment that pools several coins uses the **highest** counter among them. Pooling coins to reach the minimum
     sample (4.3.b) is **not defined in v1.1**.
 
+    *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
   Why: a directional rule is graded on BTC returns whatever it reads, so re-expressing a trend rule through funding or
   basis cannot lower its counter. A delta-neutral carry is graded on a different stream. This keeps catalog
   interpretation rule 3 (a signal traded on spot uses the spot counter) and adds the delta-neutral case. Reference,
@@ -458,6 +482,9 @@ Why: the best of 18 tries looks better than a single try by luck alone (section 
 - **5.3.a** The DSR is computed **always**, even when this experiment has only one variant *[owner]*.
 - **5.3.b** Use `deflated_sharpe(sr, n_obs, skew, kurtosis, n_trials, sharpe_variance)` with **daily** values:
   daily Sharpe, `n_obs` = T = number of days, daily variances. Never mix in annualized values.
+
+  *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 - **5.3.c** **Kurtosis convention** *[owner]*: the function expects **raw kurtosis (normal = 3)**, i.e.
   `moments(returns)["raw kurtosis"]`, and `moments(returns)["skewness"]`. Passing the **excess** kurtosis (normal = 0)
   gives a **wrong DSR without any error**.
@@ -476,7 +503,7 @@ Why: the best of 18 tries looks better than a single try by luck alone (section 
 
 - **5.3.h** [v1.1] **Several variants.** An experiment with more than one variant MUST NOT run until the report computes
   V (a), the effective N, the max of N random with N = the variants, and the walk-forward optimism, each with
-  synthetic tests. Today `build_report(..., n_variants > 1)` raises `NotImplementedError` (`src/report.py:707`).
+  synthetic tests. [v1.2] `build_report(..., n_variants != 1)` raises `ValueError` ("n_variants != 1 is a search: use build_search_report (protocol 5.3.h)"); a search with more than one variant MUST go through `build_search_report`.
   Why: without them, a search would be graded as if it were one fixed rule.
 
 Why: with N = 18, the DSR of notebook 18's winner with V (b) falls to **0.943**, below the 0.95 threshold.
@@ -534,6 +561,9 @@ of 4.3.b does not apply to them *[owner]*.
 
    Why: random timing with the same exposure has a **median Sharpe of 0.44, not 0** (notebook 18), so "beats 0" is
    too easy. The SMA(20) sat at the **89th percentile** against its random benchmark.
+
+   *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
+
 4. **Maximum of N random**: 1,000 repetitions; each takes the best net Sharpe among N random strategies built as in
    benchmark 3, with a declared seed *[post-inspection]*. [v1.1] `report.random_sharpes` with `n_strategies` = N, then
    `report.max_of_n` (v1.0: no function yet).
@@ -753,3 +783,57 @@ Copy this list into the experiment write-up and tick every box. An unticked box 
 - [ ] Findings table, each finding with its window.
 - [ ] ≤ 5 Key takeaways, each with a number.
 - [ ] Limitations section.
+- [ ] **[v1.2]** Bars other than 1d: every metric computed on daily returns valued at 00:00 UTC (12, I3).
+- [ ] **[v1.2]** Pooled coins: N5 uses effective round trips (12, PC2).
+
+---
+
+## 12. Intraday bars, pooled coins and kill switch (v1.2)
+
+Written on 2026-12-11, before any 4h, 1h or ETH prices or returns were loaded for research. Only metadata (first timestamps and gap counts) of Binance spot BTCUSDT and ETHUSDT 1h and of ETHUSDT 1d had been seen, in notebook 20 (`experiments/data-availability-audit.md`).
+
+Sections 0–11 are unchanged for 1d single-coin experiments, except I9, KS1, TX1, TX2 and TX3, which apply to every experiment. For bars other than 1d and for pooled experiments, this section governs where it differs from an earlier one.
+
+### 12.1 Intraday bars
+
+**I1. Bars.** Allowed bar sizes are 1d, 4h and 1h. Intraday bars are aligned to 00:00 UTC (4h bars open at 00, 04, 08, 12, 16 and 20 UTC) and never cross midnight UTC. A bar is identified by its open time; it closes at open time + bar length.
+
+**I2. Development window and holdout.** A bar belongs to development if and only if it closes at or before 2025-12-01 00:00 UTC (last 4h bar: open 2025-11-30 20:00; last 1h bar: open 2025-11-30 23:00). As with 1d bars, the last development bar does not open a position. `assert_no_holdout` MUST check bar timestamps for every bar size and every coin. Holdout and seen block are unchanged.
+
+**I3. Metrics on daily returns.** For any bar size other than 1d, equity is valued every day at 00:00 UTC (the open of the day's first bar) and turned into calendar-day returns, after costs and funding, before computing any metric of section 3, the in-sample selection of section 4, the DSR and SR₀ of 5.3, the bootstrap and the benchmark comparisons. Annualization stays √365 and `n_obs` = number of calendar days. Reason: comparability with the existing counter and SR₀, and scaling the variance of short bars to a year is biased when returns are not independent across horizons (variance ratio ≠ 1).
+
+**I4. N5 does not change.** ≥ 730 calendar days and ≥ 30 round trips, both summed over all test folds, for every bar size. Round trips are counted from trades, never from bars.
+
+**I5. Units.** Signal parameters (lookbacks, holding periods, decision cadence, `min_periods`, label horizons) are stated in bars in the card. Laboratory quantities are in calendar days: purge, embargo (if any), bootstrap block length (20 days), walk-forward test years, benchmark windows. A quantity in bars compared with one in days is first converted: days = ceil(bars × bar hours / 24). The purge MUST be ≥ max(21, label horizon converted to days) days.
+
+**I6. Benchmarks.** Benchmarks 1–2 run on 1d bars as in v1.1. Benchmarks 3–4 shuffle the strategy's own exposure spells on its own bar size, then turn the result into daily returns (I3). For a pooled experiment, buy & hold = the same sleeves held from start to end (equal shares, no rebalancing).
+
+**I7. Funding.** A funding print with timestamp τ may be used only by bars that close strictly after τ (the 1d rule of the Phase 5 plan D8 applied to any bar).
+
+**I8. Costs.** Unchanged: charged per position change (|Δexposure| × notional × per-side cost). Evaluation at costs ×2. For bars below 1d, costs ×3 is also reported as an informative sensitivity; it never changes the label.
+
+**I9. One counter per exchange and asset, not per bar size.** For the trial counter, a dataset is exchange + asset + market type (spot or perpetual) + block (development); the bar size is not part of it. Every Binance BTCUSDT spot directional experiment, at 1d, 4h or 1h, adds to the same directional counter. Changing the bar size never opens a new counter.
+
+**I10. Causality checks.** The `assert_causal` check dates of each fold MUST include, besides first / middle / last, at least one decision point of every decision cadence the rule uses (for example a Sunday for a weekly rule) and, for intraday bars, at least one bar that does not open at 00:00 UTC.
+
+### 12.2 Pooled coins (directional experiments only)
+
+**PC1. Pooled experiment.** One card, one rule applied identically to every coin. Each coin is a sleeve that starts with an equal share of the capital (two coins: 500 + 500 USDT); sleeves are not rebalanced against each other. The evaluated series is the total equity of all sleeves, turned into daily returns (I3). The test period is the common calendar period of all coins; calendar days are never summed across coins. Pooling a carry (two-leg) experiment needs a later protocol version.
+
+**PC2. Effective round trips (overlap rule).** Coins are ordered BTC first, then the others in the card's stated order. A holding interval is [entry open, exit open), half-open; intervals that only touch do not overlap; a forced exit counts as an exit. Every BTC round trip counts 1. A round trip of a later coin counts 1 only if its holding interval does not overlap any already-counted round trip in the same direction; otherwise it counts 0. N5's 30 round trips are effective round trips. Reason: correlated coins moving together at the same time do not add independent evidence.
+
+**PC3. Counter.** A pooled experiment is judged with the highest counter among its coins (5.2.e (d)). Its trials are added once per variant to the counter of every coin in the pool. The Binance ETHUSDT spot directional counter starts at ≥ 1 (v1.2 meta-rule).
+
+**PC4. Data.** Every coin's data is audited before use and passes `assert_no_holdout` on its own.
+
+### 12.3 Kill switch
+
+**KS1.** The kill switch of `docs/kill-switch.md` is part of this protocol and is mandatory for any rule that goes to paper or live operation. The trigger rule (B15 or the close-price trigger, `docs/kill-switch.md` §2.1) and the threshold are chosen by the owner before paper trading. For any bar size it is evaluated in calendar time, once a day at 00:00 UTC.
+
+### 12.4 Text fixes
+
+**TX1.** 5.3.h now states that `build_report(..., n_variants != 1)` raises `ValueError`.
+
+**TX2. Known-answer tests.** A known-answer test checks the machinery, not an edge. Its firmness is "not applicable (known-answer test)", it gets no label and it adds 0 trials.
+
+**TX3. `upper_bound_only`.** Every DSR result is written "DSR ≤ x" (5.3.g). The report sets `upper_bound_only` only when the DSR passes with a counter that is a floor (≥ N).

@@ -9,6 +9,8 @@
 | **Deliverable** | M9, Phase 1 (Markets and trading) |
 | **Next review** | Start of Phase 6 (Production), or earlier if any trigger in section 7 fires |
 
+> Note (2026-12-11): Phase 6 became a research phase (finer bars → pooled coins → new pivot, experiments/phase-6-plan.md). The 'Next review: Start of Phase 6 (Production)' moves to the later operation phase (no number yet).
+
 ## 1. Context
 
 There are two separate decisions here, and they have different stakes:
