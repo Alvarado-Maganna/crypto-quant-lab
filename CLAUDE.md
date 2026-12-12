@@ -60,3 +60,7 @@ Each notebook ends with a **"Key takeaways"** section: 3–5 conclusions, each b
 
 Python, pandas/polars, numpy, matplotlib, statsmodels, scikit-learn, LightGBM, ccxt (exchange data), Parquet/DuckDB (storage), own backtester (vectorbt only for comparison).
 Do not install new packages without explaining what they are for and getting confirmation.
+
+## Owner reports
+
+Any read-only report, review or summary meant for the owner is also saved, unchanged, as a Markdown file in the owner's Downloads folder (C:\Users\Ivan Alejandro\Downloads\<name>.md), outside the repo, and its full path is given at the end of the answer.
