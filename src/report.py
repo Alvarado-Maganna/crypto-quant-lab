@@ -31,6 +31,14 @@ informative lines, the Sharpe without the best year (``sharpe_ex_best_year``, B1
 (``src/kill_switch.py``, B15, a sensitivity with no verdict, DSR or label). The verdict itself lives in
 ``src/verdict.py``, which this module does not import (B1, B2).
 
+Phase 6, M2 (protocol v1.2 section 12; decisions C1-C20 of ``experiments/intraday-code-decisions-f6.md``):
+``build_report`` and ``build_search_report`` take ``bar_size`` (``"1d"`` by default: nothing changes for 1d)
+and, for ``"4h"`` / ``"1h"``, the audited native 1d bars ``daily_bars`` for benchmarks 1-2 (C7). Every
+Sharpe, SE, CI, DSR, ``n_obs``, bootstrap, best year and in-sample selection reads the calendar-day rows of
+the run (I3, ``backtest.daily_returns``); exposure, round trips and the spells of benchmarks 3-4 read the
+per-bar table (``result.bars``; C8). Intraday reports add costs × 3 (C15, informative) and the fall inside
+the day (C19, informative). ``PROTOCOL_VERSION`` is "1.2" for every new report (C18).
+
 No real data: the functions take bars and rules; tests use synthetic prices only. Money in USDT,
 times in UTC.
 """
@@ -43,7 +51,7 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from src import backtest, kill_switch, search
+from src import backtest, intraday, kill_switch, search
 from src.backtest import BacktestResult, daily_returns, run, run_positions
 from src.long_flat import shuffle_spells, sma_signal
 from src.metrics import (annualize_sharpe, bootstrap_ci, cagr, calmar, deflated_sharpe,
@@ -61,7 +69,11 @@ MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; B
 RANDOM_BLOCK = 20                    # protocol 6, benchmark 3, non-binary position
 
 MEASURED, ASSUMED, DERIVED = "MEASURED", "ASSUMED", "DERIVED"     # protocol 9.b, verbatim
-PROTOCOL_VERSION = "1.1"             # docs/evaluation-protocol.md version these rules implement (5.5)
+PROTOCOL_VERSION = "1.2"             # docs/evaluation-protocol.md version these rules implement (5.5; C18)
+X3_LABEL = "informative (protocol I8, C15): never an input of the label"
+FALL_LABEL = "informative (C19, not requested by the plan): never changes the label"
+AGREEMENT_NOT_APPLICABLE = ("not applicable (the strategy runs on {bar_size} bars and the SMA(20) on 1d bars, "
+                            "protocol I6)")
 
 TABLE_COLUMNS = ("Final balance (USDT)", "CAGR (%)", "Max drawdown (%)", "Max drawdown (USDT)",
                  "Peak → recovery", "Sharpe ± SE", "Sortino", "Calmar", "Round trips",
@@ -80,7 +92,7 @@ _NORMAL = NormalDist()
 
 # --- 1. Drawdown ----------------------------------------------------------------------------
 
-def drawdown_stats(equity: pd.Series, initial: float) -> dict:
+def drawdown_stats(equity: pd.Series, initial: float, *, initial_time=None) -> dict:
     """Deepest drawdown in % and in USDT, with peak, trough and recovery (protocol 3.2, 3.2.a, 9.e).
 
     Definition B5 (protocol v1.1, 3.2 and 9.e). Positive magnitudes; the running peak starts at
@@ -94,14 +106,16 @@ def drawdown_stats(equity: pd.Series, initial: float) -> dict:
     above the peak; if never, ``open_days_at_end`` counts the days from the peak to the last point
     (a lower bound, "not recovered, ≥ X days"). Days are calendar days between timestamps; the
     initial balance is placed one day before the first row (daily rows). Without any drawdown both
-    depths are 0, ``recovered`` is True and the day counts are None.
+    depths are 0, ``recovered`` is True and the day counts are None. ``initial_time`` (keyword, default
+    None = one day before the first row, unchanged for 1d): the time the initial balance is measured, used
+    only for the day counts (``fall_inside_day`` passes the first bar open; R2 finding H6).
     """
     if not isinstance(equity, pd.Series) or len(equity) == 0:
         raise ValueError("equity must be a non-empty pd.Series")
     if not np.isfinite(initial) or initial <= 0:
         raise ValueError("initial must be a finite number > 0")
     times = [None, *equity.index]
-    t0 = equity.index[0] - pd.Timedelta(days=1)
+    t0 = equity.index[0] - pd.Timedelta(days=1) if initial_time is None else pd.Timestamp(initial_time)
     clock = [t0, *equity.index]
     v = np.r_[float(initial), equity.to_numpy(dtype=float)]
     dd = np.asarray(drawdown_series(v), dtype=float)              # equity / running max - 1
@@ -156,7 +170,7 @@ def round_trips(result: BacktestResult) -> pd.DataFrame:
     which counts as a round trip (4.3.b). Columns: entry_time, entry_price, exit_time, exit_price,
     gross_ret, net_ret, forced_exit.
     """
-    d, t = result.daily, result.trades
+    d, t = result.bars, result.trades           # per-bar table (on 1d the same as daily)
     eq, idx = d["equity_usdt"].astype(float), d.index
     buys = t[t["side"] == "buy"].reset_index(drop=True)
     sells = t[t["side"] == "sell"].reset_index(drop=True)
@@ -237,12 +251,12 @@ def random_exposures(exposure, *, n_strategies, n_reps, seed):
             yield i, j, shuffle_spells(x, rng)
 
 
-def _random_results(bars, exposure, start, end, *, n_strategies, n_reps, seed, cost_scale):
-    days = exposure.index
+def _random_results(bars, exposure, start, end, *, n_strategies, n_reps, seed, cost_scale, bar_size="1d"):
+    days = exposure.index                       # the bars of the run (C8: spells measured in existing bars)
     for i, j, path in random_exposures(exposure, n_strategies=n_strategies, n_reps=n_reps, seed=seed):
         target = _target_from_exposure(bars, end, days, path)
         yield i, j, run_positions(bars, {"spot": target}, start, end, initial=INITIAL_USDT,
-                                  cost_scale=cost_scale)
+                                  cost_scale=cost_scale, bar_size=bar_size)
 
 
 def annual_sharpe(result: BacktestResult) -> float:
@@ -260,16 +274,17 @@ def log_sharpe(result: BacktestResult) -> float:
     return sharpe(np.log1p(daily_returns(result).to_numpy()), DAYS_PER_YEAR)
 
 
-def _random_sharpe_pair(bars, exposure, start, end, *, n_strategies, n_reps, seed, cost_scale):
+def _random_sharpe_pair(bars, exposure, start, end, *, n_strategies, n_reps, seed, cost_scale, bar_size="1d"):
     """Simple and log annual Sharpes of the same random runs, each of shape (n_reps, n_strategies)."""
     simple, log = np.empty((n_reps, n_strategies)), np.empty((n_reps, n_strategies))
     for i, j, res in _random_results(bars, exposure, start, end, n_strategies=n_strategies,
-                                     n_reps=n_reps, seed=seed, cost_scale=cost_scale):
+                                     n_reps=n_reps, seed=seed, cost_scale=cost_scale, bar_size=bar_size):
         simple[i, j], log[i, j] = annual_sharpe(res), log_sharpe(res)
     return simple, log
 
 
-def random_sharpes(bars, exposure, start, end, *, n_strategies, n_reps=1_000, seed, cost_scale=1.0):
+def random_sharpes(bars, exposure, start, end, *, n_strategies, n_reps=1_000, seed, cost_scale=1.0,
+                   bar_size="1d"):
     """Net annual Sharpe of random strategies with the same spells as ``exposure``, shape
     ``(n_reps, n_strategies)`` (protocol 6, benchmarks 3 and 4).
 
@@ -278,10 +293,14 @@ def random_sharpes(bars, exposure, start, end, *, n_strategies, n_reps=1_000, se
     repetition, in order, ``n_strategies`` paths of ``long_flat.shuffle_spells(exposure, rng)``,
     each run with ``backtest.run_positions`` on the same window and costs (``cost_scale``).
     ``seed`` is required (declared, protocol 6). Benchmark 3 = ``n_strategies=1``.
+
+    Intraday (C8): ``exposure`` is the per-bar executed position (``result.bars["executed_position"]``);
+    the spells are shuffled in existing bars, each path runs in the engine on ``bar_size`` with the same
+    costs, and its Sharpe is computed on its calendar-day rows (I3).
     """
     out = np.empty((n_reps, n_strategies))
     for i, j, res in _random_results(bars, exposure, start, end, n_strategies=n_strategies,
-                                     n_reps=n_reps, seed=seed, cost_scale=cost_scale):
+                                     n_reps=n_reps, seed=seed, cost_scale=cost_scale, bar_size=bar_size):
         out[i, j] = annual_sharpe(res)
     return out
 
@@ -477,10 +496,11 @@ def metrics_row(result: BacktestResult) -> dict:
 
 
 def _exposure_pct(result: BacktestResult) -> float:
-    idx = result.daily.index
-    edges = idx.append(pd.DatetimeIndex([result.meta["end"]]))
+    idx = result.bars.index                     # per-bar table (on 1d the same as daily)
+    last = result.meta.get("last_mark_time", result.meta["end"])
+    edges = idx.append(pd.DatetimeIndex([last]))
     dur = np.diff(edges.asi8).astype(float)
-    inside = result.daily["executed_position"].to_numpy(dtype=float) > 0
+    inside = result.bars["executed_position"].to_numpy(dtype=float) > 0
     return float(100 * dur[inside].sum() / dur.sum())
 
 
@@ -698,34 +718,67 @@ class ProtocolReport:
     settings: dict
     notes: list = field(default_factory=list)
     search: dict | None = None      # build_search_report only (Phase 5, code A); None for one variant
+    x3: dict | None = None          # costs × 3, intraday only (protocol I8, C15); None on 1d
 
     def to_markdown(self) -> str:
         """The whole report as one Markdown string, with the same fixed rows for every experiment."""
         return _to_markdown(self)
 
 
+def _strategy_result(bars, rule, start, end, *, cost_scale, target, bar_size):
+    if target is None:
+        return run(bars, rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale, bar_size=bar_size)
+    return run_positions(bars, {"spot": target}, start, end, initial=INITIAL_USDT, cost_scale=cost_scale,
+                         bar_size=bar_size)
+
+
+def fall_inside_day(result: BacktestResult) -> dict:
+    """Largest fall of the equity measured at bar opens, in % and USDT (decision C19; intraday runs).
+
+    The deepest % drawdown of the per-bar equity (``drawdown_stats`` with the running peak starting at the
+    initial balance) and the same fall in USDT. The daily rows (I3) can hide a fall that recovers before
+    00:00 UTC; this line shows it. Informative only: **not requested by the plan**, never changes the
+    label.
+
+    Times (R2 finding H6): each value is placed at the time it was measured. The equity of a bar row is valued
+    at the next existing open (the last row at ``meta["last_mark_time"]``), and the initial balance at the
+    first open, so ``peak_time`` / ``trough_time`` are those opens (a peak at the initial balance gives the
+    first open, not None)."""
+    bars = result.bars
+    marked_at = bars.index[1:].append(pd.DatetimeIndex([result.meta["last_mark_time"]]))
+    equity = pd.Series(bars["equity_usdt"].to_numpy(dtype=float), index=marked_at)
+    first_open = bars.index[0]
+    dd = drawdown_stats(equity, result.meta["initial"], initial_time=first_open)
+    peak = dd["max_dd_pct_peak_time"]
+    return {"pct": dd["max_dd_pct"], "usdt": dd["max_dd_usdt"],
+            "peak_time": first_open if peak is None and dd["max_dd_pct"] > 0 else peak,
+            "trough_time": dd["max_dd_pct_trough_time"], "label": FALL_LABEL}
+
+
 def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, n_trials_after,
               counter_is_floor, sharpe_threshold, dsr_threshold, percentile_threshold, target=None,
-              variant_returns=None):
+              variant_returns=None, bar_size="1d", daily_bars=None):
     """Every number of one cost level. ``target`` (a search): the strategy is that stitched target
-    position, run with ``run_positions``; ``variant_returns`` (a search): the DSR uses both variances."""
-    strat_res = (run(bars, rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale) if target is None
-                 else run_positions(bars, {"spot": target}, start, end, initial=INITIAL_USDT,
-                                    cost_scale=cost_scale))
+    position, run with ``run_positions``; ``variant_returns`` (a search): the DSR uses both variances.
+    Intraday: benchmarks 1-2 run on ``daily_bars`` (1d, C7) and are compared on the same daily dates."""
+    intra = bar_size != intraday.DAILY
+    bench = daily_bars if intra else bars
+    strat_res = _strategy_result(bars, rule, start, end, cost_scale=cost_scale, target=target, bar_size=bar_size)
     res = {"strategy": strat_res,
-           "buy & hold": run(bars, _bh_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale),
-           "SMA(20) fixed": run(bars, _sma20_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)}
+           "buy & hold": run(bench, _bh_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale),
+           "SMA(20) fixed": run(bench, _sma20_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)}
     check_same_dates(res)
     strat = res["strategy"]
-    expo = strat.daily["executed_position"]
-    same_as_sma = position_agreement(expo, res["SMA(20) fixed"].daily["executed_position"]) == 100.0
+    expo = strat.bars["executed_position"]
+    same_as_sma = (False if intra else
+                   position_agreement(expo, res["SMA(20) fixed"].daily["executed_position"]) == 100.0)
     main = seeds[0]
 
     rows = {k: metrics_row(v) for k, v in res.items()}
     # benchmark 3: random with the same exposure (main seed), one account per repetition
     rand_rows, b3, b3_log = [], np.empty((n_reps, 1)), np.empty((n_reps, 1))
     for i, _, r in _random_results(bars, expo, start, end, n_strategies=1, n_reps=n_reps, seed=main,
-                                   cost_scale=cost_scale):
+                                   cost_scale=cost_scale, bar_size=bar_size):
         check_same_dates({"strategy": strat, "random": r})
         m = metrics_row(r)
         b3[i, 0], b3_log[i, 0] = m["sharpe"], log_sharpe(r)
@@ -759,14 +812,14 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
             sh, sh_log = b3, b3_log
         else:
             sh, sh_log = _random_sharpe_pair(bars, expo, start, end, n_strategies=n_variants, n_reps=n_reps,
-                                             seed=sd, cost_scale=cost_scale)
+                                             seed=sd, cost_scale=cost_scale, bar_size=bar_size)
         by_seed[sd] = cell(max_of_n(sh), max_of_n(sh_log))
     random["max of N, main (N = variants)"] = {"N": n_variants, "n_reps": n_reps, "by_seed": by_seed}
     if n_trials_after == n_variants == 1:
         sens, sens_log = b3, b3_log
     else:
         sens, sens_log = _random_sharpe_pair(bars, expo, start, end, n_strategies=n_trials_after,
-                                             n_reps=n_reps, seed=main, cost_scale=cost_scale)
+                                             n_reps=n_reps, seed=main, cost_scale=cost_scale, bar_size=bar_size)
     random["max of N, sensitivity (N = counter after)"] = {
         "N": n_trials_after, "n_reps": n_reps, "seed": main, **cell(max_of_n(sens), max_of_n(sens_log))}
     random["label"] = DERIVED
@@ -807,16 +860,63 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
         ex_best = EX_BEST_YEAR_NOT_APPLICABLE
     # kill switch (plan D9, B15): a sensitivity on the strategy's target position, same costs as the block
     strat_target = rule(bars.loc[:end]) if target is None else target
-    kill = kill_switch.kill_switch_curve(bars, strat_target, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)
-    return {"results": res, "rows": rows, "table": table, "random": random, "uncertainty": unc,
-            "dsr": dsr, "dsr_log": dsr_log, "decomposition": decomposition, "margins": margins,
-            "mixed": mixed, "yearly": yearly, "same_as_sma20": same_as_sma, "cost_scale": cost_scale,
-            "ex_best_year": ex_best, "kill_switch": kill}
+    kill = kill_switch.kill_switch_curve(bars, strat_target, start, end, initial=INITIAL_USDT, cost_scale=cost_scale,
+                                         bar_size=bar_size)
+    out = {"results": res, "rows": rows, "table": table, "random": random, "uncertainty": unc,
+           "dsr": dsr, "dsr_log": dsr_log, "decomposition": decomposition, "margins": margins,
+           "mixed": mixed, "yearly": yearly, "same_as_sma20": same_as_sma, "cost_scale": cost_scale,
+           "ex_best_year": ex_best, "kill_switch": kill}
+    if intra:
+        out["fall_inside_day"] = fall_inside_day(strat)            # C19
+    return out
+
+
+def _check_bar_inputs(bars, bar_size, daily_bars):
+    """Bars checked before any rule sees them (1.2.a), with ``daily_bars`` required for intraday (C7)."""
+    backtest._check_bars(bars, bar_size)
+    if bar_size == intraday.DAILY:
+        if daily_bars is not None:
+            raise ValueError("daily_bars is only for intraday bar sizes: on 1d the benchmarks use bars")
+        return
+    if daily_bars is None:
+        raise ValueError(f"a {bar_size} report needs daily_bars: benchmarks 1-2 run on audited native 1d bars "
+                         "(protocol I6, C7)")
+    backtest._check_bars(daily_bars)
+
+
+def _first_common_day(warm_bars, bars, bench_warm, bench, end):
+    """First day after the longest warm-up of everything compared (7.a); warm-ups counted in the bars of
+    each series (the strategy in its own bars, benchmarks 1-2 in ``bench``)."""
+    hist, bhist = bars.loc[:end].index, bench.loc[:end].index
+    return max(hist[warm_bars], *(bhist[w] for w in bench_warm))
+
+
+def costs_x3(result_x3: BacktestResult) -> dict:
+    """Costs × 3 (protocol I8, C15): annual Sharpe and final equity of the strategy only, informative; no
+    random benchmarks; never an input of the label."""
+    return {"sharpe": annual_sharpe(result_x3), "final_usdt": float(result_x3.daily["equity_usdt"].iloc[-1]),
+            "cost_scale": 3.0, "label": X3_LABEL, "result": result_x3}
+
+
+def _window(strat, bars, warm, longest):
+    meta = strat.meta
+    first_bar = strat.bars.index[0]
+    w = {"start": meta["start"], "end": meta["end"], "n_days": meta["n_days"],
+         "calendar days (B8)": test_days(strat),
+         "warm-up (bars)": warm, "longest warm-up (bars)": longest,
+         "gap_days": meta["gap_days"], "gap_rows": meta["gap_rows"],
+         "signal at the close before the start": (bars.index[bars.index.get_loc(first_bar) - 1],
+                                                  float(strat.bars["target_position"].iloc[0]))}
+    if meta.get("bar_size", intraday.DAILY) != intraday.DAILY:
+        w.update({k: meta[k] for k in ("bar_size", "n_bars", "missing_bars", "late_marks", "empty_days",
+                                        "end_mark_early", "last_mark_time")})
+    return w
 
 
 def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_after, counter_is_floor,
                  n_variants=1, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
-                 n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None) -> ProtocolReport:
+                 n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None, bar_size="1d",
+                 daily_bars=None, decision_points=None) -> ProtocolReport:
     """Run one experiment through ``docs/evaluation-protocol.md`` v1.1 and collect every number it asks.
 
     ``rule(bars) -> signal`` at each close (the convention of ``backtest.run``). The strategy, buy &
@@ -829,12 +929,25 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
     called. Thresholds come from the card (8.1); this function gives margins and flags,
     never the verdict. One fixed variant only: a search over several variants (V (a), effective N,
     walk-forward optimism; 5.3.h) goes through ``build_search_report``.
+
+    Intraday (``bar_size`` "4h" / "1h", protocol v1.2 section 12): ``daily_bars`` (audited native 1d bars)
+    are required for benchmarks 1-2 (C7); metrics on calendar-day rows (I3); benchmarks 3-4 shuffle the
+    strategy's spells in its own bars (C8); costs × 3 (C15) and the fall inside the day (C19) are added as
+    informative lines. ``decision_points`` (required on intraday bars; R2 finding H4): the rule's decision
+    cadence, a function ``index -> booleans`` (e.g. ``intraday.cadence_decision_points``) or
+    ``intraday.EVERY_BAR``; checked before the rule sees any data. The report then runs the causality check of
+    I10 itself: ``backtest.assert_causal`` on the bars up to ``end``, on the dates of C10 for the window
+    ``[start, end)`` taken as one fold (first, middle and last bar, one decision point of the cadence and one
+    bar that does not open at 00:00 UTC). On 1d ``decision_points`` is refused and nothing changes.
     """
     if n_variants != 1:
         raise ValueError("n_variants != 1 is a search: use build_search_report (protocol 5.3.h)")
     if initial != INITIAL_USDT:
         raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
-    backtest._check_bars(bars)                    # before the rule sees any data (protocol 1.2.a)
+    _check_bar_inputs(bars, bar_size, daily_bars)  # before the rule sees any data (protocol 1.2.a)
+    if bar_size == intraday.DAILY and decision_points is not None:
+        raise ValueError("decision_points is only for intraday bar sizes (1d reports are unchanged)")
+    decision_points = intraday.check_decision_points(decision_points, bar_size, "build_report")   # I10, H4
     seeds = list(seeds)
     if not seeds:
         raise ValueError("declare at least one seed (protocol 6)")
@@ -844,30 +957,38 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
         raise ValueError("the counter after this experiment cannot be below its own variants")
     end_ts = backtest._check_end(end)
     start_ts = backtest._check_start(start, end_ts)
-    warm = {"strategy": _warmup(rule, bars, end_ts), "SMA(20) fixed": _warmup(_sma20_rule, bars, end_ts),
-            "buy & hold": _warmup(_bh_rule, bars, end_ts)}
-    longest = max(warm.values())
-    first_ok = bars.loc[:end_ts].index[longest]
+    intra = bar_size != intraday.DAILY
+    bench = daily_bars if intra else bars
+    warm = {"strategy": _warmup(rule, bars, end_ts), "SMA(20) fixed": _warmup(_sma20_rule, bench, end_ts),
+            "buy & hold": _warmup(_bh_rule, bench, end_ts)}
+    if intra:
+        longest = (f"strategy {warm['strategy']} {bar_size} bars; benchmarks 1-2 "
+                   f"{max(warm['SMA(20) fixed'], warm['buy & hold'])} 1d bars")
+        first_ok = _first_common_day(warm["strategy"], bars, (warm["SMA(20) fixed"], warm["buy & hold"]),
+                                     bench, end_ts)
+    else:
+        longest = max(warm.values())
+        first_ok = bars.loc[:end_ts].index[longest]
     if start_ts < first_ok:
-        raise ValueError(f"start {start_ts:%Y-%m-%d} is inside the longest warm-up ({longest} bars): "
+        raise ValueError(f"start {start_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first common day is {first_ok:%Y-%m-%d} (protocol 7.a)")
+    if intra:                          # I10 (C10): the window [start, end) as one fold; R2 finding H4
+        hist = bars.loc[:end_ts]
+        dates = search._fold_check_dates(hist.index, start_ts, end_ts, end_ts, bar_size=bar_size,
+                                         decision_points=decision_points)
+        backtest.assert_causal(rule, hist, dates, bar_size=bar_size, decision_points=decision_points)
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
-              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold)
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold,
+              bar_size=bar_size, daily_bars=daily_bars)
     base = _evaluate(bars, rule, start_ts, end_ts, cost_scale=1.0, seeds=seeds, **kw)
     x2 = _evaluate(bars, rule, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1], **kw)
     strat = base["results"]["strategy"]
-    meta = strat.meta
-    first_day = strat.daily.index[0]
-    window = {"start": meta["start"], "end": meta["end"], "n_days": meta["n_days"],
-              "calendar days (B8)": test_days(strat),
-              "warm-up (bars)": warm, "longest warm-up (bars)": longest,
-              "gap_days": meta["gap_days"], "gap_rows": meta["gap_rows"],
-              "signal at the close before the start": (bars.index[bars.index.get_loc(first_day) - 1],
-                                                       float(strat.daily["target_position"].iloc[0]))}
+    window = _window(strat, bars, warm, longest)
     n5 = min_sample_check(test_days(strat), len(round_trips(strat)))
-    agree = position_agreement(strat.daily["executed_position"],
-                               base["results"]["SMA(20) fixed"].daily["executed_position"])
+    agree = (float("nan") if intra else          # different bar sizes: see not_applicable (I6)
+             position_agreement(strat.daily["executed_position"],
+                                base["results"]["SMA(20) fixed"].daily["executed_position"]))
     labels = {"backtest results (table, costs, balances)": MEASURED,
               "SE, CIs, PSR, DSR, USDT decomposition": DERIVED,
               "random benchmarks (simulated; 9.b has no separate label)": DERIVED,
@@ -877,17 +998,36 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
              "calendar days (B8).",
              "Costs × 2 uses only the main seed for the random benchmarks.",
              "CAGR uses years = calendar days / 365 (3.1.e)."]
+    not_applicable = dict(NOT_APPLICABLE)
+    x3 = None
+    if intra:
+        notes += _intraday_notes(bar_size)
+        not_applicable["position agreement with the SMA(20) (6.a)"] = AGREEMENT_NOT_APPLICABLE.format(bar_size=bar_size)
+        x3 = costs_x3(_strategy_result(bars, rule, start_ts, end_ts, cost_scale=3.0, target=None, bar_size=bar_size))
+    settings = {"protocol version": PROTOCOL_VERSION,
+                "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
+                "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
+                "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
+                "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
+                "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}",
+                "bar_size": bar_size}
+    if intra:
+        settings["benchmarks 1-2"] = "native 1d bars (daily_bars), compared on the same daily dates (I6, C7)"
+        settings["decision points (I10)"] = (decision_points if isinstance(decision_points, str) else
+                                             getattr(decision_points, "__name__", repr(decision_points)))
     return ProtocolReport(
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
-        not_applicable=dict(NOT_APPLICABLE),
-        settings={"protocol version": PROTOCOL_VERSION,
-                  "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
-                  "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
-                  "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
-                  "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
-                  "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}"},
-        notes=notes)
+        not_applicable=not_applicable, settings=settings, notes=notes, x3=x3)
+
+
+def _intraday_notes(bar_size) -> list:
+    return [f"{bar_size} bars: every metric, the DSR, the bootstrap, the benchmark comparison and the in-sample "
+            "selection use one row per calendar day, valued at 00:00 UTC (protocol I3, C1); √365 and n_obs = days.",
+            "Exposure, round trips and the spells of benchmarks 3-4 are measured on the bars (C8); benchmarks 1-2 "
+            "run on native 1d bars (C7).",
+            "End of the window (C2): the bar that opens at `end` gives only the last price; the bars after it on "
+            "that day are not used."]
 
 
 SEARCH_NOT_APPLICABLE_REMOVED = ("walk-forward optimism (4.3.a)", "rolling walk-forward, 2 years (4.1.d)",
@@ -925,7 +1065,8 @@ def _fold_table(sr, variants, folds, result) -> pd.DataFrame:
 def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor,
                         purge_days=21, label_horizon_days=None, rolling_years=2, sharpe_threshold=None,
                         dsr_threshold=0.95, percentile_threshold=95, n_reps=1_000, initial=INITIAL_USDT,
-                        name="search", now=None) -> ProtocolReport:
+                        name="search", now=None, bar_size="1d", daily_bars=None,
+                        label_horizon_bars=None) -> ProtocolReport:
     """Grade a search over several variants (protocol v1.1, 5.3.h; phase 5 plan D7, code A).
 
     ``variants``: an ordered list of ``search.Variant`` (at least 2; unique names). ``test_periods``:
@@ -957,15 +1098,21 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     ``train_start`` must be after the warm-up of every fixed rule and of the benchmarks (as ``start``
     in ``build_report``); each refitted ``rule_k`` is checked at its own training start. Gives margins
     and flags, never the verdict.
+
+    Intraday (``bar_size`` "4h" / "1h"; protocol v1.2 section 12): as in ``build_report`` (``daily_bars``
+    required for benchmarks 1-2, C7; daily rows for every metric and for the selection, I3; spells in bars,
+    C8; costs × 3, C15; fall inside the day, C19). The label horizon may be given in bars
+    (``label_horizon_bars``), converted to days for the purge with ``intraday.bars_to_days`` (I5, C9).
     """
     if initial != INITIAL_USDT:
         raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
-    backtest._check_bars(bars)                    # before any rule sees any data (protocol 1.2.a)
+    _check_bar_inputs(bars, bar_size, daily_bars)   # before any rule sees any data (protocol 1.2.a)
     seeds = list(seeds)
     if not seeds:
         raise ValueError("declare at least one seed (protocol 6)")
     for sd in seeds:
         _check_seed(sd)
+    label_horizon_days = search.label_horizon_in_days(label_horizon_days, label_horizon_bars, bar_size)
     variants = search.check_variants(variants, label_horizon_days)
     purge = search.check_purge(purge_days, label_horizon_days)
     folds, end_ts = search.check_folds(test_periods)
@@ -977,15 +1124,23 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     start_ts = folds[0][0]
     if train_ts >= start_ts:
         raise ValueError("train_start must be before the first test period")
+    intra = bar_size != intraday.DAILY
+    bench = daily_bars if intra else bars
     warm = {v.name: search.first_valid_position(v.rule, bars, end_ts) for v in variants if not v.refit}
-    warm.update({"SMA(20) fixed": _warmup(_sma20_rule, bars, end_ts), "buy & hold": _warmup(_bh_rule, bars, end_ts)})
-    longest = max(warm.values())
-    first_ok = bars.loc[:end_ts].index[longest]
+    warm.update({"SMA(20) fixed": _warmup(_sma20_rule, bench, end_ts), "buy & hold": _warmup(_bh_rule, bench, end_ts)})
+    if intra:
+        own = max([warm[v.name] for v in variants if not v.refit], default=0)
+        longest = (f"variants {own} {bar_size} bars; benchmarks 1-2 "
+                   f"{max(warm['SMA(20) fixed'], warm['buy & hold'])} 1d bars")
+        first_ok = _first_common_day(own, bars, (warm["SMA(20) fixed"], warm["buy & hold"]), bench, end_ts)
+    else:
+        longest = max(warm.values())
+        first_ok = bars.loc[:end_ts].index[longest]
     if train_ts < first_ok:
-        raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest} bars): "
+        raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first possible day is {first_ok:%Y-%m-%d} (protocol 7.a)")
 
-    kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days)
+    kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days, bar_size=bar_size)
     main = search.run_search(bars, variants, folds, end_ts, mode="expanding", **kw_s)
     roll = search.run_search(bars, variants, folds, end_ts, mode="rolling", rolling_years=rolling_years, **kw_s)
     var_res = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT)
@@ -996,7 +1151,8 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
 
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
-              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, target=main.target)
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, target=main.target,
+              bar_size=bar_size, daily_bars=daily_bars)
     base = _evaluate(bars, None, start_ts, end_ts, cost_scale=1.0, seeds=seeds, variant_returns=variant_returns, **kw)
     x2 = _evaluate(bars, None, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1],
                    variant_returns=variant_returns_x2, **kw)
@@ -1007,7 +1163,8 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         raise AssertionError("an out-of-sample row belongs to no fold")
 
     oos_main = annual_sharpe(strat)
-    roll_res = run_positions(bars, {"spot": roll.target}, start_ts, end_ts, initial=INITIAL_USDT, cost_scale=1.0)
+    roll_res = run_positions(bars, {"spot": roll.target}, start_ts, end_ts, initial=INITIAL_USDT, cost_scale=1.0,
+                             bar_size=bar_size)
     oos_roll = _sharpe_or_nan(daily_returns(roll_res))
     is_main = [float(main.in_sample_sharpes[k, c]) for k, c in enumerate(main.chosen)]
     is_roll = [float(roll.in_sample_sharpes[k, c]) for k, c in enumerate(roll.chosen)]
@@ -1032,17 +1189,11 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         "effective_n": d["effective_n"], "flat_variants": d["flat_variants"], "n_trials_after": n_trials_after,
         "effective_n_note": EFFECTIVE_N_NOTE, "label": DERIVED}
 
-    meta = strat.meta
-    first_day = strat.daily.index[0]
-    window = {"start": meta["start"], "end": meta["end"], "n_days": meta["n_days"],
-              "calendar days (B8)": test_days(strat),
-              "warm-up (bars)": warm, "longest warm-up (bars)": longest,
-              "gap_days": meta["gap_days"], "gap_rows": meta["gap_rows"],
-              "signal at the close before the start": (bars.index[bars.index.get_loc(first_day) - 1],
-                                                       float(strat.daily["target_position"].iloc[0]))}
+    window = _window(strat, bars, warm, longest)
     n5 = min_sample_check(test_days(strat), len(round_trips(strat)))
-    agree = position_agreement(strat.daily["executed_position"],
-                               base["results"]["SMA(20) fixed"].daily["executed_position"])
+    agree = (float("nan") if intra else          # different bar sizes: see not_applicable (I6)
+             position_agreement(strat.daily["executed_position"],
+                                base["results"]["SMA(20) fixed"].daily["executed_position"]))
     labels = {"backtest results (table, costs, balances)": MEASURED,
               "SE, CIs, PSR, DSR, USDT decomposition, effective N, optimism": DERIVED,
               "random benchmarks (simulated; 9.b has no separate label)": DERIVED,
@@ -1058,19 +1209,28 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
              "Costs × 2 uses only the main seed for the random benchmarks.",
              "CAGR uses years = calendar days / 365 (3.1.e)."]
     not_applicable = {k: v for k, v in NOT_APPLICABLE.items() if k not in SEARCH_NOT_APPLICABLE_REMOVED}
+    settings = {"protocol version": PROTOCOL_VERSION,
+                "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
+                "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
+                "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
+                "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
+                "train_start": f"{train_ts:%Y-%m-%d}", "purge_days": purge,
+                "label_horizon_days": label_horizon_days, "rolling_years": rolling_years,
+                "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}",
+                "bar_size": bar_size}
+    x3 = None
+    if intra:
+        notes += _intraday_notes(bar_size)
+        not_applicable["position agreement with the SMA(20) (6.a)"] = AGREEMENT_NOT_APPLICABLE.format(bar_size=bar_size)
+        settings["benchmarks 1-2"] = "native 1d bars (daily_bars), compared on the same daily dates (I6, C7)"
+        if label_horizon_bars is not None:
+            settings["label_horizon_bars"] = label_horizon_bars
+        x3 = costs_x3(_strategy_result(bars, None, start_ts, end_ts, cost_scale=3.0, target=main.target,
+                                       bar_size=bar_size))
     return ProtocolReport(
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
-        not_applicable=not_applicable,
-        settings={"protocol version": PROTOCOL_VERSION,
-                  "seeds": seeds, "main seed": seeds[0], "n_reps": n_reps, "n_variants": n_variants,
-                  "n_trials_after": n_trials_after, "counter_is_floor": counter_is_floor,
-                  "sharpe_threshold": sharpe_threshold, "dsr_threshold": dsr_threshold,
-                  "percentile_threshold": percentile_threshold, "initial (USDT)": initial,
-                  "train_start": f"{train_ts:%Y-%m-%d}", "purge_days": purge,
-                  "label_horizon_days": label_horizon_days, "rolling_years": rolling_years,
-                  "bootstrap": f"block {BOOT_BLOCK}, {BOOT_N:,} resamples, level {BOOT_LEVEL}"},
-        notes=notes, search=search_out)
+        not_applicable=not_applicable, settings=settings, notes=notes, search=search_out, x3=x3)
 
 
 # --- Markdown and plots -----------------------------------------------------------------------
@@ -1151,6 +1311,10 @@ def _md_eval(ev: dict, title: str) -> list:
     out.append(f"- Against {mx['benchmark']}: Sharpe difference {mx['sharpe_diff']:+.3f}, final-balance difference "
                f"{mx['balance_diff']:+,.2f} USDT; mixed: {'yes' if mx['mixed'] else 'no'}")
     out += [_md_ex_best_year(ev["ex_best_year"]), _md_kill_switch(ev["kill_switch"])]
+    if "fall_inside_day" in ev:
+        f = ev["fall_inside_day"]
+        out.append(f"- Largest fall measured at bar opens (inside the day): {100 * f['pct']:.2f}% = "
+                   f"{f['usdt']:,.2f} USDT ({f['label']})")
     yr = ev["yearly"].map(lambda x: f"{100 * x:.1f}")
     out += ["", "Net return per calendar year, % (informative):", "", _md_table(yr.rename_axis("year")), ""]
     return out
@@ -1220,12 +1384,21 @@ def _to_markdown(rep: ProtocolReport) -> str:
            f"- Signal at the close before the start ({w['signal at the close before the start'][0]:%Y-%m-%d}): "
            f"{w['signal at the close before the start'][1]:g}",
            f"- Warm-up (bars): {w['warm-up (bars)']}; longest {w['longest warm-up (bars)']}",
-           f"- Missing calendar days inside the window: {w['gap_days']} (rows spanning > 1 day: {w['gap_rows']})", "",
+           f"- Missing calendar days inside the window: {w['gap_days']} (rows spanning > 1 day: {w['gap_rows']})"
+           if "bar_size" not in w else
+           f"- {w['bar_size']} bars: {w['n_bars']:,} bars; missing bars {w['missing_bars']} (bar rows spanning > 1 "
+           f"bar: {w['gap_rows']}); days with no bar {w['empty_days']}; days whose first bar is not at 00:00 "
+           f"{w['late_marks']}; last price at {w['last_mark_time']:%Y-%m-%d %H:%M} UTC (bar at the end missing: "
+           f"{'yes' if w['end_mark_early'] else 'no'}). Rows are calendar days valued at 00:00 UTC (I3, C1)", "",
            "### Labels (9.b)", ""]
     out += [f"- {k}: {v}" for k, v in rep.labels.items()]
     out += [""]
     out += _md_eval(rep.base, "Base costs")
     out += _md_eval(rep.x2, "Costs × 2 (2.3.a)")
+    if rep.x3 is not None:
+        out += ["### Costs × 3 (I8)", "",
+                f"- Strategy at costs × 3: annual Sharpe {rep.x3['sharpe']:.3f}; final balance "
+                f"{rep.x3['final_usdt']:,.2f} USDT ({rep.x3['label']})", ""]
     if rep.search is not None:
         out += _md_search(rep.search)
     n5 = rep.n5
@@ -1233,7 +1406,9 @@ def _to_markdown(rep: ProtocolReport) -> str:
             f"- Test days {n5['n_test_days']:,} (calendar, B8; ≥ 730 needed: {'yes' if n5['days_ok'] else 'no'}); round trips "
             f"{n5['n_round_trips']} (≥ 30 needed: {'yes' if n5['round_trips_ok'] else 'no'}); verdict forced to "
             f"inconclusive: {'yes' if n5['inconclusive_forced'] else 'no'}",
-            f"- Position agreement with the fixed SMA(20) (D2.e): {rep.position_agreement_sma20:.1f}% of days", "",
+            (f"- Position agreement with the fixed SMA(20) (D2.e): {rep.position_agreement_sma20:.1f}% of days"
+             if not np.isnan(rep.position_agreement_sma20) else
+             "- Position agreement with the fixed SMA(20) (D2.e): see Not applicable"), "",
             "### Not applicable", ""]
     out += [f"- {k}: {v}" for k, v in rep.not_applicable.items()]
     out += ["", "### Settings", ""] + [f"- {k}: {v}" for k, v in rep.settings.items()]

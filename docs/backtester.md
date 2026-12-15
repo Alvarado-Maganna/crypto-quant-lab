@@ -9,6 +9,10 @@ sections 3.2, 3.4, 3.5 and 9).
 **Phase 5 close — 2026-12-11:** F8.1 and the Phase 5 signals (`src/f81_ridge.py`, `src/phase5_signals.py`; section
 3.7), shape-change leak tests (section 3.4), test table (section 6), Phase 5 verification (section 7), status of
 section 9, and how to run notebooks reproducibly (section 11).
+**Phase 6, M2 — 2026-12-15:** 4h and 1h bars besides 1d (`src/intraday.py` and a `bar_size` argument in
+`src/backtest.py`, `src/report.py`, `src/search.py`, `src/kill_switch.py`, `src/verdict.py`, `src/features.py`;
+section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `cql-venv` with a built-in smoke test
+(sections 10 and 11). Decisions C1–C20: [`experiments/intraday-code-decisions-f6.md`](../experiments/intraday-code-decisions-f6.md).
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
 **DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
@@ -26,7 +30,8 @@ Contents:
 [8. Limits](#8-limits) ·
 [9. What is missing for Phase 5](#9-what-is-missing-for-phase-5) ·
 [10. How to run an experiment with it](#10-how-to-run-an-experiment-with-it) ·
-[11. Running notebooks reproducibly](#11-running-notebooks-reproducibly)
+[11. Running notebooks reproducibly](#11-running-notebooks-reproducibly) ·
+[12. Intraday bars (Phase 6, M2)](#12-intraday-bars-phase-6-m2)
 
 ---
 
@@ -409,7 +414,7 @@ functions and do not change them. Their tests use synthetic data only (section 6
 
 | Module | What it holds |
 |---|---|
-| [`src/f81_ridge.py`](../src/f81_ridge.py) | F8.1 (card 26; code decisions E1–E17 of `experiments/f81-run-decisions-f5.md`): `f81_features` (x1 `dist_ma200`, x2 `sigma30`, x3 `drawdown200`, x4 `dist_high20` at each close; windows count rows), `f81_label` (y = ln(open_{t+1+h} / open_{t+1}), h = 30), `ridge_fit` (unpenalized intercept), `weekly_signal` (the Sunday decision, carried through the week), `make_ridge_rule` / `make_benchmark_rule` (`make_rule(train_bars) -> rule` for `search.Variant`; fitted on the purged training bars only), `benchmark_oos` (B1–B4 one feature each, B5 equal weights; refitted per fold, costs × 1 and × 2) and `criterion_iv` (criterion (iv) of card 26 as a `verdict.Criterion`) |
+| [`src/f81_ridge.py`](../src/f81_ridge.py) | F8.1 (card 26; code decisions E1–E17 of `experiments/f81-run-decisions-f5.md`): `f81_features` (x1 `dist_ma200`, x2 `sigma30`, x3 `drawdown200`, x4 `dist_high20` at each close; windows count rows), `f81_label` (y = ln(open_{t+1+h} / open_{t+1}), h = 30), `ridge_fit` (unpenalized intercept), `weekly_signal` (the Sunday decision, carried through the week; daily bars only, R2 finding H3), `make_ridge_rule` / `make_benchmark_rule` (`make_rule(train_bars) -> rule` for `search.Variant`; fitted on the purged training bars only), `benchmark_oos` (B1–B4 one feature each, B5 equal weights; refitted per fold, costs × 1 and × 2) and `criterion_iv` (criterion (iv) of card 26 as a `verdict.Criterion`) |
 | [`src/phase5_signals.py`](../src/phase5_signals.py) | `f62_signal` (F6.2 extreme funding, card 25), `f43_signal` (F4.3 Donchian breakouts, card 27), `f61_signal` (F6.1 carry on/off state, card 28) and `preflight_counts` (round-trip counts from a signal's positions only, never prices; plan D4). Decisions P5, P8, P13, P14 of `experiments/cards-decisions-f5.md`; funding is read only from the `funding_day` column of the bars (protocol v1.1, 1.2.c) |
 
 Any change to the definitions in these modules after the cards' preflight or run is another trial for the cards that
@@ -489,6 +494,12 @@ Also:
   `build_report` runs with the extra column.
   - **The closure limit stays:** code cannot force a rule to read the series from `bars` instead of from a variable it
     closes over; such a rule escapes both the `end` cut and `assert_causal`. Reviewers check it by reading the rule.
+  - **Missing values on intraday bars (Phase 6 M2, R2 finding H2).** On 4h / 1h bars NaN values are accepted and not
+    filled (C12), but `join_non_candle` warns with three counts of bars without a value: before the first value, in
+    the middle, after the last value (`features.missing_value_counts(values, start, end)` gives them for any window
+    `[start, end)`). A rule that reads NaN as 0 (for example `(funding < c).astype(float)`) fills without saying so,
+    and the engine does not notice. **Every card that uses an external series must report these three counts over
+    its window and say how its rule treats NaN** (no decision, flat, or carry the last position).
 - **Doors that are closed on purpose** (`NotImplementedError`):
 
   | Door | Message | Where |
@@ -525,7 +536,12 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_search.py`](../tests/test_search.py) | 23 | Phase 5 code A: effective N (identical 1, independent 4, correlation 0.5 → 2.5, HAND); selection with ties and NaN (HAND); every out-of-sample row in exactly one fold; stitching with one paid switch (HAND); purge (fold from 2021-01-01, 21 days → last training date 2020-12-10, HAND); a leak test (prices × 10 from `a_3` on change nothing decided before); end to end with 3 identical variants (= the fixed rule, effective N 1, V (a) 0, DSR (a) = PSR) and with a refitted variant; input errors; `fit_standardizer` (HAND); V (a) of the costs × 2 block recomputed at costs × 2; R2 fixes: a flat variant (Sharpe 0 in V (a), out of the effective N), `dsr == dsr_min`, the in-sample cut of fixed and refitted rules (spy on the dates read + prices × 10 after the cut), bars covering the window |
 | [`tests/test_f81_ridge.py`](../tests/test_f81_ridge.py) | 51 | Phase 5 F8.1 (card 26): HAND values for `ridge_fit`, `weekly_signal` (Sundays only), the four features, the label, the training rows and the model fit; predictions only where every feature is defined; training features equal prediction features; the card's defaults; causality of the rules; the × 10 leak test and, post-run (`ee72e16`, R5 findings 3, 4), the shape-change leak test and the Sunday causality checks (section 3.4); mutations that must fail (≥ instead of >, ddof 0, label h − 1, a feature read with shift −1, the standardizer fitted on all bars); `benchmark_oos`, `criterion_iv` and input errors |
 | [`tests/test_phase5_signals.py`](../tests/test_phase5_signals.py) | 50 | Phase 5 signals (cards 25, 27, 28): HAND cases of `f62_signal`, `f43_signal` and `f61_signal` with their boundaries (entry equal to the channel, mean equal to θ) and argument errors; causality, a "reads tomorrow" mutation, funding read only from the column of `bars`; `preflight_counts` (HAND, open run at the end, rows not calendar days) and equal to the engine's round trips |
-| **Total in this table** | **348** | The full suite collects **819** tests in 31 files (MEASURED, `pytest --collect-only -q`, Phase 5 close); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
+| [`tests/test_intraday_engine.py`](../tests/test_intraday_engine.py) | 61 | Phase 6 M2: `src/intraday.py` helpers (bar sizes, grid, incomplete bars, bars → days, 28h cadence HAND); the HAND cases H1–H7 of the daily rows (mark at the first open of the day, late mark, empty day, end mark early, gaps hold the position, costs on the right day); an independent loop on 32 gappy series (equity, daily costs, `late_marks`, `empty_days`, `end_mark_early`; the bar at start or end missing; R2 finding H7); causality off midnight and at decision points; holdout and `end` guards on 4h/1h; the kill switch on daily rows |
+| [`tests/test_intraday_features.py`](../tests/test_intraday_features.py) | 13 | Phase 6 M2: `bar_funding_signal` (HAND: 3 prints strictly before the close, a print exactly at the close is not used, missing print → NaN; 1d equals `daily_funding_signal`); `join_non_candle` on 4h (exact-time join, grid check, missing timestamps refused, NaN counted) |
+| [`tests/test_intraday_report.py`](../tests/test_intraday_report.py) | 26 | Phase 6 M2: report on 4h bars: Sharpe, DSR and N obs on daily rows; bootstrap blocks of 20 days; benchmarks 1–2 on the 1d bars with the same dates; random spells in bars; costs × 3; largest fall inside a day; search on daily rows with the purge in days and causality checks off midnight; `run_status` values in `verdict` |
+| [`tests/test_run_notebook.py`](../tests/test_run_notebook.py) | 15 | Phase 6 M2: `scripts/run_notebook.py` with a fake kernel and a fake clock: versions read from `requirements.txt`, wrong interpreter or version stops before any cell and leaves the file byte-identical, missing kernel, `--smoke-only`, cells run in order and outputs written; R2 finding H1: a 2-hour silence that ends well, the wall-clock limit per cell, a dead kernel, Ctrl+C and a cell error each save an error in that cell, leave the later cells empty and keep no output of an earlier run; `--cell-timeout-hours` and the exit code |
+| [`tests/test_intraday_r2.py`](../tests/test_intraday_r2.py) | 46 | Phase 6 M2, after the R2 review (H2–H7): missing-value counts and the `join_non_candle` warning; `weekly_signal` refuses intraday bars; declared decision points on intraday bars (`assert_causal`, `Variant`, `run_search`, `build_report`, which runs `assert_causal` itself on the C10 dates); bars with more hours than declared; fall-inside-the-day times; leak tests cut at the 6 opens of 4h bars for the engine, the kill switch and benchmarks 1–4; N5 with many bars and 8 hand-counted round trips; a small 1h search report end to end |
+| **Total in this table** | **509** | The full suite collects **980** tests in 36 files (MEASURED, `pytest --collect-only -q`, Phase 6 M2 after the R2 review); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -627,9 +643,9 @@ Fractional size (point 4) was not needed either (cards 29–30 did not run).
    own `now_utc()` (8.1.d); any non-candle input enters as an extra column of `bars`, checked with
    `assert_no_holdout(obj, require_dev=True)` (1.2.c).
 4. **Commit the notebook without outputs** (the "pre-run commit", protocol v1.1, 8.1.b).
-5. Run it **once**, top to bottom, on a fresh kernel: `python scripts/run_notebook.py notebooks/<NN>_<name>.ipynb`.
-   That script starts the kernel named `python3`, which on the owner's machine is the system Python, not `.venv`:
-   run the smoke test of section 11 first, or use the `nbconvert` command of section 11 with `cql-venv`.
+5. Run it **once**, top to bottom, on a fresh kernel:
+   `.venv\Scripts\python.exe scripts/run_notebook.py notebooks/<NN>_<name>.ipynb`. The script uses the kernel
+   `cql-venv` and runs its smoke test first (section 11); if the test fails, no cell runs and the file is not touched.
 6. **Commit the notebook with its outputs** (the "run commit").
 7. Fill sections 6–9 of the card, citing both commits and the start and end times printed by the notebook; update the
    counter row's status to "run (date)".
@@ -643,7 +659,8 @@ Fractional size (point 4) was not needed either (cards 29–30 did not run).
 A notebook that pins numpy (as notebook 26 does: numpy 2.5.4, `requirements.txt`) must run on the `.venv`
 interpreter. The default `python3` kernel can be the system Python: the first execution attempt of notebook 26 was
 stopped by its numpy assertion under the system kernel (numpy 2.3.3), before any data was loaded (card 26, section 8
-(a); R5 finding 2).
+(a); R5 finding 2). Since Phase 6 M2 (decision C20) `scripts/run_notebook.py` always uses the kernel `cql-venv` and
+checks it before running anything.
 
 1. **Create the kernelspec `cql-venv`** once, pointing to the `.venv` interpreter (standard ipykernel command; it
    matches the kernelspec used for the notebook 26 run):
@@ -652,28 +669,78 @@ stopped by its numpy assertion under the system kernel (numpy 2.3.3), before any
    .venv\Scripts\python.exe -m ipykernel install --user --name cql-venv --display-name "crypto-quant-lab .venv"
    ```
 
-   `jupyter kernelspec list` should then show `cql-venv`, and its `kernel.json` should start
-   `.venv\Scripts\python.exe`.
-2. **Smoke test before any run.** Run a two-line script through the kernel and confirm that it reports the `.venv`
-   interpreter and numpy 2.5.4:
+2. **Smoke test** (built into the script). Before the first cell, the script runs a short check in the same kernel:
+   the kernel's Python must be `.venv\Scripts\python.exe`, and numpy and pandas must have the versions pinned in
+   `requirements.txt` (read from the file). To run only this check:
 
    ```
-   # smoke.py (outside the repo):  import sys, numpy; print(sys.executable); print("numpy", numpy.__version__)
-   jupyter run --kernel=cql-venv smoke.py
+   .venv\Scripts\python.exe scripts/run_notebook.py --smoke-only
    ```
 
-   Expected: `...\crypto-quant-lab\.venv\Scripts\python.exe` and `numpy 2.5.4`. Anything else: stop, do not run the
-   notebook.
-3. **Run the notebook** with that kernel:
+   If the kernel does not exist or the check fails, the script stops with the reason: no cell runs and the notebook
+   file is left byte for byte as it was.
+3. **Run the notebook**:
 
    ```
-   jupyter nbconvert --to notebook --execute --ExecutePreprocessor.kernel_name=cql-venv notebooks/<NN>_<name>.ipynb
+   .venv\Scripts\python.exe scripts/run_notebook.py notebooks/<NN>_<name>.ipynb
    ```
 
-   Without `--inplace`, nbconvert writes a copy `<name>.nbconvert.ipynb` next to the notebook. `jupyter` and
-   `nbconvert` are not in `requirements.txt` (MEASURED 2026-12-11: `jupyter` comes from the system Python's
-   install, nbconvert 7.16.6); only the kernel needs `.venv`.
+   After the smoke test passes, the outputs and execution counts of every code cell are cleared, then every code
+   cell runs in order on a new kernel and the outputs are written back into the same file. There is no limit on
+   silence: a cell may work for hours without printing (R2 finding H1). The script waits in short steps, checks
+   after each silent step that the kernel is still alive, and prints every 5 minutes (`--progress-s`) which cell is
+   running and for how long. Each cell has a wall-clock limit, 12 hours by default
+   (`--cell-timeout-hours 24` to change it). If the limit is reached, the kernel dies, the run is interrupted
+   (Ctrl+C) or a cell raises, that cell gets an error output that says what happened (`CellTimeout`, `KernelDied`,
+   `KeyboardInterrupt` or the cell's own error), the cells after it stay empty, the kernel is shut down and the
+   script exits with code 1: no output of an earlier run is left next to new numbers. The notebook is read and written with `nbformat` (pinned in
+   `requirements.txt`); `jupyter_client` comes with `ipykernel`. `jupyter` and `nbconvert` are not needed. The script
+   can also be launched with another Python that has `nbformat` and `jupyter_client` (MEASURED 2026-12-15: the
+   system Python passes `--smoke-only` too), because the cells always run on `cql-venv` and the smoke test checks it.
 
 **Notebook 26** reproduces from commit `2663f2b` (code pinned at `ed45919`) with the kernel `cql-venv`. At HEAD its pin
 assertion (`git diff ed45919 HEAD -- src/ tests/` empty) fails by design, because `tests/test_f81_ridge.py` gained the
 post-run shape-change leak test (`ee72e16`; section 3.4). The notebook is not edited and is not re-executed.
+
+---
+
+## 12. Intraday bars (Phase 6, M2)
+
+The engine accepts `bar_size="4h"` or `"1h"` besides `"1d"` (the default; every 1d result is unchanged, only the
+protocol stamp moves to v1.2 and `settings` gains `bar_size`). The decisions are C1–C20 of
+[`experiments/intraday-code-decisions-f6.md`](../experiments/intraday-code-decisions-f6.md); no strategy runs here and
+every test uses synthetic bars.
+
+- **One row per calendar day (C1).** The position can change at every bar open, but the money is read once a day:
+  the mark of day D is the first existing open of D (before the trades of that bar), or the last open before D if D
+  has no bar. Daily row D runs from the mark of D to the mark of D + 1. `meta` counts `late_marks` (the first bar of
+  the day is not at 00:00), `empty_days` and `end_mark_early`; `BacktestResult.bars` keeps the bar-level table.
+- **Statistics on the daily rows (C9, C17).** Sharpe, DSR, number of observations, bootstrap (blocks of 20 days)
+  and the in-sample cuts use the daily rows and calendar dates, as on 1d; the purge is at least
+  max(21, `bars_to_days(label horizon)`) days.
+- **Inputs.** `end` is a date ≤ 2025-11-30 (C2); incomplete bars raise and can be dropped with
+  `intraday.drop_incomplete_bars` (C5); a bar with more hours than its declared size (4h bars declared as `"1h"`)
+  raises too (R2 finding H5); missing bars are reported, not filled, and the position is held (C6).
+- **Benchmarks (C7, C8).** Buy & hold and SMA(20) run on the native 1d bars (`daily_bars`) over the same daily dates;
+  the random benchmark shuffles spells in bars. Position agreement with SMA(20) is "not applicable" intraday.
+- **Causality (C10, C11).** `assert_causal` needs a check date off midnight and, with a cadence, a decision point;
+  `intraday.cadence_decision_points` gives the 28h cadence by open time, anchored on Sunday 00:00. On intraday bars
+  every rule **declares its decision points** (R2 finding H4): a cadence function or `intraday.EVERY_BAR` ("decides
+  at every bar"); `assert_causal`, `search.run_search` (each `Variant.decision_points`) and `build_report`
+  (`decision_points=`) raise a clear error without it. `build_report` on intraday bars runs `assert_causal` itself,
+  on the C10 dates of the window `[start, end)` taken as one fold. On 1d nothing changes.
+- **Funding (C12).** `features.bar_funding_signal` sums the 3 scheduled prints strictly before the bar's close
+  (NaN if one is missing); `join_non_candle(..., bar_size)` joins at the exact bar time and warns with the counts of
+  missing values (section 5).
+- **Report extras (C15, C19).** A costs × 3 block (informative) and the largest fall inside a day; its peak and
+  trough times are the opens where those values were measured, and the initial balance sits at the first open (R2
+  finding H6).
+- **Kill switch (C16).** Checked on the daily rows; the sale is at 00:00 of D + 2.
+- **Verdict (C14).** The new `run_status` values "not run — data gate", "not run — cost gate" and "not run —
+  condition not met" (like "not run — N5 by design") give the label "not evaluable".
+- **Pending for M3, before card 32 (F8.1-4h) is sealed (R2 finding H3).** The F8.1 route is still 1d only.
+  `f81_ridge.weekly_signal` now raises on more than one bar per day (on 4h it would decide at the 6 Sunday bars
+  instead of following the 28 h cadence of C11). Still to do in M3: pass `bar_size` in `f81_ridge.benchmark_oos`
+  (today it calls `search.run_search` without it, which fails on 4h bars) and build the 4h signal with
+  `intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(index))`, declared as the variants'
+  `decision_points`.

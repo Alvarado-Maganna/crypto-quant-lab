@@ -12,6 +12,12 @@ use that value is the close of k+1, and the sale happens at the open of k+2. The
 re-entered. A trigger on the last active row has no exit.
 
 The switch is valued once a day at the open: it does not see intraday falls.
+
+Intraday bars (Phase 6, decision C16; protocol v1.2 KS1): the switch is evaluated on the **daily rows** of
+the run (equity at 00:00 UTC, decision C1), with the same calendar-day timing: a trigger on the row of day D
+(valued at 00:00 of D + 1) sets the target to 0 from the bar whose decision is executed at 00:00 of D + 2
+(``target[open >= D + 2 days - bar length] = 0``; on 1d this is ``target[open > D]``, unchanged). Still only a
+sensitivity: the owner has not chosen the rule for paper trading.
 """
 
 from __future__ import annotations
@@ -19,7 +25,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src import backtest
+from src import backtest, intraday
 from src.validation import DEV_END
 
 # Plan D9: owner's assumption, tied to "1x, 100% of the capital" (the Phase 4-5 sizing). The real
@@ -33,15 +39,17 @@ EXIT_ALREADY_FLAT = "already flat at the trigger"
 EXIT_LAST_ROW = "triggered on the last row"
 
 
-def _run(bars, target, start, end, *, initial, cost_scale, cost):
+def _run(bars, target, start, end, *, initial, cost_scale, cost, bar_size):
     legs = {backtest.SPOT_LEG: target}
     if cost is None:
-        return backtest.run_positions(bars, legs, start, end, initial=initial, cost_scale=cost_scale)
-    return backtest._run_positions(bars, legs, start, end, initial=initial, cost=cost, cost_scale=cost_scale)
+        return backtest.run_positions(bars, legs, start, end, initial=initial, cost_scale=cost_scale,
+                                      bar_size=bar_size)
+    return backtest._run_positions(bars, legs, start, end, initial=initial, cost=cost, cost_scale=cost_scale,
+                                   bar_size=bar_size)
 
 
 def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0,
-                      cost_scale=1.0, cost=None) -> dict:
+                      cost_scale=1.0, cost=None, bar_size="1d") -> dict:
     """The equity curve with the kill switch (B15), next to the curve without it.
 
     ``target``: the spot leg's target position on ``bars.loc[:end]`` (as ``backtest.run_positions``).
@@ -55,11 +63,13 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
     "triggered on the last row"), ``exit_caused_by_switch`` (True only if that sale is not among the
     sales of ``result_without``, i.e. the strategy would not have sold then anyway; False otherwise),
     ``final_usdt``, ``final_usdt_without``, ``result``, ``result_without`` (``BacktestResult``) and
-    ``label``.
+    ``label``. ``bar_size``: as in ``backtest.run_positions``; on intraday bars every row above is a daily row
+    (C16) and the exit is the first sale at or after the trigger row's 00:00 UTC mark.
     """
     if not 0 < drawdown < 1:
         raise ValueError("drawdown must be in (0, 1)")
-    without = _run(bars, target, start, end, initial=initial, cost_scale=cost_scale, cost=cost)
+    intra = intraday.is_intraday(bar_size)
+    without = _run(bars, target, start, end, initial=initial, cost_scale=cost_scale, cost=cost, bar_size=bar_size)
     eq = without.daily["equity_usdt"].astype(float)
     values = np.r_[float(initial), eq.to_numpy()]
     peak = np.maximum.accumulate(values)[1:]
@@ -83,13 +93,18 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
         return out
 
     killed_target = target.copy().astype(float)
-    killed_target[killed_target.index > t_trig] = 0.0
-    killed = _run(bars, killed_target, start, end, initial=initial, cost_scale=cost_scale, cost=cost)
+    if intra:                                              # executed at 00:00 of D + 2 (calendar timing, C16)
+        killed_target[killed_target.index >= t_trig + 2 * intraday.DAY - intraday.bar_length(bar_size)] = 0.0
+    else:
+        killed_target[killed_target.index > t_trig] = 0.0
+    killed = _run(bars, killed_target, start, end, initial=initial, cost_scale=cost_scale, cost=cost,
+                  bar_size=bar_size)
     keq = killed.daily["equity_usdt"].astype(float)
     same = min(k + 2, len(eq))                             # rows up to the day after the trigger row
     if not np.array_equal(keq.to_numpy()[:same], eq.to_numpy()[:same]):   # survives python -O (R3 finding 9)
         raise AssertionError("the kill switch changed the equity before it could act")
-    sells = killed.trades[(killed.trades["side"] == "sell") & (killed.trades["time"] > t_trig)]
+    after = (killed.trades["time"] >= without.daily["mark_time"].iloc[k]) if intra else (killed.trades["time"] > t_trig)
+    sells = killed.trades[(killed.trades["side"] == "sell") & after]
     if len(sells):
         t_exit = pd.Timestamp(sells["time"].iloc[0])
         own_sells = set(without.trades.loc[without.trades["side"] == "sell", "time"].map(pd.Timestamp))

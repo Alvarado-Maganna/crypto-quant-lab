@@ -140,11 +140,21 @@ def weekly_signal(pred) -> pd.Series:
     0.0 is flat). A Sunday with a NaN forecast makes no decision: the previous position carries (E8). Other
     days take the value of the most recent decision (forward fill); their own forecasts are ignored. NaN before
     the first Sunday with a defined forecast. Named ``"signal"``, indexed like ``pred``.
+
+    Daily bars only (R2 review, finding H3): more than one bar on the same day raises ``ValueError``. On 4h
+    bars ``day_of_week == 6`` would decide at all 6 Sunday bars instead of following the 28 h cadence of
+    decision C11; there use ``intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(...))``.
+    Adapting F8.1 to 4h is left for M3, before card 32 is sealed (``docs/backtester.md`` §12).
     """
     if not isinstance(pred, pd.Series) or not isinstance(pred.index, pd.DatetimeIndex):
         raise ValueError("pred must be a pd.Series on a DatetimeIndex")
     if pred.index.tz is None:
         raise ValueError("the index has no time zone: every timestamp in this repo must be UTC")
+    day = pred.index.tz_convert("UTC").normalize()
+    if day.has_duplicates:
+        raise ValueError(f"weekly_signal decides on daily bars only: more than one bar on {day[day.duplicated()][0]:%Y-%m-%d}. "
+                         "On intraday bars use the 28 h cadence of decision C11: intraday.signal_at_decision_points("
+                         "pred, intraday.cadence_decision_points(pred.index))")
     p = pred.astype(float)
     sunday = p.index.tz_convert("UTC").day_of_week == SUNDAY
     decided = sunday & p.notna().to_numpy()
