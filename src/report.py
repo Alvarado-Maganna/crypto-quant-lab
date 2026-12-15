@@ -92,7 +92,7 @@ _NORMAL = NormalDist()
 
 # --- 1. Drawdown ----------------------------------------------------------------------------
 
-def drawdown_stats(equity: pd.Series, initial: float) -> dict:
+def drawdown_stats(equity: pd.Series, initial: float, *, initial_time=None) -> dict:
     """Deepest drawdown in % and in USDT, with peak, trough and recovery (protocol 3.2, 3.2.a, 9.e).
 
     Definition B5 (protocol v1.1, 3.2 and 9.e). Positive magnitudes; the running peak starts at
@@ -106,14 +106,16 @@ def drawdown_stats(equity: pd.Series, initial: float) -> dict:
     above the peak; if never, ``open_days_at_end`` counts the days from the peak to the last point
     (a lower bound, "not recovered, ≥ X days"). Days are calendar days between timestamps; the
     initial balance is placed one day before the first row (daily rows). Without any drawdown both
-    depths are 0, ``recovered`` is True and the day counts are None.
+    depths are 0, ``recovered`` is True and the day counts are None. ``initial_time`` (keyword, default
+    None = one day before the first row, unchanged for 1d): the time the initial balance is measured, used
+    only for the day counts (``fall_inside_day`` passes the first bar open; R2 finding H6).
     """
     if not isinstance(equity, pd.Series) or len(equity) == 0:
         raise ValueError("equity must be a non-empty pd.Series")
     if not np.isfinite(initial) or initial <= 0:
         raise ValueError("initial must be a finite number > 0")
     times = [None, *equity.index]
-    t0 = equity.index[0] - pd.Timedelta(days=1)
+    t0 = equity.index[0] - pd.Timedelta(days=1) if initial_time is None else pd.Timestamp(initial_time)
     clock = [t0, *equity.index]
     v = np.r_[float(initial), equity.to_numpy(dtype=float)]
     dd = np.asarray(drawdown_series(v), dtype=float)              # equity / running max - 1
@@ -736,9 +738,20 @@ def fall_inside_day(result: BacktestResult) -> dict:
     The deepest % drawdown of the per-bar equity (``drawdown_stats`` with the running peak starting at the
     initial balance) and the same fall in USDT. The daily rows (I3) can hide a fall that recovers before
     00:00 UTC; this line shows it. Informative only: **not requested by the plan**, never changes the
-    label."""
-    dd = drawdown_stats(result.bars["equity_usdt"].astype(float), result.meta["initial"])
-    return {"pct": dd["max_dd_pct"], "usdt": dd["max_dd_usdt"], "peak_time": dd["max_dd_pct_peak_time"],
+    label.
+
+    Times (R2 finding H6): each value is placed at the time it was measured. The equity of a bar row is valued
+    at the next existing open (the last row at ``meta["last_mark_time"]``), and the initial balance at the
+    first open, so ``peak_time`` / ``trough_time`` are those opens (a peak at the initial balance gives the
+    first open, not None)."""
+    bars = result.bars
+    marked_at = bars.index[1:].append(pd.DatetimeIndex([result.meta["last_mark_time"]]))
+    equity = pd.Series(bars["equity_usdt"].to_numpy(dtype=float), index=marked_at)
+    first_open = bars.index[0]
+    dd = drawdown_stats(equity, result.meta["initial"], initial_time=first_open)
+    peak = dd["max_dd_pct_peak_time"]
+    return {"pct": dd["max_dd_pct"], "usdt": dd["max_dd_usdt"],
+            "peak_time": first_open if peak is None and dd["max_dd_pct"] > 0 else peak,
             "trough_time": dd["max_dd_pct_trough_time"], "label": FALL_LABEL}
 
 
