@@ -172,7 +172,8 @@ def test_join_by_exact_open_time_without_filling():
     b = _bars4()
     s = pd.Series(np.arange(len(b), dtype=float), index=b.index)
     s.iloc[5] = np.nan
-    out = features.join_non_candle(b, s, "x", bar_size="4h")
+    with pytest.warns(UserWarning, match="in the middle 1"):          # counted (R2 finding H2), not filled
+        out = features.join_non_candle(b, s, "x", bar_size="4h")
     np.testing.assert_array_equal(out["x"].to_numpy(), s.to_numpy())   # NaN stays NaN
 
 

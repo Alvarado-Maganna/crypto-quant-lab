@@ -8,7 +8,9 @@
 
 Intraday bars (Phase 6, M2): ``join_non_candle(..., bar_size="4h")`` joins by the exact open time, without
 filling; a series that does not have a timestamp for every bar inside its span (e.g. a daily series on 4h
-bars, which would leave 5 of 6 bars empty) raises instead.
+bars, which would leave 5 of 6 bars empty) raises instead. NaN values are still accepted (C12: no filling),
+but counted: ``missing_value_counts`` gives the bars without a value before the first value, in the middle
+and after the last value, and ``join_non_candle`` warns with those three counts (R2 review, finding H2).
 
 Times in UTC. Synthetic data only in the tests.
 """
@@ -58,6 +60,12 @@ def join_non_candle(bars, series, name, *, bar_size="1d") -> pd.DataFrame:
     first and last timestamp must have one (a value may be NaN, a timestamp may not be missing): a daily
     series on 4h bars raises ``ValueError`` instead of leaving 5 of 6 bars empty. Build a per-bar series
     first (e.g. ``bar_funding_signal``).
+
+    Missing values on intraday bars (R2 finding H2): NaN is accepted and **not filled** (C12), but if any bar
+    of ``bars`` has no value, a ``UserWarning`` gives the three counts of ``missing_value_counts`` over all the
+    bars (before the first value, in the middle, after the last value). A rule that reads NaN as 0 (e.g.
+    ``(x < c).astype(float)``) would fill without saying so: every card that uses an external series reports
+    these counts over its window and says how its rule treats NaN (``docs/backtester.md`` §5). 1d unchanged.
     """
     assert_no_holdout(series, require_dev=True)
     _check_utc_series(series, "series")
@@ -86,7 +94,38 @@ def join_non_candle(bars, series, name, *, bar_size="1d") -> pd.DataFrame:
         warnings.warn(f"{extra} date(s) of {name!r} are not candles of bars: dropped", UserWarning, stacklevel=2)
     out = bars.copy()
     out[name] = series.reindex(bars.index).astype(float)
+    if bar_size != intraday.DAILY:
+        n = missing_value_counts(out[name])
+        if any(n.values()):
+            warnings.warn(f"{sum(n.values())} {bar_size} bar(s) have no value of {name!r}: before the first value "
+                          f"{n['before']}, in the middle {n['middle']}, after the last value {n['after']} (NaN, "
+                          "not filled, C12; report these counts and how the rule treats NaN)", UserWarning,
+                          stacklevel=2)
     return out
+
+
+def missing_value_counts(values, start=None, end=None) -> dict:
+    """Bars of ``values`` without a value (NaN) inside ``[start, end)``, in three groups (R2 finding H2).
+
+    ``values``: a Series on the bar opens (e.g. a column joined by ``join_non_candle``). ``start`` / ``end``:
+    UTC timestamps; None means from the first bar / through the last bar. Returns ``{"before", "middle",
+    "after"}``: NaN bars before the first bar with a value in the window, between the first and the last bar
+    with a value, and after the last one. Explicit NaN at the start count as "before" and at the end as
+    "after". A window with no value at all counts every bar as "before". Nothing is filled.
+    """
+    if not isinstance(values, pd.Series) or not isinstance(values.index, pd.DatetimeIndex):
+        raise ValueError("values must be a pd.Series on a DatetimeIndex")
+    lo = values.index[0] if start is None or not len(values) else pd.Timestamp(start)
+    inside = values.index >= lo
+    if end is not None:
+        if pd.Timestamp(end) <= lo:
+            raise ValueError("start must be before end")
+        inside &= values.index < pd.Timestamp(end)
+    known = values[inside].notna().to_numpy()
+    if not known.any():
+        return {"before": int(len(known)), "middle": 0, "after": 0}
+    first, last = int(np.argmax(known)), int(len(known) - 1 - np.argmax(known[::-1]))
+    return {"before": first, "middle": int((~known[first:last + 1]).sum()), "after": int(len(known) - 1 - last)}
 
 
 def daily_funding_signal(rates) -> pd.DataFrame:
