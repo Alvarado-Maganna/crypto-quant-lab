@@ -151,39 +151,61 @@ def test_hand_cases_a_to_d_on_4h_bars(case):
 def reference_daily(bars, target, start, end, cost, initial=1_000.0):
     """Bar by bar, written from the convention (not from src/): cash + quantity; trade at the open when the
     position decided at the previous existing bar's close changes; marks before trading; sell at the last
-    price at the end; then V(D) = mark at the first open of day D, else at the last open before D."""
+    price at the end; then V(D) = mark at the first open of day D, else at the last open before D.
+
+    Also the daily costs (a cost paid at an open belongs to the row of the day whose mark V(D) is at or before
+    that open and whose next mark V(D + 1) is after it; the final sale is paid with the last active bar, as on
+    1d), and the counts late_marks / empty_days / end_mark_early, all from the same loop."""
     hist = bars.loc[:end]
     t, o = hist.index, hist["open"].to_numpy(dtype=float)
     tgt = target.reindex(t).to_numpy(dtype=float)
-    cash, qty, marks = initial, 0.0, {}
+    cash, qty, marks, paid_at = initial, 0.0, {}, {}
+    last_open = None
     for i in range(1, len(t) - 1):
         if t[i] < start:
             continue
         p = o[i]
         marks[t[i]] = cash + qty * p
+        last_open = t[i]
         want = tgt[i - 1]
         if want == 1.0 and qty == 0.0:
             eq = cash
             n = min(eq, eq / (1 + sum(cost(eq).values())))
-            paid = n * sum(cost(n).values())
-            qty, cash = n / p, eq - n - paid
+            fee = n * sum(cost(n).values())
+            qty, cash = n / p, eq - n - fee
+            paid_at[t[i]] = paid_at.get(t[i], 0.0) + fee
         elif want == 0.0 and qty > 0.0:
             proceeds = qty * p
-            cash, qty = cash + proceeds * (1 - sum(cost(proceeds).values())), 0.0
+            fee = proceeds * sum(cost(proceeds).values())
+            cash, qty = cash + proceeds - fee, 0.0
+            paid_at[t[i]] = paid_at.get(t[i], 0.0) + fee
     p = o[-1]
     value = qty * p
-    marks[t[-1]] = cash + value - value * sum(cost(value).values()) if qty else cash
+    final_fee = value * sum(cost(value).values()) if qty else 0.0
+    marks[t[-1]] = cash + value - final_fee
+    paid_at[last_open] = paid_at.get(last_open, 0.0) + final_fee
     times = sorted(marks)
-    out = []
-    for d in pd.date_range(start, end, freq="D")[1:]:
+    days = pd.date_range(start, end, freq="D")
+
+    def mark_time(d):                                   # when V(d) is measured (None: the initial balance)
         inside = [x for x in times if d <= x < d + DAY]
         before = [x for x in times if x < d]
-        out.append(marks[inside[0]] if inside else marks[before[-1]] if before else initial)
-    return np.array(out)
+        return inside[0] if inside else before[-1] if before else None
+
+    m = [mark_time(d) for d in days]
+    equity = np.array([initial if x is None else marks[x] for x in m[1:]])
+    lo = [pd.Timestamp.min.tz_localize("UTC") if x is None else x for x in m]
+    costs = np.array([sum(v for k, v in paid_at.items() if lo[j] <= k < lo[j + 1]) if m[j + 1] is not None else 0.0
+                      for j in range(len(days) - 1)])
+    day_marks = [[x for x in times if d <= x < d + DAY] for d in days[:-1]]
+    counts = {"late_marks": sum(1 for x in day_marks if x and x[0] != x[0].normalize()),
+              "empty_days": sum(1 for x in day_marks if not x), "end_mark_early": bool(t[-1] < end)}
+    return {"equity": equity, "cost": costs, "counts": counts}
 
 
 def _gappy(seed):
-    """4h candles with random holes: single bars, some 00:00 bars, a whole day, sometimes the bar at end."""
+    """4h candles with random holes: single bars, some 00:00 bars, a whole day, the bar at start or the whole
+    first day, the bar at end or the last days."""
     b = gbm4(seed, days=60, start="2021-03-01")
     rng = np.random.default_rng(seed + 1000)
     drop = rng.random(len(b)) < (0.0 if seed % 4 == 0 else 0.05)
@@ -191,26 +213,43 @@ def _gappy(seed):
     drop |= midnight & (rng.random(len(b)) < (0.15 if seed % 3 == 0 else 0.0))
     if seed % 5 == 1:
         drop |= (b.index >= ts("2021-04-02")) & (b.index < ts("2021-04-03"))     # one empty day
-    end = ts("2021-04-25")
+    start, end = ts("2021-03-05"), ts("2021-04-25")
     if seed % 6 == 2:
         drop |= b.index == end                                                   # the bar at end is missing
-    drop[:30] = False
-    return b[~drop], end
+    if seed % 8 == 3:
+        drop |= (b.index > end - 2 * DAY) & (b.index <= end)                     # the last day and end missing
+    drop[:24] = False                                                            # bars before start exist
+    if seed % 4 == 1:
+        drop |= b.index == start                                                 # the bar at start is missing
+    if seed % 7 == 5:
+        drop |= (b.index >= start) & (b.index < start + DAY)                     # the whole first day is missing
+    return b[~drop], start, end
 
 
-@pytest.mark.parametrize("seed", range(24))
+@pytest.mark.parametrize("seed", range(32))
 def test_engine_matches_an_independent_loop(seed):
-    bars, end = _gappy(seed)
+    bars, start, end = _gappy(seed)
     rng = np.random.default_rng(seed)
     target = pd.Series(rng.integers(0, 2, len(bars)).astype(float), index=bars.index)
-    start = ts("2021-03-05")
     cost = REAL_COST if seed % 2 else FLAT_10BPS
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         res = backtest._run_positions(bars, {"spot": target.loc[:end]}, start, end, cost=cost, bar_size="4h")
     want = reference_daily(bars, target, start, end, cost)
-    np.testing.assert_allclose(res.daily["equity_usdt"].to_numpy(), want, rtol=1e-12, atol=0)
+    np.testing.assert_allclose(res.daily["equity_usdt"].to_numpy(), want["equity"], rtol=1e-12, atol=0)
+    np.testing.assert_allclose(res.daily["cost_usdt"].to_numpy(), want["cost"], rtol=1e-9, atol=1e-12)
+    assert {k: res.meta[k] for k in want["counts"]} == want["counts"]
     assert len(res.daily) == (end - start).days                     # one row per calendar day, holes included
+
+
+def test_the_gappy_series_cover_the_edges():
+    """The 32 series above include a missing bar at start, a missing first day, a missing bar at end and
+    missing last days (R2 finding H7)."""
+    cases = [_gappy(s) for s in range(32)]
+    assert sum(start not in b.index for b, start, _ in cases) >= 8
+    assert sum(not ((b.index >= start) & (b.index < start + DAY)).any() for b, start, _ in cases) >= 3
+    assert sum(end not in b.index for b, _, end in cases) >= 8
+    assert sum(not ((b.index > end - 2 * DAY) & (b.index <= end)).any() for b, _, end in cases) >= 3
 
 
 # --- c. anchor property ---------------------------------------------------------------------------
@@ -280,7 +319,7 @@ def test_bars_to_days_hand():
 
 
 def test_meta_days_bars_and_gaps():
-    bars, end = _gappy(1)                                           # holes, an empty day
+    bars, _, end = _gappy(1)                                        # holes, an empty day, no bar at start
     with pytest.warns(UserWarning, match="missing bar"):
         res = backtest.run_positions(bars, {"spot": pd.Series(1.0, index=bars.loc[:end].index)},
                                      "2021-03-05", end, bar_size="4h")
