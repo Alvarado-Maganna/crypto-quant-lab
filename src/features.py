@@ -4,6 +4,11 @@
   another source) before it enters the bars a rule reads (B12).
 - ``daily_funding_signal``: daily funding from the 8-hour prints (plan D8, B14).
 - ``expanding_percentile``: past-only percentile, strictly below (protocol 6, B4; B13).
+- ``bar_funding_signal``: funding at each bar of any size (Phase 6, decision C12; protocol I7).
+
+Intraday bars (Phase 6, M2): ``join_non_candle(..., bar_size="4h")`` joins by the exact open time, without
+filling; a series that does not have a timestamp for every bar inside its span (e.g. a daily series on 4h
+bars, which would leave 5 of 6 bars empty) raises instead.
 
 Times in UTC. Synthetic data only in the tests.
 """
@@ -15,12 +20,13 @@ import warnings
 import numpy as np
 import pandas as pd
 
-from src import backtest
+from src import backtest, intraday
 from src.market_profile import past_only_percentile
 from src.validation import assert_no_holdout
 
 FUNDING_TIMES = ("00:00", "08:00", "16:00")       # UTC times of the funding prints (plan D8)
 PRINTS_PER_DAY = len(FUNDING_TIMES)
+FUNDING_STEP = pd.Timedelta(hours=8)              # one print every 8 hours, on the 00:00 UTC grid
 
 
 def _check_utc_series(series, what):
@@ -31,7 +37,7 @@ def _check_utc_series(series, what):
         raise ValueError(f"{what} must have a tz-aware UTC DatetimeIndex")
 
 
-def join_non_candle(bars, series, name) -> pd.DataFrame:
+def join_non_candle(bars, series, name, *, bar_size="1d") -> pd.DataFrame:
     """A copy of ``bars`` with ``series`` as the new column ``name`` (protocol v1.1 1.2.c; B12).
 
     In this order: ``assert_no_holdout(series, require_dev=True)`` **before** the join (a series with
@@ -46,15 +52,31 @@ def join_non_candle(bars, series, name) -> pd.DataFrame:
     ``backtest.assert_causal`` checks it like any column. **Limit (closure):** the code cannot force a
     rule to read the series from ``bars`` instead of from a variable it closes over; a rule that does
     so escapes both the cut and the causality check. Documented in ``docs/backtester.md`` §5.
+
+    ``bar_size`` (Phase 6, M2): on 4h / 1h bars the series is joined by the **exact open time** of each bar,
+    without filling. Its timestamps must lie on the grid of the bar size, and every bar between the series'
+    first and last timestamp must have one (a value may be NaN, a timestamp may not be missing): a daily
+    series on 4h bars raises ``ValueError`` instead of leaving 5 of 6 bars empty. Build a per-bar series
+    first (e.g. ``bar_funding_signal``).
     """
     assert_no_holdout(series, require_dev=True)
     _check_utc_series(series, "series")
     idx = series.index
     if not (idx.is_unique and idx.is_monotonic_increasing):
         raise ValueError("series index must be strictly increasing (sorted, without duplicates)")
-    if not idx.normalize().equals(idx):
-        raise ValueError("series must be daily: every timestamp at 00:00 UTC")
-    backtest._check_bars(bars)
+    if bar_size == intraday.DAILY:
+        if not idx.normalize().equals(idx):
+            raise ValueError("series must be daily: every timestamp at 00:00 UTC")
+    else:
+        intraday.check_grid(idx, bar_size)
+    backtest._check_bars(bars, bar_size)
+    if bar_size != intraday.DAILY and len(idx):
+        span = bars.index[(bars.index >= idx[0]) & (bars.index <= idx[-1])]
+        absent = ~span.isin(idx)
+        if absent.any():
+            raise ValueError(f"{int(absent.sum())} of {len(span)} {bar_size} bars inside the series' span have no "
+                             f"value of {name!r} (first: {span[absent][0]}); join a series with one timestamp per "
+                             "bar (a daily series on intraday bars would leave most bars empty)")
     if not isinstance(name, str) or not name:
         raise ValueError("name must be a non-empty str")
     if name in bars.columns:
@@ -107,6 +129,46 @@ def daily_funding_signal(rates) -> pd.DataFrame:
     out = pd.DataFrame({"funding_day": total.where(n == PRINTS_PER_DAY), "n_prints": n}, index=days)
     out.index.name = "time"
     return out
+
+
+def bar_funding_signal(rates, index, bar_size) -> pd.Series:
+    """Funding known at the close of each bar: the sum of the 3 prints scheduled last before it (C12).
+
+    ``rates``: funding prints as in ``daily_funding_signal`` (same checks: holdout, UTC, NaN, rounding to the
+    minute, only 00:00 / 08:00 / 16:00 UTC, no duplicates). ``index``: the bar opens (``bar_size`` "1d", "4h"
+    or "1h"; on its grid). For a bar that closes at c = open + bar length, the 3 prints are the scheduled
+    times L, L − 8 h and L − 16 h, where L is the last scheduled print time **strictly before** c (protocol
+    I7: a print at τ may be used only by bars that close strictly after τ; a print exactly at the close is
+    not used). Their sum, or NaN if any of the 3 is missing (no filling). On 1d bars this equals
+    ``daily_funding_signal(...)["funding_day"]`` of the bar's day. ``daily_funding_signal`` is unchanged.
+
+    HAND (units of 1e-4; prints 2024-01-01 = 10, 20, 30; 2024-01-02 = 1, 2, 3; 2024-01-03 = 4, 5, 6): the 12
+    4h bars from 2024-01-02 00:00 give 51, 51, 33, 33, 6, 6, 9, 9, 12, 12, 15, 15.
+    """
+    assert_no_holdout(rates, require_dev=True)
+    _check_utc_series(rates, "rates")
+    v = pd.to_numeric(rates, errors="raise").astype(float)
+    if v.isna().any():
+        raise ValueError(f"NaN funding rate at {v.index[v.isna()][0]}")
+    when = v.index.round("min")
+    assert_no_holdout(when, require_dev=True)
+    bad = ~np.isin(when.strftime("%H:%M"), FUNDING_TIMES)
+    if bad.any():
+        raise ValueError(f"funding print at {v.index[bad][0]} is not at 00:00, 08:00 or 16:00 UTC")
+    if when.has_duplicates:
+        raise ValueError(f"duplicate funding print after rounding to the minute: {when[when.duplicated()][0]}")
+    prints = pd.Series(v.to_numpy(), index=when).sort_index()
+    idx = pd.DatetimeIndex(index)
+    if idx.tz is None or str(idx.tz) != "UTC":
+        raise ValueError("index must be a tz-aware UTC DatetimeIndex")
+    intraday.check_grid(idx, bar_size)
+    assert_no_holdout(idx, require_dev=True)
+    close = idx + intraday.bar_length(bar_size)
+    last = (close - pd.Timedelta(1, unit="ns")).floor(FUNDING_STEP)       # last scheduled time < close
+    total = np.zeros(len(idx))
+    for k in range(PRINTS_PER_DAY):
+        total = total + prints.reindex(last - k * FUNDING_STEP).to_numpy(dtype=float)   # NaN if missing
+    return pd.Series(total, index=idx, name="funding_3_prints")
 
 
 def expanding_percentile(x, *, min_periods) -> pd.Series:
