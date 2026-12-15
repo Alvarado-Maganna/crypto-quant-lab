@@ -5,12 +5,21 @@ code decisions E1-E17 of ``experiments/f81-run-decisions-f5.md``).
   each bar (card section 4; every window counts rows, as pandas ``rolling``).
 - ``f81_label``: y_t = ln(open_{t+1+h} / open_{t+1}), row shifts (card section 4, h = 30).
 - ``ridge_fit``: ridge with an unpenalized intercept, ``np.linalg.solve`` (E6).
-- ``weekly_signal``: the Sunday decision, carried through the week (E7-E9).
+- ``weekly_signal``: the Sunday decision, carried through the week (E7-E9), on 1d bars.
 - ``make_ridge_rule`` / ``make_benchmark_rule``: ``make_rule(train_bars) -> rule`` for ``search.Variant``
   (E5, E10): everything is fitted on the purged training bars only; the rule recomputes the features on
   the bars it receives.
 - ``benchmark_oos``: B1-B5 refitted per fold, out-of-sample at costs × 1 and × 2 (E11).
 - ``criterion_iv``: criterion (iv) of card section 5 as a ``verdict.Criterion`` (E12).
+
+Bar size (Phase 6, M3; ``experiments/cards-decisions-f6.md`` section 4, S13, S14): ``make_ridge_rule``,
+``make_benchmark_rule`` and ``benchmark_oos`` take the keyword ``bar_size`` (default ``"1d"``, the results of
+card 26 unchanged). ``"1d"`` decides with ``weekly_signal``. ``"4h"`` (card 32) decides with
+``intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(pred.index))``: Sunday 00:00 UTC
+and every 28 h after it, by open time (decision C11; a missing decision bar makes no decision and the
+position is held, S9). ``"1h"`` raises ``ValueError``: its cadence is not fixed. On 4h every window and the
+label count existing bars (S12; label h = 30 bars, S10), and the training rows are every existing bar with
+the four features and the label defined (S11); only the decisions follow the cadence.
 
 The windows are keyword arguments whose defaults are the card's values (E4). Any other definition (another
 feature, lag, label, scaler, λ or decision day) is another trial (card section 4, "Code"). The engine
@@ -25,14 +34,15 @@ import numbers
 import numpy as np
 import pandas as pd
 
-from src import report, search, verdict
+from src import intraday, report, search, verdict
 from src.backtest import daily_returns
 
 FEATURES = ("dist_ma200", "sigma30", "drawdown200", "dist_high20")       # x1-x4, card section 4
 WINDOWS = {"ma": 200, "sd": 30, "dd": 200, "hi": 20}                     # card section 4 (E4)
-LABEL_H = 30                                                             # card section 4: 30 days held
+LABEL_H = 30                                                             # card section 4: 30 bars held (30 days on 1d, 5 days on 4h)
 SIGMA_DDOF = 1                                                           # card section 4: x2 with ddof 1
 SUNDAY = 6                                                               # pandas day_of_week of Sunday (E7)
+BAR_SIZES = ("1d", "4h")                                                 # cards-decisions-f6 section 4: "1h" raises
 BENCHMARK_KINDS = {"x1": "dist_ma200", "x2": "sigma30", "x3": "drawdown200", "x4": "dist_high20",
                    "equal": None}                                        # B1-B4 one feature; B5 equal weights
 
@@ -41,6 +51,16 @@ def _check_int(value, name, minimum=1):
     if isinstance(value, bool) or not isinstance(value, (int, np.integer)) or value < minimum:
         raise ValueError(f"{name} must be an integer ≥ {minimum}")
     return int(value)
+
+
+def _check_bar_size(bar_size) -> str:
+    """``bar_size`` if F8.1 has a decision cadence for it (``"1d"`` weekly, ``"4h"`` 28 h; cards-decisions-f6
+    section 4), else ``ValueError``: ``"1h"`` is a valid bar size of the engine but its F8.1 cadence is not fixed."""
+    intraday.check_bar_size(bar_size)
+    if bar_size not in BAR_SIZES:
+        raise ValueError(f"F8.1 has no decision cadence for {bar_size!r} bars: only {list(BAR_SIZES)} "
+                         "(cards-decisions-f6 section 4)")
+    return bar_size
 
 
 def _check_bars(bars, columns):
@@ -67,12 +87,14 @@ def f81_features(bars, *, ma=200, sd=30, dd=200, hi=20) -> pd.DataFrame:
     """The four features at the close of each bar (card 26 section 4; decisions P11, E3).
 
     - x1 ``dist_ma200`` = close_t / mean(close over the last ``ma`` rows, t included) − 1;
-    - x2 ``sigma30`` = standard deviation (ddof 1) of the last ``sd`` daily log returns ln(close_s / close_{s−1});
+    - x2 ``sigma30`` = standard deviation (ddof 1) of the last ``sd`` log returns ln(close_s / close_{s−1}) of the
+      bars (daily returns on 1d bars, 4h returns on 4h bars);
     - x3 ``drawdown200`` = close_t / max(close over the last ``dd`` rows) − 1;
     - x4 ``dist_high20`` = close_t / max(high over the last ``hi`` rows) − 1.
 
-    Every window counts rows (``rolling(n, min_periods=n)``), so a feature is NaN until its window is full.
-    Indexed like ``bars``; reads only ``close`` and ``high`` up to t (causal).
+    Every window counts rows (``rolling(n, min_periods=n)``), so a feature is NaN until its window is full; on
+    4h bars a row is an existing bar (cards-decisions-f6 S12). Indexed like ``bars``; reads only ``close`` and
+    ``high`` up to t (causal).
     """
     _check_bars(bars, ["close", "high"])
     ma, sd, dd, hi = (_check_int(v, n) for v, n in ((ma, "ma"), (sd, "sd"), (dd, "dd"), (hi, "hi")))
@@ -90,8 +112,9 @@ def f81_features(bars, *, ma=200, sd=30, dd=200, hi=20) -> pd.DataFrame:
 def f81_label(bars, *, h=30) -> pd.Series:
     """Label of row t: y_t = ln(open_{t+1+h} / open_{t+1}) (card 26 section 4; E3), row shifts.
 
-    The position decided at the close of t is held from the open of t+1 for h rows. NaN on the last h + 1
-    rows. Training only: it reads the future by design and never enters a rule's signal.
+    The position decided at the close of t is held from the open of t+1 for h rows (on 4h bars h = 30 bars,
+    open t+1 to open t+31: a horizon of 31 bars = 6 days for the purge, cards-decisions-f6 S10). NaN on the
+    last h + 1 rows. Training only: it reads the future by design and never enters a rule's signal.
     """
     _check_bars(bars, ["open"])
     h = _check_int(h, "h")
@@ -143,8 +166,9 @@ def weekly_signal(pred) -> pd.Series:
 
     Daily bars only (R2 review, finding H3): more than one bar on the same day raises ``ValueError``. On 4h
     bars ``day_of_week == 6`` would decide at all 6 Sunday bars instead of following the 28 h cadence of
-    decision C11; there use ``intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(...))``.
-    Adapting F8.1 to 4h is left for M3, before card 32 is sealed (``docs/backtester.md`` §12).
+    decision C11; the rules of ``make_ridge_rule`` / ``make_benchmark_rule`` with ``bar_size="4h"`` use
+    ``intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(pred.index))`` instead
+    (``_decide``; M3, cards-decisions-f6 section 4).
     """
     if not isinstance(pred, pd.Series) or not isinstance(pred.index, pd.DatetimeIndex):
         raise ValueError("pred must be a pd.Series on a DatetimeIndex")
@@ -165,8 +189,17 @@ def weekly_signal(pred) -> pd.Series:
 
 # --- make_rule ----------------------------------------------------------------------------------
 
+def _decide(pred, bar_size) -> pd.Series:
+    """The decision of a forecast series: ``weekly_signal`` on 1d; on 4h the 28 h cadence of C11 (S13), with the
+    same strict ``> 0`` and the same carry of a NaN or missing decision bar (S9)."""
+    if bar_size == intraday.DAILY:
+        return weekly_signal(pred)
+    return intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(pred.index))
+
+
 def _training_rows(train_bars, w, h) -> tuple:
-    """Daily rows of ``train_bars`` with x1-x4 and the label defined (E5): ``(X, y)``."""
+    """Rows (bars) of ``train_bars`` with x1-x4 and the label defined (E5; on 4h every existing bar, S11):
+    ``(X, y)``."""
     X = f81_features(train_bars, **w)
     y = f81_label(train_bars, h=h)
     keep = X.notna().all(axis=1) & y.notna()
@@ -191,8 +224,9 @@ def _equal_weights_fit(Z, y) -> dict:
     return {"rho": rho, "weights": weights, "intercept": a, "coef": b}
 
 
-def _make_rule(fit, w, predict_z):
-    """The prediction rule: features on the bars it receives, ŷ only on rows with x1-x4 defined, weekly."""
+def _make_rule(fit, w, predict_z, bar_size):
+    """The prediction rule: features on the bars it receives, ŷ only on rows with x1-x4 defined, then the
+    decision of ``bar_size`` (``_decide``: weekly on 1d, the 28 h cadence on 4h)."""
     params = fit["standardizer"]
 
     def predict(bars):
@@ -205,25 +239,28 @@ def _make_rule(fit, w, predict_z):
         return pred
 
     def rule(bars):
-        return weekly_signal(predict(bars))
+        return _decide(predict(bars), bar_size)
 
     rule.fit = fit
-    rule.predict = predict              # the forecast ŷ before the weekly decision (tests; post-inspection)
+    rule.predict = predict              # the forecast ŷ before the decision (tests; post-inspection)
+    rule.bar_size = bar_size
     return rule
 
 
-def make_ridge_rule(lam, **windows):
+def make_ridge_rule(lam, *, bar_size="1d", **windows):
     """``make_rule(train_bars) -> rule`` of a ridge variant (card 26 section 4; E3, E5, E6).
 
     ``make_rule`` computes the features and the label from ``train_bars`` only, keeps the rows with all four
     features and the label defined, fits ``search.fit_standardizer`` on those rows, standardizes them with
     ``search.apply_standardizer`` and fits ``ridge_fit(Z, y, lam)``. The returned ``rule(bars)`` computes the
     features on the bars it receives, predicts ŷ = intercept + z·b only on rows with all four features defined
-    (NaN elsewhere) and returns ``weekly_signal(ŷ)``. ``rule.fit`` = {"standardizer", "intercept", "coef",
-    "n_rows"}. Windows and h: keyword arguments, defaults = the card's (E4).
+    (NaN elsewhere) and returns ``weekly_signal(ŷ)`` on 1d, or the 28 h cadence decision on 4h (``bar_size``,
+    see the module docstring). ``rule.fit`` = {"standardizer", "intercept", "coef", "n_rows"}. Windows and h:
+    keyword arguments, defaults = the card's (E4), counted in bars.
     """
     if isinstance(lam, bool) or not isinstance(lam, numbers.Real) or not np.isfinite(lam) or lam < 0:
         raise ValueError("lam must be a finite real number ≥ 0")
+    bar_size = _check_bar_size(bar_size)
     w, h = _windows(windows)
 
     def make_rule(train_bars):
@@ -232,21 +269,23 @@ def make_ridge_rule(lam, **windows):
         Z = search.apply_standardizer(X, params)
         a, b = ridge_fit(Z, y, lam)
         fit = {"standardizer": params, "intercept": a, "coef": b, "n_rows": len(X)}
-        return _make_rule(fit, w, lambda z: a + z @ b)
+        return _make_rule(fit, w, lambda z: a + z @ b, bar_size)
 
     return make_rule
 
 
-def make_benchmark_rule(kind, **windows):
+def make_benchmark_rule(kind, *, bar_size="1d", **windows):
     """``make_rule(train_bars) -> rule`` of a refutation benchmark (card 26 sections 4-5; decisions P12, E10).
 
     Same training rows and standardizer as ``make_ridge_rule`` (all four features and the label defined).
     ``kind`` "x1"-"x4" (B1-B4): OLS with an intercept on that one standardized feature (``ridge_fit`` λ = 0).
     ``kind`` "equal" (B5): see ``_equal_weights_fit``; ``rule.fit`` also holds ``rho`` and ``weights``.
-    Predicts only on rows with all four features defined; weekly decision as the variants.
+    Predicts only on rows with all four features defined; the same decision as the variants (weekly on 1d,
+    the 28 h cadence on 4h: ``bar_size``).
     """
     if kind not in BENCHMARK_KINDS:
         raise ValueError(f"kind must be one of {list(BENCHMARK_KINDS)}, got {kind!r}")
+    bar_size = _check_bar_size(bar_size)
     w, h = _windows(windows)
     col = BENCHMARK_KINDS[kind]
 
@@ -259,11 +298,11 @@ def make_benchmark_rule(kind, **windows):
             j = list(FEATURES).index(col)
             a, b = ridge_fit(Z[[col]], y, 0.0)
             fit.update(intercept=a, coef=b)
-            return _make_rule(fit, w, lambda z: a + z[:, [j]] @ b)
+            return _make_rule(fit, w, lambda z: a + z[:, [j]] @ b, bar_size)
         eq = _equal_weights_fit(Z, y)
         fit.update(eq)
         a, b, wts = eq["intercept"], eq["coef"], eq["weights"]
-        return _make_rule(fit, w, lambda z: a + (z @ wts / z.shape[1]).reshape(-1, 1) @ b)
+        return _make_rule(fit, w, lambda z: a + (z @ wts / z.shape[1]).reshape(-1, 1) @ b, bar_size)
 
     return make_rule
 
@@ -278,7 +317,8 @@ def _sharpe_or_zero(result, fn) -> tuple:
     return float(fn(result)), False
 
 
-def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, label_horizon_days) -> dict:
+def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, label_horizon_days,
+                  bar_size="1d") -> dict:
     """B1-B5 out of sample (card 26 sections 4-5; E11).
 
     ``search.run_search(bars, benchmarks, folds, end, mode="expanding", ...)`` refits every benchmark per fold
@@ -287,10 +327,18 @@ def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, la
     stitched (``search.variant_oos_results``) at costs × 1 and × 2. Returns ``results_x1``, ``results_x2``
     ({name: BacktestResult}), ``table`` (per benchmark: ``sharpe_x1``, ``sharpe_x2``, ``log_sharpe_x1``,
     ``final_usdt_x1``, ``flat``; a series with σ = 0 gets Sharpe 0 and ``flat`` True) and ``run``.
+
+    ``bar_size`` (M3) is passed to ``search.run_search`` (the only ``search`` function here that takes it;
+    ``variant_oos_results`` reads it from the run). On 4h every benchmark ``Variant`` declares its
+    ``decision_points`` (``intraday.cadence_decision_points``, S13), ``label_horizon_days`` is the label horizon
+    in days (31 bars of 4h = 6 days, ``intraday.bars_to_days``), the purge stays in calendar days, and every
+    Sharpe reads the calendar-day rows of the accounts (I3; ``backtest.daily_returns``). ``final_usdt_x1`` is
+    the last calendar-day row's equity. ``"1h"`` raises ``ValueError`` before anything runs.
     """
+    bar_size = _check_bar_size(bar_size)
     folds, end = search.check_folds(test_periods)
     run = search.run_search(bars, benchmarks, folds, end, mode="expanding", train_start=train_start,
-                            purge_days=purge_days, label_horizon_days=label_horizon_days)
+                            purge_days=purge_days, label_horizon_days=label_horizon_days, bar_size=bar_size)
     res1 = search.variant_oos_results(bars, benchmarks, run, cost_scale=1.0)
     res2 = search.variant_oos_results(bars, benchmarks, run, cost_scale=2.0)
     rows = {}

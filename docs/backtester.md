@@ -13,6 +13,9 @@ section 9, and how to run notebooks reproducibly (section 11).
 `src/backtest.py`, `src/report.py`, `src/search.py`, `src/kill_switch.py`, `src/verdict.py`, `src/features.py`;
 section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `cql-venv` with a built-in smoke test
 (sections 10 and 11). Decisions C1–C20: [`experiments/intraday-code-decisions-f6.md`](../experiments/intraday-code-decisions-f6.md).
+**Phase 6, M3 — 2026-12-15:** F8.1 on 4h bars (`bar_size` in `src/f81_ridge.py`) and the preflight counts of cards
+31–33 (`src/phase6_preflight.py`); sections 3.7, 6 and 12. Decisions S1–S17:
+[`experiments/cards-decisions-f6.md`](../experiments/cards-decisions-f6.md).
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
 **DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
@@ -414,8 +417,9 @@ functions and do not change them. Their tests use synthetic data only (section 6
 
 | Module | What it holds |
 |---|---|
-| [`src/f81_ridge.py`](../src/f81_ridge.py) | F8.1 (card 26; code decisions E1–E17 of `experiments/f81-run-decisions-f5.md`): `f81_features` (x1 `dist_ma200`, x2 `sigma30`, x3 `drawdown200`, x4 `dist_high20` at each close; windows count rows), `f81_label` (y = ln(open_{t+1+h} / open_{t+1}), h = 30), `ridge_fit` (unpenalized intercept), `weekly_signal` (the Sunday decision, carried through the week; daily bars only, R2 finding H3), `make_ridge_rule` / `make_benchmark_rule` (`make_rule(train_bars) -> rule` for `search.Variant`; fitted on the purged training bars only), `benchmark_oos` (B1–B4 one feature each, B5 equal weights; refitted per fold, costs × 1 and × 2) and `criterion_iv` (criterion (iv) of card 26 as a `verdict.Criterion`) |
+| [`src/f81_ridge.py`](../src/f81_ridge.py) | F8.1 (card 26; code decisions E1–E17 of `experiments/f81-run-decisions-f5.md`): `f81_features` (x1 `dist_ma200`, x2 `sigma30`, x3 `drawdown200`, x4 `dist_high20` at each close; windows count rows), `f81_label` (y = ln(open_{t+1+h} / open_{t+1}), h = 30), `ridge_fit` (unpenalized intercept), `weekly_signal` (the Sunday decision, carried through the week; daily bars only, R2 finding H3), `make_ridge_rule` / `make_benchmark_rule` (`make_rule(train_bars) -> rule` for `search.Variant`; fitted on the purged training bars only), `benchmark_oos` (B1–B4 one feature each, B5 equal weights; refitted per fold, costs × 1 and × 2) and `criterion_iv` (criterion (iv) of card 26 as a `verdict.Criterion`). Phase 6 M3: `make_ridge_rule`, `make_benchmark_rule` and `benchmark_oos` take the keyword `bar_size` (default `"1d"`, card 26 unchanged); `"4h"` decides with the 28 h cadence of C11 (section 12); `"1h"` raises (no cadence fixed) |
 | [`src/phase5_signals.py`](../src/phase5_signals.py) | `f62_signal` (F6.2 extreme funding, card 25), `f43_signal` (F4.3 Donchian breakouts, card 27), `f61_signal` (F6.1 carry on/off state, card 28) and `preflight_counts` (round-trip counts from a signal's positions only, never prices; plan D4). Decisions P5, P8, P13, P14 of `experiments/cards-decisions-f5.md`; funding is read only from the `funding_day` column of the bars (protocol v1.1, 1.2.c) |
+| [`src/phase6_preflight.py`](../src/phase6_preflight.py) | Phase 6 M3, preflight of cards 31–33 (S2–S4 of `experiments/cards-decisions-f6.md`), counts only, never prices: `decision_counts` (F8.1-4h decisions in a window: `scheduled` by the calendar, informative; `existing` = decision bars that exist and whose position is executed, at the next existing open, inside the window), `proxy_round_trips` (decisions × 0.25 / 2, ASSUMED rate, unrounded), `annual_cost_pct` (round trips per year × 0.40 %), `gate_b` (≥ 730 days and floor(round trips) ≥ 30), `gate_c` (annual cost ≤ 25 %, exact fractions: exactly 25 % passes) and `card_route` (the gates of every variant → `run_status` and route: "run" / M4, "not run — N5 by design" / A2, "not run — cost gate" / out of plan A) |
 
 Any change to the definitions in these modules after the cards' preflight or run is another trial for the cards that
 use them (card 26 section 4, "Code"; decisions P5).
@@ -540,8 +544,10 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_intraday_features.py`](../tests/test_intraday_features.py) | 13 | Phase 6 M2: `bar_funding_signal` (HAND: 3 prints strictly before the close, a print exactly at the close is not used, missing print → NaN; 1d equals `daily_funding_signal`); `join_non_candle` on 4h (exact-time join, grid check, missing timestamps refused, NaN counted) |
 | [`tests/test_intraday_report.py`](../tests/test_intraday_report.py) | 26 | Phase 6 M2: report on 4h bars: Sharpe, DSR and N obs on daily rows; bootstrap blocks of 20 days; benchmarks 1–2 on the 1d bars with the same dates; random spells in bars; costs × 3; largest fall inside a day; search on daily rows with the purge in days and causality checks off midnight; `run_status` values in `verdict` |
 | [`tests/test_run_notebook.py`](../tests/test_run_notebook.py) | 15 | Phase 6 M2: `scripts/run_notebook.py` with a fake kernel and a fake clock: versions read from `requirements.txt`, wrong interpreter or version stops before any cell and leaves the file byte-identical, missing kernel, `--smoke-only`, cells run in order and outputs written; R2 finding H1: a 2-hour silence that ends well, the wall-clock limit per cell, a dead kernel, Ctrl+C and a cell error each save an error in that cell, leave the later cells empty and keep no output of an earlier run; `--cell-timeout-hours` and the exit code |
+| [`tests/test_f81_ridge_4h.py`](../tests/test_f81_ridge_4h.py) | 37 | Phase 6 M3, F8.1 on 4h (card 32): the HAND fixture of cards-decisions-f6 5.6 (58 bars, a missing decision bar; features, training rows, mean, std, correlations, fits, predictions and signals of ridge λ 0.1 / 10 and B1–B5); a prediction of exactly 0 is flat; a missing decision bar holds the position and the next bar does not decide; `"1h"` raises; `"1d"` explicit equals the default; causality on 4h at decision points off midnight; leak test on 4h with a change of shape after each fold start (own random factor per bar and per column) for the ridge variants and B1–B5; `benchmark_oos` on 4h end to end (daily rows, positions change only after decision bars or at a fold start) |
+| [`tests/test_phase6_preflight.py`](../tests/test_phase6_preflight.py) | 55 | Phase 6 M3, preflight of cards 31–33: HAND 5.1 (the F6.2 chain on 4h with a missing print and a missing bar; NaN funding never read as 0), 5.2 (F4.3 on 4h with a missing bar), 5.3 (`preflight_counts` on 4h), 5.4 (`decision_counts`, counted at the execution time), 5.5 (gates and route; exactly 25 % passes, also where floating point would fail; the unrounded estimate for (c)); causality of F6.2 and F4.3 on 4h with `EVERY_BAR`; argument errors |
 | [`tests/test_intraday_r2.py`](../tests/test_intraday_r2.py) | 46 | Phase 6 M2, after the R2 review (H2–H7): missing-value counts and the `join_non_candle` warning; `weekly_signal` refuses intraday bars; declared decision points on intraday bars (`assert_causal`, `Variant`, `run_search`, `build_report`, which runs `assert_causal` itself on the C10 dates); bars with more hours than declared; fall-inside-the-day times; leak tests cut at the 6 opens of 4h bars for the engine, the kill switch and benchmarks 1–4; N5 with many bars and 8 hand-counted round trips; a small 1h search report end to end |
-| **Total in this table** | **509** | The full suite collects **980** tests in 36 files (MEASURED, `pytest --collect-only -q`, Phase 6 M2 after the R2 review); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
+| **Total in this table** | **601** | The full suite collects **1,072** tests in 38 files (MEASURED, `pytest --collect-only -q`, Phase 6 M3); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -738,9 +744,16 @@ every test uses synthetic bars.
 - **Kill switch (C16).** Checked on the daily rows; the sale is at 00:00 of D + 2.
 - **Verdict (C14).** The new `run_status` values "not run — data gate", "not run — cost gate" and "not run —
   condition not met" (like "not run — N5 by design") give the label "not evaluable".
-- **Pending for M3, before card 32 (F8.1-4h) is sealed (R2 finding H3).** The F8.1 route is still 1d only.
-  `f81_ridge.weekly_signal` now raises on more than one bar per day (on 4h it would decide at the 6 Sunday bars
-  instead of following the 28 h cadence of C11). Still to do in M3: pass `bar_size` in `f81_ridge.benchmark_oos`
-  (today it calls `search.run_search` without it, which fails on 4h bars) and build the 4h signal with
-  `intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(index))`, declared as the variants'
-  `decision_points`.
+- **F8.1 on 4h (M3, R2 finding H3; S9–S14 of `experiments/cards-decisions-f6.md`).** `f81_ridge.weekly_signal`
+  stays 1d only (it raises on more than one bar per day). `make_ridge_rule(..., bar_size="4h")` and
+  `make_benchmark_rule(..., bar_size="4h")` build the signal with
+  `intraday.signal_at_decision_points(pred, intraday.cadence_decision_points(pred.index))`: Sunday 00:00 UTC and
+  every 28 h after it, by open time; a missing decision bar makes no decision and the position is held. Windows
+  and the label count existing bars (label h = 30 bars: horizon 31 bars = 6 days with `bars_to_days`; card 32 keeps
+  the purge at 31 calendar days). `benchmark_oos(..., bar_size="4h")` passes the size to `search.run_search`; the
+  variants and B1–B5 declare `decision_points=intraday.cadence_decision_points`. `bar_size="1h"` raises: its
+  cadence is not fixed. At a fold start the stitched account switches to that fold's refitted rule, so the
+  position can change at that open even if the bar before it is not a decision bar (as on 1d, where a fold can
+  start on a weekday).
+- **Preflight counts of cards 31–33 (M3).** `src/phase6_preflight.py` (section 3.7). On 4h, `n_active` and
+  `nan_days` of `phase5_signals.preflight_counts` count **bars**, not days.
