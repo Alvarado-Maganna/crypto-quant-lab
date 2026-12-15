@@ -111,7 +111,7 @@ def test_funding_leak_through_the_engine():
     for series in (p, p.where(p.index < t + H4, p * -3.0)):
         b = features.join_non_candle(bars, features.bar_funding_signal(series, idx, "4h"), "funding", bar_size="4h")
         runs.append(backtest.run(b, rule, "2024-01-06", "2024-01-27", bar_size="4h"))
-        backtest.assert_causal(rule, b, [t, ts("2024-01-20 16:00")], bar_size="4h")
+        backtest.assert_causal(rule, b, [t, ts("2024-01-20 16:00")], bar_size="4h", decision_points=intraday.EVERY_BAR)
     base, moved = runs
     pd.testing.assert_series_equal(moved.bars.loc[:t, "executed_position"], base.bars.loc[:t, "executed_position"])
     assert not moved.bars.loc[t:, "target_position"].equals(base.bars.loc[t:, "target_position"])

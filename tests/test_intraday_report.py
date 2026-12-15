@@ -72,7 +72,7 @@ def rep4():
         warnings.simplefilter("ignore")
         rep = report.build_report(b4, sma_bars(30), "2020-08-01", "2021-12-01", seeds=[1, 2], n_trials_after=3,
                                   counter_is_floor=True, n_reps=12, sharpe_threshold=0.5, now=NOW, name="4h",
-                                  bar_size="4h", daily_bars=b1)
+                                  bar_size="4h", daily_bars=b1, decision_points=intraday.EVERY_BAR)
     return rep, b4, b1
 
 
@@ -130,13 +130,13 @@ def test_benchmark_inputs_are_checked():
     b4, b1 = pair(12, 120, "2021-01-01")
     kw = dict(seeds=[1], n_trials_after=1, counter_is_floor=True, n_reps=2)
     with pytest.raises(ValueError, match="daily_bars"):
-        report.build_report(b4, sma_bars(20), "2021-02-15", "2021-04-01", bar_size="4h", **kw)
+        report.build_report(b4, sma_bars(20), "2021-02-15", "2021-04-01", bar_size="4h", decision_points=intraday.EVERY_BAR, **kw)
     with pytest.raises(ValueError, match="daily_bars is only"):
         report.build_report(b1, lambda b: sma_signal(b["close"], 20), "2021-02-15", "2021-04-01", daily_bars=b1, **kw)
     with pytest.raises(ValueError, match="same dates"), warnings.catch_warnings():
         warnings.simplefilter("ignore")
         report.build_report(b4, sma_bars(20), "2021-02-15", "2021-04-01", bar_size="4h",
-                            daily_bars=b1.drop(ts("2021-03-10")), **kw)
+                            daily_bars=b1.drop(ts("2021-03-10")), decision_points=intraday.EVERY_BAR, **kw)
 
 
 def test_random_benchmark_shuffles_spells_in_bars_on_4h(rep4):
@@ -292,7 +292,8 @@ def test_run_search_checks_causality_on_a_bar_off_midnight():
     folds, end = search.check_folds(FOLDS)
     with pytest.raises(AssertionError, match="12:00"), warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        search.run_search(bars, [Variant("sneaky", rule=sneaky), Variant("sma", rule=sma_bars(30))], folds, end,
+        search.run_search(bars, [Variant("sneaky", rule=sneaky, decision_points=intraday.EVERY_BAR),
+                                 Variant("sma", rule=sma_bars(30), decision_points=intraday.EVERY_BAR)], folds, end,
                           train_start=TRAIN_START, bar_size="4h")
 
 
@@ -300,8 +301,9 @@ def test_run_search_checks_causality_on_a_bar_off_midnight():
 def search4():
     b4, b1 = pair(21, 960, "2019-06-01", drop=0.02)
     cadence = intraday.cadence_decision_points
-    variants = [Variant("sma30", rule=sma_bars(30)), Variant("sma90", rule=sma_bars(90), decision_points=cadence),
-                Variant("sma180", rule=sma_bars(180))]
+    variants = [Variant("sma30", rule=sma_bars(30), decision_points=intraday.EVERY_BAR),
+                Variant("sma90", rule=sma_bars(90), decision_points=cadence),
+                Variant("sma180", rule=sma_bars(180), decision_points=intraday.EVERY_BAR)]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         rep = report.build_search_report(b4, variants, FOLDS, train_start=TRAIN_START, seeds=[3], n_trials_after=5,
@@ -340,7 +342,8 @@ def test_search_label_horizon_in_bars_is_converted_to_days():
 
 def _leak_run(bars):
     make_rule, log = spy_make_rule()
-    variants = [Variant("refit z60", make_rule=make_rule), Variant("sma30", rule=sma_bars(30))]
+    variants = [Variant("refit z60", make_rule=make_rule, decision_points=intraday.EVERY_BAR),
+                Variant("sma30", rule=sma_bars(30), decision_points=intraday.EVERY_BAR)]
     folds, end = search.check_folds(FOLDS)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

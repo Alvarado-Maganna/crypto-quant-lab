@@ -379,9 +379,12 @@ def assert_causal(rule, bars, check_dates, *, bar_size="1d", decision_points=Non
     Protocol I10 (decision C10), checked here so that no caller can skip it: on intraday bars at least one
     date must be a bar that does not open at 00:00 UTC; with ``decision_points`` (a function ``index ->``
     boolean array, e.g. ``intraday.cadence_decision_points``) at least one date must be a decision point
-    of that cadence. Otherwise ``ValueError``.
+    of that cadence. Otherwise ``ValueError``. On intraday bars ``decision_points`` is required (R2 finding
+    H4): a cadence function or ``intraday.EVERY_BAR`` (the rule decides at every bar); None raises
+    ``ValueError``. On 1d it stays optional.
     """
     _check_bars(bars, bar_size)
+    decision_points = intraday.check_decision_points(decision_points, bar_size, "assert_causal")
     dates = [pd.Timestamp(d).tz_localize("UTC") if pd.Timestamp(d).tz is None
              else pd.Timestamp(d).tz_convert("UTC") for d in check_dates]
     for d in dates:
@@ -393,7 +396,7 @@ def assert_causal(rule, bars, check_dates, *, bar_size="1d", decision_points=Non
         raise ValueError("on intraday bars at least one check date must be a bar that does not open at "
                          "00:00 UTC (protocol I10)")
     if decision_points is not None:
-        is_point = pd.Series(np.asarray(decision_points(bars.index), dtype=bool), index=bars.index)
+        is_point = pd.Series(intraday.decision_mask(decision_points, bars.index), index=bars.index)
         if not any(bool(is_point.loc[d]) for d in dates):
             raise ValueError("at least one check date must be a decision point of the declared cadence "
                              "(protocol I10)")

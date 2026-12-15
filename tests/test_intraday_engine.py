@@ -379,14 +379,15 @@ def test_assert_causal_catches_a_rule_that_reads_the_next_bar_at_midday():
         return x["close"].shift(-1)                                 # the next bar's close: the future
     t = ts("2020-01-20 12:00")
     with pytest.raises(AssertionError, match="2020-01-20 12:00"):
-        backtest.assert_causal(peek, b, [t], bar_size="4h")
-    backtest.assert_causal(sma20_bars, b, [t], bar_size="4h")
+        backtest.assert_causal(peek, b, [t], bar_size="4h", decision_points=intraday.EVERY_BAR)
+    backtest.assert_causal(sma20_bars, b, [t], bar_size="4h", decision_points=intraday.EVERY_BAR)
 
 
 def test_assert_causal_intraday_needs_a_bar_off_midnight_and_a_decision_point():
     b = gbm4(23, days=40)
     with pytest.raises(ValueError, match="I10"):
-        backtest.assert_causal(sma20_bars, b, [ts("2020-01-20"), ts("2020-01-21")], bar_size="4h")
+        backtest.assert_causal(sma20_bars, b, [ts("2020-01-20"), ts("2020-01-21")], bar_size="4h",
+                               decision_points=intraday.EVERY_BAR)
     sundays = lambda idx: np.asarray(idx.day_of_week == 6)          # noqa: E731
     with pytest.raises(ValueError, match="decision point"):
         backtest.assert_causal(sma20_bars, b, [ts("2020-01-20 12:00")], bar_size="4h", decision_points=sundays)

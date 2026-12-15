@@ -13,6 +13,8 @@ Rules: ``docs/evaluation-protocol.md`` v1.2, section 12 (I1-I10), and the code d
 - ``cadence_decision_points`` (C11) and ``signal_at_decision_points``: a decision cadence by open time
   (e.g. F8.1-4h: Sunday 00:00 and every 28 h after it, re-anchored each Sunday) and the signal that only
   changes on those bars.
+- ``EVERY_BAR`` / ``check_decision_points`` / ``decision_mask`` (I10; R2 finding H4): on intraday bars every
+  rule declares its decision points, a cadence function or ``EVERY_BAR`` ("decides at every bar").
 
 Times in UTC. Synthetic data only in the tests.
 """
@@ -168,6 +170,42 @@ def check_one_row_per_day(daily, start, end) -> None:
 
 
 # --- decision cadence (C11) --------------------------------------------------------------------
+
+EVERY_BAR = "every bar"          # the declaration "this rule decides at every bar" (I10; R2 finding H4)
+
+
+def _is_every_bar(decision_points) -> bool:
+    return isinstance(decision_points, str) and decision_points == EVERY_BAR
+
+
+def check_decision_points(decision_points, bar_size, what="the rule"):
+    """``decision_points`` if it is a valid declaration, else ``ValueError`` (protocol I10; R2 finding H4).
+
+    A declaration is a function ``index -> boolean array`` (e.g. ``cadence_decision_points``) or ``EVERY_BAR``.
+    On intraday bars it is required: None raises, so no rule's cadence goes unchecked. On 1d bars None is
+    allowed (nothing changes for 1d)."""
+    if decision_points is None:
+        if is_intraday(bar_size):
+            raise ValueError(f"{what}: on {bar_size} bars declare decision_points, a cadence function (e.g. "
+                             "intraday.cadence_decision_points) or intraday.EVERY_BAR (protocol I10)")
+        return None
+    if _is_every_bar(decision_points):
+        return EVERY_BAR
+    if not callable(decision_points):
+        raise ValueError(f"{what}: decision_points must be a function index -> booleans or intraday.EVERY_BAR, "
+                         f"got {decision_points!r}")
+    return decision_points
+
+
+def decision_mask(decision_points, index) -> np.ndarray:
+    """Boolean array over ``index``: the bars that are decision points of the declaration (``EVERY_BAR``: all)."""
+    if _is_every_bar(decision_points):
+        return np.ones(len(index), dtype=bool)
+    mask = np.asarray(decision_points(index), dtype=bool)
+    if mask.shape != (len(index),):
+        raise ValueError("decision_points must give one boolean per bar")
+    return mask
+
 
 def cadence_decision_points(index, *, step_hours=F81_STEP_HOURS, anchor_weekday=SUNDAY) -> np.ndarray:
     """Boolean array: the bars of ``index`` whose close is a decision of the cadence (decision C11).

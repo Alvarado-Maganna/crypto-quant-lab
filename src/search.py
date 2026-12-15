@@ -31,7 +31,9 @@ Phase 6, M2 (intraday bars; protocol v1.2 section 12, decisions C9, C10): ``run_
 at least max(21, label horizon converted to days with ``intraday.bars_to_days``) (C9, I5). The
 ``assert_causal`` dates of each fold are first / middle / last, plus one decision point of the variant's
 declared cadence (``Variant.decision_points``) and, on intraday bars, one bar that does not open at 00:00
-UTC, unless a date already chosen is one (C10, I10). Every Sharpe that selects reads calendar-day rows (I3).
+UTC, unless a date already chosen is one (C10, I10). On intraday bars every variant declares its cadence
+(or ``intraday.EVERY_BAR``); a variant without one raises (R2 finding H4). Every Sharpe that selects reads
+calendar-day rows (I3).
 
 Synthetic prices only in the tests. Times in UTC.
 """
@@ -66,14 +68,15 @@ class Variant:
     - ``make_rule``: a refitted rule, ``make_rule(train_bars) -> rule``, called once per fold with the
       purged training bars only (``purged_train_bars``).
 
-    ``decision_points`` (optional, Phase 6 C10): the variant's decision cadence, a function ``index ->``
-    boolean array (e.g. ``intraday.cadence_decision_points`` or a Sunday test); the ``assert_causal`` dates
-    of each fold then include one of its decision points (protocol I10).
+    ``decision_points`` (Phase 6 C10): the variant's decision cadence, a function ``index ->`` boolean array
+    (e.g. ``intraday.cadence_decision_points`` or a Sunday test), or ``intraday.EVERY_BAR`` (the rule decides
+    at every bar); the ``assert_causal`` dates of each fold then include one of its decision points (protocol
+    I10). Optional on 1d; **required on intraday bars** (``run_search`` raises without it; R2 finding H4).
     """
     name: str
     rule: Callable | None = None
     make_rule: Callable | None = None
-    decision_points: Callable | None = None
+    decision_points: Callable | str | None = None
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name:
@@ -83,8 +86,7 @@ class Variant:
         fn = self.rule if self.rule is not None else self.make_rule
         if not callable(fn):
             raise ValueError(f"variant {self.name!r}: rule / make_rule must be callable")
-        if self.decision_points is not None and not callable(self.decision_points):
-            raise ValueError(f"variant {self.name!r}: decision_points must be a function index -> booleans")
+        intraday.check_decision_points(self.decision_points, intraday.DAILY, f"variant {self.name!r}")
 
     @property
     def refit(self) -> bool:
@@ -329,7 +331,7 @@ def _fold_check_dates(idx, a, b, end, n=N_CAUSAL_DATES, *, bar_size="1d", decisi
     picks = list(days[take])
     extra = []
     if decision_points is not None:
-        points = days[np.asarray(decision_points(idx), dtype=bool)[in_fold]]
+        points = days[intraday.decision_mask(decision_points, idx)[in_fold]]
         if len(points) == 0:
             raise ValueError(f"fold {a:%Y-%m-%d}: no decision point of the declared cadence (protocol I10)")
         if not points.isin(picks).any():
@@ -378,8 +380,12 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
     ``rule_k``) goes through ``backtest.assert_causal`` on 3 dates of its fold (plus, under I10, a decision
     point of the variant's cadence and, on intraday bars, a bar that does not open at 00:00 UTC; C10).
     ``bar_size``: the bars' size (C4); the in-sample cuts are the same calendar dates for every size (C9).
+    On intraday bars every variant must declare ``decision_points`` (a cadence or ``intraday.EVERY_BAR``),
+    checked before any rule runs (I10; R2 finding H4).
     """
     variants = check_variants(variants, label_horizon_days)
+    for v in variants:
+        intraday.check_decision_points(v.decision_points, bar_size, f"variant {v.name!r}")
     purge = check_purge(purge_days, label_horizon_days)
     train_start = backtest._date(train_start, "train_start")
     end = backtest._check_end(end)

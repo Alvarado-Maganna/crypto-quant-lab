@@ -903,7 +903,7 @@ def _window(strat, bars, warm, longest):
 def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_after, counter_is_floor,
                  n_variants=1, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
                  n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None, bar_size="1d",
-                 daily_bars=None) -> ProtocolReport:
+                 daily_bars=None, decision_points=None) -> ProtocolReport:
     """Run one experiment through ``docs/evaluation-protocol.md`` v1.1 and collect every number it asks.
 
     ``rule(bars) -> signal`` at each close (the convention of ``backtest.run``). The strategy, buy &
@@ -920,14 +920,21 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
     Intraday (``bar_size`` "4h" / "1h", protocol v1.2 section 12): ``daily_bars`` (audited native 1d bars)
     are required for benchmarks 1-2 (C7); metrics on calendar-day rows (I3); benchmarks 3-4 shuffle the
     strategy's spells in its own bars (C8); costs × 3 (C15) and the fall inside the day (C19) are added as
-    informative lines. The causality checks of a single rule (I10) are the notebook's call to
-    ``backtest.assert_causal(..., bar_size=..., decision_points=...)``.
+    informative lines. ``decision_points`` (required on intraday bars; R2 finding H4): the rule's decision
+    cadence, a function ``index -> booleans`` (e.g. ``intraday.cadence_decision_points``) or
+    ``intraday.EVERY_BAR``; checked before the rule sees any data. The report then runs the causality check of
+    I10 itself: ``backtest.assert_causal`` on the bars up to ``end``, on the dates of C10 for the window
+    ``[start, end)`` taken as one fold (first, middle and last bar, one decision point of the cadence and one
+    bar that does not open at 00:00 UTC). On 1d ``decision_points`` is refused and nothing changes.
     """
     if n_variants != 1:
         raise ValueError("n_variants != 1 is a search: use build_search_report (protocol 5.3.h)")
     if initial != INITIAL_USDT:
         raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
     _check_bar_inputs(bars, bar_size, daily_bars)  # before the rule sees any data (protocol 1.2.a)
+    if bar_size == intraday.DAILY and decision_points is not None:
+        raise ValueError("decision_points is only for intraday bar sizes (1d reports are unchanged)")
+    decision_points = intraday.check_decision_points(decision_points, bar_size, "build_report")   # I10, H4
     seeds = list(seeds)
     if not seeds:
         raise ValueError("declare at least one seed (protocol 6)")
@@ -952,6 +959,11 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
     if start_ts < first_ok:
         raise ValueError(f"start {start_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first common day is {first_ok:%Y-%m-%d} (protocol 7.a)")
+    if intra:                          # I10 (C10): the window [start, end) as one fold; R2 finding H4
+        hist = bars.loc[:end_ts]
+        dates = search._fold_check_dates(hist.index, start_ts, end_ts, end_ts, bar_size=bar_size,
+                                         decision_points=decision_points)
+        backtest.assert_causal(rule, hist, dates, bar_size=bar_size, decision_points=decision_points)
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
               dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold,
@@ -988,6 +1000,8 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
                 "bar_size": bar_size}
     if intra:
         settings["benchmarks 1-2"] = "native 1d bars (daily_bars), compared on the same daily dates (I6, C7)"
+        settings["decision points (I10)"] = (decision_points if isinstance(decision_points, str) else
+                                             getattr(decision_points, "__name__", repr(decision_points)))
     return ProtocolReport(
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
