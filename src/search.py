@@ -26,6 +26,13 @@
 - **Causal scaling.** ``fit_standardizer`` / ``apply_standardizer`` for rules that scale features
   (F8.1): fit inside ``make_rule``, which only sees the purged training bars.
 
+Phase 6, M2 (intraday bars; protocol v1.2 section 12, decisions C9, C10): ``run_search`` takes
+``bar_size``. The in-sample cuts are the same calendar dates as on 1d and the purge stays in calendar days,
+at least max(21, label horizon converted to days with ``intraday.bars_to_days``) (C9, I5). The
+``assert_causal`` dates of each fold are first / middle / last, plus one decision point of the variant's
+declared cadence (``Variant.decision_points``) and, on intraday bars, one bar that does not open at 00:00
+UTC, unless a date already chosen is one (C10, I10). Every Sharpe that selects reads calendar-day rows (I3).
+
 Synthetic prices only in the tests. Times in UTC.
 """
 
@@ -37,7 +44,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from src import backtest
+from src import backtest, intraday
 from src.backtest import daily_returns
 from src.metrics import sharpe
 from src.validation import DEV_END
@@ -58,10 +65,15 @@ class Variant:
     - ``rule``: a fixed rule, ``rule(bars) -> signal`` at each close (the convention of ``backtest.run``);
     - ``make_rule``: a refitted rule, ``make_rule(train_bars) -> rule``, called once per fold with the
       purged training bars only (``purged_train_bars``).
+
+    ``decision_points`` (optional, Phase 6 C10): the variant's decision cadence, a function ``index ->``
+    boolean array (e.g. ``intraday.cadence_decision_points`` or a Sunday test); the ``assert_causal`` dates
+    of each fold then include one of its decision points (protocol I10).
     """
     name: str
     rule: Callable | None = None
     make_rule: Callable | None = None
+    decision_points: Callable | None = None
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not self.name:
@@ -71,6 +83,8 @@ class Variant:
         fn = self.rule if self.rule is not None else self.make_rule
         if not callable(fn):
             raise ValueError(f"variant {self.name!r}: rule / make_rule must be callable")
+        if self.decision_points is not None and not callable(self.decision_points):
+            raise ValueError(f"variant {self.name!r}: decision_points must be a function index -> booleans")
 
     @property
     def refit(self) -> bool:
@@ -133,6 +147,17 @@ def fold_of(dates, folds) -> np.ndarray:
             raise ValueError("overlapping folds")
         out[inside] = k
     return out
+
+
+def label_horizon_in_days(label_horizon_days=None, label_horizon_bars=None, bar_size="1d"):
+    """The label horizon in calendar days for the purge (protocol I5, C9): ``label_horizon_days`` as given,
+    or ``label_horizon_bars`` converted with ``intraday.bars_to_days`` (30 bars of 4h = 5 days). Giving both
+    raises ``ValueError``; neither gives None."""
+    if label_horizon_days is not None and label_horizon_bars is not None:
+        raise ValueError("give the label horizon in days or in bars, not both")
+    if label_horizon_bars is not None:
+        return intraday.bars_to_days(label_horizon_bars, bar_size)
+    return label_horizon_days
 
 
 def check_purge(purge_days, label_horizon_days=None) -> int:
@@ -286,15 +311,35 @@ class SearchRun:
     fold_rules: list
     train: list
     target: pd.Series
+    bar_size: str = "1d"
 
 
-def _fold_check_dates(idx, a, b, end, n=N_CAUSAL_DATES):
-    """``n`` candles of fold [a, b), spread over it (first, middle, last), never the last bar."""
-    days = idx[(idx >= a) & (idx < b) & (idx < end)]
+def _fold_check_dates(idx, a, b, end, n=N_CAUSAL_DATES, *, bar_size="1d", decision_points=None):
+    """``n`` candles of fold [a, b), spread over it (first, middle, last), never the last bar.
+
+    Protocol I10 (C10): with ``decision_points`` (a function ``index ->`` booleans) the dates include one
+    decision point of that cadence in the fold, and on intraday bars one bar that does not open at 00:00
+    UTC; each is added (the middle one of the fold's candidates) only if no date already chosen is one. A
+    fold without such a bar raises ``ValueError``."""
+    in_fold = (idx >= a) & (idx < b) & (idx < end)
+    days = idx[in_fold]
     if len(days) == 0:
         raise ValueError(f"fold {a:%Y-%m-%d}: no active day")
     take = np.unique(np.linspace(0, len(days) - 1, num=min(n, len(days))).round().astype(int))
-    return list(days[take])
+    picks = list(days[take])
+    extra = []
+    if decision_points is not None:
+        points = days[np.asarray(decision_points(idx), dtype=bool)[in_fold]]
+        if len(points) == 0:
+            raise ValueError(f"fold {a:%Y-%m-%d}: no decision point of the declared cadence (protocol I10)")
+        if not points.isin(picks).any():
+            extra.append(points[len(points) // 2])
+    if bar_size != intraday.DAILY and not intraday.not_midnight(pd.DatetimeIndex(picks + extra)).any():
+        late = days[intraday.not_midnight(days)]
+        if len(late) == 0:
+            raise ValueError(f"fold {a:%Y-%m-%d}: no bar that does not open at 00:00 UTC (protocol I10)")
+        extra.append(late[len(late) // 2])
+    return sorted(picks + extra) if extra else picks
 
 
 def first_valid_position(rule, bars, end) -> int:
@@ -318,7 +363,7 @@ def _check_start_after_warmup(rule, bars, end, start, what):
 
 
 def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rolling_years=None,
-               purge_days=MIN_PURGE_DAYS, label_horizon_days=None, check_causal=True) -> SearchRun:
+               purge_days=MIN_PURGE_DAYS, label_horizon_days=None, check_causal=True, bar_size="1d") -> SearchRun:
     """Choose a variant in each fold on its in-sample data, then stitch the chosen rules (4.1, 4.3.a).
 
     For fold k with test ``[a_k, b_k)`` and first training date ``lo_k`` (``train_start_of``):
@@ -330,7 +375,9 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
 
     Costs × 1. The in-sample annual Sharpe decides (``select_best``). Each rule's warm-up must be over
     at ``lo_k`` (else ``ValueError``). With ``check_causal`` every rule used (fixed and each
-    ``rule_k``) goes through ``backtest.assert_causal`` on 3 dates of its fold.
+    ``rule_k``) goes through ``backtest.assert_causal`` on 3 dates of its fold (plus, under I10, a decision
+    point of the variant's cadence and, on intraday bars, a bar that does not open at 00:00 UTC; C10).
+    ``bar_size``: the bars' size (C4); the in-sample cuts are the same calendar dates for every size (C9).
     """
     variants = check_variants(variants, label_horizon_days)
     purge = check_purge(purge_days, label_horizon_days)
@@ -360,8 +407,9 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
                 _check_start_after_warmup(rule, bars, end, lo, f"variant {v.name!r}, fold {k + 1}")
                 warm_checked.add((id(rule), lo))
             if check_causal:
-                backtest.assert_causal(rule, bars, _fold_check_dates(idx, a, b, end))
-            res = backtest.run(bars, rule, lo, is_end, initial=1_000.0, cost_scale=1.0)
+                dates = _fold_check_dates(idx, a, b, end, bar_size=bar_size, decision_points=v.decision_points)
+                backtest.assert_causal(rule, bars, dates, bar_size=bar_size, decision_points=v.decision_points)
+            res = backtest.run(bars, rule, lo, is_end, initial=1_000.0, cost_scale=1.0, bar_size=bar_size)
             info["last_read"][v.name] = bars.loc[:is_end].index[-1]
             sharpes[k, j] = _annual_sharpe_or_nan(res)
             rules.append(rule)
@@ -370,7 +418,7 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
     chosen = select_best(sharpes)
     target = stitch_target(bars, folds, [fold_rules[k][c] for k, c in enumerate(chosen)], end)
     return SearchRun(mode=mode, folds=list(folds), end=end, in_sample_sharpes=sharpes, chosen=chosen,
-                     fold_rules=fold_rules, train=train, target=target)
+                     fold_rules=fold_rules, train=train, target=target, bar_size=bar_size)
 
 
 def variant_oos_results(bars, variants, search_run: SearchRun, *, initial=1_000.0, cost_scale=1.0) -> dict:
@@ -383,5 +431,5 @@ def variant_oos_results(bars, variants, search_run: SearchRun, *, initial=1_000.
     for j, v in enumerate(variants):
         target = stitch_target(bars, sr.folds, [sr.fold_rules[k][j] for k in range(len(sr.folds))], sr.end)
         out[v.name] = backtest.run_positions(bars, {"spot": target}, start, sr.end, initial=initial,
-                                             cost_scale=cost_scale)
+                                             cost_scale=cost_scale, bar_size=sr.bar_size)
     return out

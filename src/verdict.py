@@ -39,9 +39,15 @@ reproduces benchmark 1 (buy & hold) and benchmark 2 (SMA(20)), and:
 - **no N5**: protocol 4.3.b applies "for strategies (not benchmarks)", and §6 says "the minimum sample
   of 4.3.b does not apply to them" (the benchmarks);
 - **no "mixed"**: 8.4.b compares "the strategy" with a benchmark, and card 22 tests no strategy;
-- **firmness "not applicable (known-answer test)"** *[owner]*: the only real gap. 8.3.a.2 measures
-  margins in SE and card 22 has no criterion in SE; protocol v1.1 8.3.c does not cover known-answer
-  tests. Pending for the next protocol version (v1.2).
+- **firmness "not applicable (known-answer test)"** *[owner]*: 8.3.a.2 measures margins in SE and card 22
+  has no criterion in SE; protocol v1.1 8.3.c did not cover known-answer tests. Protocol v1.2 (TX2) now
+  states it: a known-answer test checks the machinery, its firmness is "not applicable (known-answer test)",
+  it gets no label and it adds 0 trials.
+
+``run_status`` (Phase 6 plan D13; decision C14): "run", or one of the "not run — <reason>" values of
+``NOT_RUN_STATUSES`` (data gate, N5 by design, cost gate, condition not met), which all give "not
+evaluable"; any other text raises ``ValueError``. ``_pct_max_n`` reruns the random benchmark on the report's
+own bar size with the per-bar exposure (C8), so an intraday report's percentile is reproduced too.
 
 Synthetic data only in the tests. Times in UTC.
 """
@@ -324,6 +330,10 @@ def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_
 # --- 3. Phase label (plan D10; B9) ----------------------------------------------------------------
 
 NOT_RUN_N5 = "not run — N5 by design"          # plan D5 / D10, with the long dash of the plan
+NOT_RUN_DATA = "not run — data gate"           # phase 6 plan gate (a); decision C14
+NOT_RUN_COST = "not run — cost gate"           # phase 6 plan D5, gate (c)
+NOT_RUN_CONDITION = "not run — condition not met"   # layers (phase 5 plan; phase 6 D3.2)
+NOT_RUN_STATUSES = (NOT_RUN_DATA, NOT_RUN_N5, NOT_RUN_COST, NOT_RUN_CONDITION)   # all -> "not evaluable"
 RUN = "run"
 LABELS = ("not evaluable", "pass", "indications", "nothing")
 PASS_DSR, INDICATIONS_DSR, INDICATIONS_PCT = 0.95, 0.80, 90      # plan D10, rules 2 and 3
@@ -341,8 +351,9 @@ def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sha
     """The phase label of ``experiments/phase-5-plan.md`` D10, in its order (B9). It reads the verdict
     and never changes it.
 
-    1. **not evaluable**: ``run_status == "not run — N5 by design"`` (the other arguments may be None),
-       or the verdict is "inconclusive" by N5 (4.3.b). "Inconclusive" for any other reason raises
+    1. **not evaluable**: ``run_status`` is one of ``NOT_RUN_STATUSES`` ("not run — data gate", "not run — N5
+       by design", "not run — cost gate", "not run — condition not met"; phase 6 plan D13, C14; the other
+       arguments may be None), or the verdict is "inconclusive" by N5 (4.3.b). "Inconclusive" for any other reason raises
        ``ValueError``: the owner decides (R3/R8).
     2. **pass**: "confirmed" (firm or at threshold), not "mixed", ``dsr_min`` ≥ 0.95.
     3. **indications**: not pass, and ``n5_met``; ``dsr_min`` ≥ 0.80; ``pct_max_N`` ≥ 90;
@@ -353,16 +364,16 @@ def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sha
     contradicts the verdict (False with a verdict that is not inconclusive by N5, True with one that is);
     a NaN or None number, or ``mixed`` None, when the label is computed.
 
-    Returns ``label``, ``text`` ("<label> (DSR ≤ x, N = n)"; "not evaluable (not run — N5 by design)"
-    when not run; "not evaluable (inconclusive: N5)" when the numbers are missing for an inconclusive-by-N5
+    Returns ``label``, ``text`` ("<label> (DSR ≤ x, N = n)"; "not evaluable (<run_status>)", e.g. "not
+    evaluable (not run — cost gate)", when not run; "not evaluable (inconclusive: N5)" when the numbers are missing for an inconclusive-by-N5
     run *[post-inspection]*), ``checks`` (yes/no of every condition of rules 2 and 3, with the plan's
     names; None when not evaluable *[post-inspection]*), ``n_final`` and ``dsr_min``.
     """
-    if run_status == NOT_RUN_N5:
-        return {"label": "not evaluable", "text": f"not evaluable ({NOT_RUN_N5})", "checks": None,
+    if isinstance(run_status, str) and run_status in NOT_RUN_STATUSES:
+        return {"label": "not evaluable", "text": f"not evaluable ({run_status})", "checks": None,
                 "n_final": n_final, "dsr_min": dsr_min}
     if run_status != RUN:
-        raise ValueError(f"run_status must be {RUN!r} or {NOT_RUN_N5!r}, got {run_status!r}")
+        raise ValueError(f"run_status must be {RUN!r} or one of {list(NOT_RUN_STATUSES)}, got {run_status!r}")
     if not isinstance(verdict, Verdict):
         raise ValueError("a run model needs its verdict (verdict.Verdict)")
     if verdict.known_answer:
@@ -416,12 +427,14 @@ def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sha
 def _pct_max_n(report, bars, n, *, n_reps=None) -> float:
     """Percentile of the strategy's annual Sharpe against the max of ``n`` random strategies with the
     same spells (protocol 6, benchmark 4), seed ``seeds[0]``, on the report's window and base costs.
-    With ``n`` = the report's counter it reproduces the report's sensitivity percentile."""
+    With ``n`` = the report's counter it reproduces the report's sensitivity percentile. On an intraday report
+    the spells are the per-bar exposure, run on the report's bar size (C8)."""
     st = report.settings
     strat = report.base["results"]["strategy"]
-    expo = strat.daily["executed_position"]
+    expo = strat.bars["executed_position"]
     sims = rp.random_sharpes(bars, expo, report.window["start"], report.window["end"], n_strategies=int(n),
-                             n_reps=st["n_reps"] if n_reps is None else n_reps, seed=st["seeds"][0])
+                             n_reps=st["n_reps"] if n_reps is None else n_reps, seed=st["seeds"][0],
+                             bar_size=st.get("bar_size", "1d"))
     return rp.percentile_below(report.base["rows"]["strategy"]["sharpe"], rp.max_of_n(sims))
 
 

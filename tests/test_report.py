@@ -515,9 +515,9 @@ def test_build_report_points_to_search_report():
 
 def test_report_protocol_stamp(full_report):
     md = full_report.to_markdown()
-    assert report.PROTOCOL_VERSION == "1.1"
-    assert "protocol v1.1" in md and "protocol v1.0" not in md
-    assert full_report.settings["protocol version"] == "1.1" and full_report.search is None
+    assert report.PROTOCOL_VERSION == "1.2"                       # C18: every new report (Phase 6, M2)
+    assert "protocol v1.2" in md and "protocol v1.1" not in md and "protocol v1.0" not in md
+    assert full_report.settings["protocol version"] == "1.2" and full_report.search is None
 
 
 def test_drawdown_and_n5_with_missing_days():
