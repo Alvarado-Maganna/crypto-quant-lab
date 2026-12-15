@@ -950,7 +950,7 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
         longest = max(warm.values())
         first_ok = bars.loc[:end_ts].index[longest]
     if start_ts < first_ok:
-        raise ValueError(f"start {start_ts:%Y-%m-%d} is inside the longest warm-up ({longest} bars): "
+        raise ValueError(f"start {start_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first common day is {first_ok:%Y-%m-%d} (protocol 7.a)")
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
@@ -1110,7 +1110,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         longest = max(warm.values())
         first_ok = bars.loc[:end_ts].index[longest]
     if train_ts < first_ok:
-        raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest} bars): "
+        raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first possible day is {first_ok:%Y-%m-%d} (protocol 7.a)")
 
     kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days, bar_size=bar_size)
