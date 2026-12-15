@@ -53,7 +53,8 @@ Input checks, in this order, on the bars exactly as they arrive (nothing is trim
 ``SEEN_START`` (2025-12-01) raises ``HoldoutViolation``; (iv) the columns open/high/low/close, a
 strictly increasing index and daily candles (every timestamp at 00:00 UTC), else ``ValueError``.
 On intraday bars (iv) checks the 00:00 UTC grid of the bar size instead (I1), and a bar with fewer hours
-than its size (an ``n_hours`` column below 4 for 4h) raises (plan D1.1, C5). ``start`` and ``end`` are dates at 00:00 UTC (another time raises ``ValueError``); an ``end`` after
+than its size (an ``n_hours`` column below 4 for 4h) raises (plan D1.1, C5), and so does a bar with more
+hours than its size (4h bars declared as ``"1h"``; R2 finding H5). ``start`` and ``end`` are dates at 00:00 UTC (another time raises ``ValueError``); an ``end`` after
 ``DEV_END`` raises ``HoldoutViolation``. Every leg of a target position gets the same holdout check
 before anything else, and its index must equal the bars' index up to ``end``. All of this happens
 before the signal rule sees any data.
@@ -143,7 +144,7 @@ def _date(ts, name):
 def _check_bars(bars, bar_size="1d"):
     """(i) DatetimeIndex, (ii) UTC, (iii) holdout, (iv) columns, order and daily candles (or, on intraday
     bars, the 00:00 UTC grid of ``bar_size`` and complete bars: ``n_hours`` below the bar's hours raises,
-    C5). The holdout check is on bar opens: the last development 4h bar opens 2025-11-30 20:00 (I2)."""
+    C5; above them too, R2 finding H5). The holdout check is on bar opens: the last development 4h bar opens 2025-11-30 20:00 (I2)."""
     intraday.check_bar_size(bar_size)
     if not isinstance(bars, pd.DataFrame):
         raise ValueError("bars must be a pd.DataFrame")
@@ -165,6 +166,10 @@ def _check_bars(bars, bar_size="1d"):
     intraday.check_grid(idx, bar_size)
     if "n_hours" in bars.columns:
         hours = intraday.BAR_HOURS[bar_size]
+        long_ = bars["n_hours"].to_numpy() > hours
+        if long_.any():                    # e.g. 4h bars declared as "1h" (R2 finding H5; C4)
+            raise ValueError(f"{int(long_.sum())} bar(s) with more than {hours} hour(s): these are not {bar_size} "
+                             "bars; declare the bar size the bars really have")
         short = bars["n_hours"].to_numpy() < hours
         if short.any():
             raise ValueError(f"{int(short.sum())} {bar_size} bar(s) with fewer than {hours} hours: a bar with "
