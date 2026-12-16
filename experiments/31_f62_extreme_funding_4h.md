@@ -21,7 +21,7 @@ notebook(s). Sections 6-9 are written after the seal.
 - **Experiment ID:** 31
 - **Title:** F6.2-4h · Extreme negative funding as a contrarian spot signal, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** draft — R3 findings applied (section 8); pending seal
+- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only); run notebook: M4 (only
   if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m3-cards`

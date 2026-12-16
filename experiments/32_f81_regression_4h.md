@@ -20,7 +20,7 @@ sections 0-5 changes, except the header's Status and Related notebook(s). Sectio
 - **Experiment ID:** 32
 - **Title:** F8.1-4h · Ridge regression on four candle features, 30-bar label, decisions every 28 hours
 - **Date created:** 2026-12-15
-- **Status:** draft — R3 findings applied (section 8); pending seal
+- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, decision counts only; no model is
   fitted); run notebook: M4 (only if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m3-cards`

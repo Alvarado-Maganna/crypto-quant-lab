@@ -20,7 +20,7 @@ sections 0-5 changes, except the header's Status and Related notebook(s). Sectio
 - **Experiment ID:** 33
 - **Title:** F4.3-4h · Donchian breakouts, long/flat spot, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** draft — R3 findings applied (section 8); pending seal
+- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only); run notebook: M4 (only
   if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m3-cards`
