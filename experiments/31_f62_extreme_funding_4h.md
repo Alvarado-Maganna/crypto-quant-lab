@@ -21,9 +21,9 @@ notebook(s). Sections 6-9 are written after the seal.
 - **Experiment ID:** 31
 - **Title:** F6.2-4h · Extreme negative funding as a contrarian spot signal, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
-- **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only); run notebook: M4 (only
-  if the card passes gates (b) and (c))
+- **Status:** sealed; gates (b) and (c) passed; run pending (M4)
+- **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only; run once on
+  2026-12-16 01:57 UTC, commit `6ad58f7`); run notebook: M4 (pending)
 - **Branch / PR:** `feat/phase-6-m3-cards`
 - **Converted from:** card 25 (F6.2, 1d; not run — N5 by design, preflight 28 / 13 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8): `docs/evaluation-protocol.md` v1.2
@@ -220,14 +220,16 @@ foreseen before the count, 8.1.c):**
 
 | Variant | Out-of-sample days | Active bars | Undefined bars | Round trips (estimated) | Position changes | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
-| V1 `f62_h10` | pending: preflight run | | | | | | | |
-| V2 `f62_h30` | pending: preflight run | | | | | | | |
+| V1 `f62_h10` | 1794 | 10755 | 0 | 67 | 134 | 5.4526 | yes | yes |
+| V2 `f62_h30` | 1794 | 10755 | 0 | 43 | 86 | 3.4994 | yes | yes |
 
-- Funding bars without a value (S7), whole series / window `[2021-01-01, 2025-11-30)`: pending: preflight run.
-- **Run status and route:** pending: preflight run.
-- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
-- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
-- **N of AM2 that applies:** pending: preflight run.
+- Funding bars without a value (S7), whole series / window `[2021-01-01, 2025-11-30)`: whole series: before 4497,
+  middle 0, after 0; window: before 0, middle 0, after 0.
+- **Run status and route:** `run_status 'run' | route M4 | (b) fails: none | (c) fails: none`.
+- **Preflight stamps (8.1.d):** start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pre-run `82bd8047f09dea659b6b13f179fb8fee93cc6712`
+  (the seal; the HEAD printed by the notebook); run `6ad58f770a17cc66c32c4c2bf8e5bf90c395aac3`.
+- **N of AM2 that applies:** **42** (route M4; card 31 is the first plan A card in the D3 order).
 
 ### Decision table (only if the card runs)
 
@@ -340,5 +342,23 @@ gate or data file changed; the N of the DSR (and its informative SR₀) changes 
 | §5 S6 | "before printing any count" made precise (any round trip, position change, cost or gate) and what is done after a stop | H10 / AM6 |
 | §5 route | the A2 card: its place in the D3 order and its design (mechanical 1h conversion) | H4 / AM3 |
 | §5 (ii), informative SR₀, §5b, §5c | counter before ≥ 40 (was ≥ 33); N of the DSR 42 (was 35); SR₀ 0.996 (was 0.964); `n_trials_after=42` | H2 / AM2 |
+
+### 8.1 Lines filled after the seal (foreseen deviations, AM7, protocol 8.1.c; 0 trials)
+
+After the single preflight run (notebook `notebooks/31_33_phase6_preflight.ipynb`, run commit `6ad58f7`,
+seal `82bd804`), only the lines that AM7 lists were filled, with the numbers copied as the notebook printed
+them, plus Status and Related notebook(s). Each was foreseen before the count. Nothing else in sections 0-5
+changed: no window, variant, parameter, threshold, seed, gate or criterion.
+
+| Line | Filled with |
+|---|---|
+| Status (header) | "sealed; gates (b) and (c) passed; run pending (M4)" |
+| Related notebook(s) (header) | the preflight run (date and commit) |
+| Count table (§5) | V1 `f62_h10`: 1794 / 10755 / 0 / 67 / 134 / 5.4526 / yes / yes; V2 `f62_h30`: 1794 / 10755 / 0 / 43 / 86 / 3.4994 / yes / yes |
+| Missing funding (§5, S7) | whole series: before 4497, middle 0, after 0; window: before 0, middle 0, after 0 |
+| Run status and route (§5) | run_status 'run', route M4, (b) fails: none, (c) fails: none (as printed, with "\|" between them) |
+| Preflight stamps (§5, 8.1.d) | start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC |
+| Pre-run commit and run commit (§5, 8.1.b) | pre-run `82bd804` (the seal; HEAD printed by the notebook), run `6ad58f7` |
+| N of AM2 that applies (§5) | **42** (route M4; card 31 is the first plan A card in the D3 order) |
 
 ## 9. Conclusion

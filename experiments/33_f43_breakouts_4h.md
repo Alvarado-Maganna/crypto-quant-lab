@@ -20,9 +20,9 @@ sections 0-5 changes, except the header's Status and Related notebook(s). Sectio
 - **Experiment ID:** 33
 - **Title:** F4.3-4h · Donchian breakouts, long/flat spot, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
-- **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only); run notebook: M4 (only
-  if the card passes gates (b) and (c))
+- **Status:** sealed; gates (b) and (c) passed; run pending (M4)
+- **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only; run once on
+  2026-12-16 01:57 UTC, commit `6ad58f7`); run notebook: M4 (pending)
 - **Branch / PR:** `feat/phase-6-m3-cards`
 - **Converted from:** card 27 (F4.3, 1d; not run — N5 by design, preflight 30 / 16 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8): `docs/evaluation-protocol.md` v1.2
@@ -184,13 +184,14 @@ foreseen before the count, 8.1.c):**
 
 | Variant | Out-of-sample days | Active bars | Undefined bars | Round trips (estimated) | Position changes | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
-| V1 `donchian_20_10` | pending: preflight run | | | | | | | |
-| V2 `donchian_55_20` | pending: preflight run | | | | | | | |
+| V1 `donchian_20_10` | 2160 | 12940 | 0 | 172 | 344 | 11.6259 | yes | yes |
+| V2 `donchian_55_20` | 2160 | 12940 | 0 | 82 | 164 | 5.5426 | yes | yes |
 
-- **Run status and route:** pending: preflight run.
-- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
-- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
-- **N of AM2 that applies:** pending: preflight run.
+- **Run status and route:** `run_status 'run' | route M4 | (b) fails: none | (c) fails: none`.
+- **Preflight stamps (8.1.d):** start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pre-run `82bd8047f09dea659b6b13f179fb8fee93cc6712`
+  (the seal; the HEAD printed by the notebook); run `6ad58f770a17cc66c32c4c2bf8e5bf90c395aac3`.
+- **N of AM2 that applies:** **54** (an F6.2 card runs: card 31, route M4; card 32 runs: route M4).
 
 ### Decision table (only if the card runs)
 
@@ -302,5 +303,22 @@ gate or data file changed; the N of the DSR (and its informative SR₀) changes 
 | §5 S6 | "before printing any count" made precise (any round trip, position change, cost or gate) and what is done after a stop | H10 / AM6 |
 | §5 route | the A2 card: its place in the D3 order and its design (mechanical 1h conversion) | H4 / AM3 |
 | §5 (ii), informative SR₀, §5b, §5c | counter before ≥ 40 + … (was ≥ 33 + …); N of the DSR 42 / 44 / 52 / 54 (was 35 / 37 / 45 / 47), "if an F6.2 card runs" (31 or its 1h card); SR₀ 0.908 / 0.915 / 0.942 / 0.948 (was 0.878 / 0.887 / 0.919 / 0.926); `N_AFTER` comment | H2 / AM2, H4 / AM3 |
+
+### 8.1 Lines filled after the seal (foreseen deviations, AM7, protocol 8.1.c; 0 trials)
+
+After the single preflight run (notebook `notebooks/31_33_phase6_preflight.ipynb`, run commit `6ad58f7`,
+seal `82bd804`), only the lines that AM7 lists were filled, with the numbers copied as the notebook printed
+them, plus Status and Related notebook(s). Each was foreseen before the count. Nothing else in sections 0-5
+changed: no window, variant, parameter, threshold, seed, gate or criterion.
+
+| Line | Filled with |
+|---|---|
+| Status (header) | "sealed; gates (b) and (c) passed; run pending (M4)" |
+| Related notebook(s) (header) | the preflight run (date and commit) |
+| Count table (§5) | V1 `donchian_20_10`: 2160 / 12940 / 0 / 172 / 344 / 11.6259 / yes / yes; V2 `donchian_55_20`: 2160 / 12940 / 0 / 82 / 164 / 5.5426 / yes / yes |
+| Run status and route (§5) | run_status 'run', route M4, (b) fails: none, (c) fails: none (as printed, with "\|" between them) |
+| Preflight stamps (§5, 8.1.d) | start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC |
+| Pre-run commit and run commit (§5, 8.1.b) | pre-run `82bd804` (the seal; HEAD printed by the notebook), run `6ad58f7` |
+| N of AM2 that applies (§5) | **54** (an F6.2 card runs: card 31, route M4; card 32 runs: route M4) |
 
 ## 9. Conclusion

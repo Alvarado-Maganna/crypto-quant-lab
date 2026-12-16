@@ -20,9 +20,9 @@ sections 0-5 changes, except the header's Status and Related notebook(s). Sectio
 - **Experiment ID:** 32
 - **Title:** F8.1-4h · Ridge regression on four candle features, 30-bar label, decisions every 28 hours
 - **Date created:** 2026-12-15
-- **Status:** pre-registered (sections 0–5); sealed 2026-12-15 after reviewer R3; preflight pending
+- **Status:** sealed; gates (b) and (c) passed; run pending (M4)
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, decision counts only; no model is
-  fitted); run notebook: M4 (only if the card passes gates (b) and (c))
+  fitted; run once on 2026-12-16 01:57 UTC, commit `6ad58f7`); run notebook: M4 (pending)
 - **Branch / PR:** `feat/phase-6-m3-cards`
 - **Converted from:** card 26 (F8.1, 1d; run 2026-12-11: inconclusive (N5), 22 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8): `docs/evaluation-protocol.md` v1.2
@@ -225,12 +225,13 @@ foreseen before the count, 8.1.c):**
 
 | Variant | Out-of-sample days | Decisions scheduled (informative) | Decisions existing and executed | Round trips, unrounded (estimate) | Round trips, floor | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
-| V1-V5 `ridge_l0.001` … `ridge_l10` (one shared estimate) | pending: preflight run | | | | | | | |
+| V1-V5 `ridge_l0.001` … `ridge_l10` (one shared estimate) | 2160 | 1851 | 1847 | 230.875 | 230 | 15.6054 | yes | yes |
 
-- **Run status and route:** pending: preflight run.
-- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
-- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
-- **N of AM2 that applies:** pending: preflight run.
+- **Run status and route:** `run_status 'run' | route M4 | (b) fails: none | (c) fails: none`.
+- **Preflight stamps (8.1.d):** start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pre-run `82bd8047f09dea659b6b13f179fb8fee93cc6712`
+  (the seal; the HEAD printed by the notebook); run `6ad58f770a17cc66c32c4c2bf8e5bf90c395aac3`.
+- **N of AM2 that applies:** **52** (an F6.2 card runs: card 31, route M4).
 
 ### Decision table (only if the card runs)
 
@@ -354,5 +355,22 @@ gate or data file changed; the N of the DSR (and its informative SR₀) changes 
 | §5 phase label | `verdict.phase_label(run_status=verdict.RUN, verdict=v, **verdict.phase_label_inputs(...))` (the old call raised `TypeError`) | H3 |
 | §5 gates | no A2 route for this card; what is done after a stop of the notebook | H4 / AM3, H10 / AM6 |
 | §5 (ii), informative SR₀, §5b, §5c | counter before ≥ 40 / ≥ 42 (was ≥ 33 / ≥ 35); N of the DSR 50 or 52 (was 43 or 45), "if an F6.2 card runs" (31 or its 1h card); SR₀ 0.936 / 0.942 (was 0.912 / 0.919); `N_AFTER` comment | H2 / AM2, H4 / AM3 |
+
+### 8.1 Lines filled after the seal (foreseen deviations, AM7, protocol 8.1.c; 0 trials)
+
+After the single preflight run (notebook `notebooks/31_33_phase6_preflight.ipynb`, run commit `6ad58f7`,
+seal `82bd804`), only the lines that AM7 lists were filled, with the numbers copied as the notebook printed
+them, plus Status and Related notebook(s). Each was foreseen before the count. Nothing else in sections 0-5
+changed: no window, variant, parameter, threshold, seed, gate or criterion.
+
+| Line | Filled with |
+|---|---|
+| Status (header) | "sealed; gates (b) and (c) passed; run pending (M4)" |
+| Related notebook(s) (header) | the preflight run (date and commit) |
+| Count table (§5) | V1-V5 (one shared estimate): 2160 / 1851 / 1847 / 230.875 / 230 / 15.6054 / yes / yes |
+| Run status and route (§5) | run_status 'run', route M4, (b) fails: none, (c) fails: none (as printed, with "\|" between them) |
+| Preflight stamps (§5, 8.1.d) | start: 2026-12-16 01:57:29 UTC · end: 2026-12-16 01:57:52 UTC |
+| Pre-run commit and run commit (§5, 8.1.b) | pre-run `82bd804` (the seal; HEAD printed by the notebook), run `6ad58f7` |
+| N of AM2 that applies (§5) | **52** (an F6.2 card runs: card 31, route M4) |
 
 ## 9. Conclusion
