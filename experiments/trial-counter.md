@@ -6,7 +6,7 @@ experiment uses the **counter after** that experiment as its N (5.3.g).
 **Unit:** a **trial** = one variant (rule + parameters + dataset) evaluated once. Dataset = exchange + symbol +
 instrument + frequency + block. [v1.2] Since protocol v1.2 (section 12, I9) the bar size is not part of the dataset: 1d, 4h and 1h experiments on the same exchange, asset and market type share one counter.
 
-| Date | Model | Variant | Dataset (exchange, symbol, instrument, frequency, block) | Window (UTC) | Directional BTC counter (spot 1d dev) | Delta-neutral carry counter | Unit | Reason | Card commit | Status |
+| Date | Model | Variant | Dataset (exchange, symbol, instrument, frequency, block) | Window (UTC) | Directional BTC counter (spot and perpetual, every bar size; 5.2.e (a), I9) | Delta-neutral carry counter | Unit | Reason | Card commit | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
 | ≤ 2026-12-07 | Inherited floor ≥ 18 (Phases 2–3; see project notes) | Phase 1 (N unknown, counted as 1), notebook 17 (1), notebook 18 (12), notebook 19 (+4 meta-rules) | Binance, BTC/USDT, spot, 1d, development | 2017-08-17 → 2025-11-30 | ≥ 18 | ≥ 1 before the first carry experiment (protocol v1.1, 5.2.e); no rows yet | trial | protocol 5.2 table | — | counted |
 | 2026-12-09 | F4.1 SMA(20) reproduction | fixed SMA(20), long/flat (experiment 22) | Binance, BTC/USDT, spot, 1d, development | 2017-09-06 → 2025-11-30 (A); 2020-01-01 → 2025-11-30 (B); 2018-03-05 → 2025-11-30 (C) | +0 → ≥ 18 | — | trial | same rule, same data: already counted (notebook 17) | 0211121 | run (2026-12-10) |
@@ -20,6 +20,7 @@ instrument + frequency + block. [v1.2] Since protocol v1.2 (section 12, I9) the 
 | 2026-12-11 | F7.3 MA200 layer (experiment 29) | `ma200`, `ma200_band2` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
 | 2026-12-11 | F7.2 σ layer (experiment 30) | `sigma30_p67`, `sigma30_p80` | the counter of the signal underneath | that of the signal underneath | +0 → ≥ 32 | — | trial | plan D6; decisions P16 | 748e45d | not run — condition not met |
 | 2026-12-11 | Protocol v1.2 | meta-rule (protocol changed after seeing Phase 5 results; written before any 4h/1h/ETH data) | Binance, BTC/USDT, spot, all bar sizes (1d/4h/1h), development | — | +1 → ≥ 33 | — | trial | protocol 5.5 | 38d4454 | counted |
+| 2026-12-15 | Notebook 12 (Phase 1), row added by amendment 1 (AM2, R3 H2) | close above the SMA of 20 bars, long/flat, on 7 combinations: spot 1h, 4h, 1w; perpetual 1h, 4h, 1d, 1w (spot 1d is the rule already counted through notebook 17; versions A-D change timing and costs, not the rule: +0) | Binance, BTC/USDT, spot and USDⓈ-M perpetual, 1h / 4h / 1d / 1w, development and seen block | spot 2018-01-08 → 2026-11-16; perpetual 2020-01-27 → 2026-11-16 | +7 → ≥ 40 | — | trial | protocol 5.2.e (a): spot and perpetual directional exposure share one counter; I9: the bar size does not separate counters; the window reaches the seen block and is counted in full | 1d97315 (amendment 1) | counted (seen in Phase 1) |
 
 Binance ETHUSDT spot directional counter: opened at ≥ 1 by protocol v1.2 (12, PC3). Pooled experiments add their trials to every coin in the pool.
 

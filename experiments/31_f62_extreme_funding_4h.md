@@ -4,12 +4,16 @@ Follows docs/evaluation-protocol.md v1.2 — complete its checklist.
 <!--
 Phase 6 plan A card (plan D3, D3.1). The 4h conversion of card 25 (`experiments/25_f62_extreme_funding.md`, sealed
 748e45d): same variants, same numbers (now in bars), same out-of-sample start, `train_start`, folds, costs, sizing and
-criteria. Decisions: `experiments/cards-decisions-f6.md` (S1-S17).
+criteria. Decisions: `experiments/cards-decisions-f6.md` (S1-S17) and `experiments/phase-6-amendment-1.md` (AM1-AM8,
+which wins where they differ).
 Order (S17): code and tests -> sections 0-5 of this card -> preflight notebook without outputs -> reviewer R3 ->
-corrections -> seal -> preflight run. Section 5 is sealed with every criterion, the gate rules and an empty count table;
-after the run only that table and the resulting status lines of section 5 are filled (protocol 4.3.b), logged in
-section 8 as a foreseen change (8.1.c). The seal commit is the pre-registration commit of protocol 8.1.c; after it only
-the header's Status and Related notebook(s), the foreseen lines of section 5 and sections 6-9 may change.
+corrections -> seal -> preflight run. Section 5 is sealed with every criterion, the gate rules and empty places for
+the preflight. After the run only the lines of section 5 listed in AM7 are filled (the count table, the
+missing-funding counts, the run status and route, the start and end stamps of the preflight, its pre-run and run
+commits, and which N of AM2 applies; protocol 4.3.b). Each of them is logged in section 8 as a deviation foreseen
+before the count (8.1.c); this does not widen the list of allowed changes. The seal commit is the pre-registration
+commit of protocol 8.1.c; after it nothing else in sections 0-5 changes, except the header's Status and Related
+notebook(s). Sections 6-9 are written after the seal.
 -->
 
 ## 0. Header
@@ -17,16 +21,18 @@ the header's Status and Related notebook(s), the foreseen lines of section 5 and
 - **Experiment ID:** 31
 - **Title:** F6.2-4h · Extreme negative funding as a contrarian spot signal, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** draft — pending R3 and seal
+- **Status:** draft — R3 findings applied (section 8); pending seal
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only); run notebook: M4 (only
   if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m3-cards`
 - **Converted from:** card 25 (F6.2, 1d; not run — N5 by design, preflight 28 / 13 round trips)
-- **Governed by:** `docs/evaluation-protocol.md` v1.2 (sha256 `1b1a6c64be491ce3902849d3eb7eb9089db48682bd1f61e166c369c68e2f808d`);
-  `experiments/phase-6-plan.md` (sha256 `61a5706bb7d11e88e7ed588eb04b8fe56d07d681085942fe00e41e9fbb6a7149`);
-  `experiments/intraday-code-decisions-f6.md`, C1-C20 (sha256
-  `b13e22d5af14a52ebb63afa5a53e8f922c173d47f59d2bd45af7f019c41ca5af`); `experiments/cards-decisions-f6.md`, S1-S17
-  (sha256 `1da82de80e6a89e144dd3778ab22c9efc5546430abd6d142aecdf15b1a1a8ca9`). If this card differs from them, they win.
+- **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8): `docs/evaluation-protocol.md` v1.2
+  (`1b1a6c64be491ce3902849d3eb7eb9089db48682bd1f61e166c369c68e2f808d`); `experiments/phase-6-plan.md`
+  (`61a5706bb7d11e88e7ed588eb04b8fe56d07d681085942fe00e41e9fbb6a7149`); `experiments/intraday-code-decisions-f6.md`,
+  C1-C20 (`b13e22d5af14a52ebb63afa5a53e8f922c173d47f59d2bd45af7f019c41ca5af`); `experiments/cards-decisions-f6.md`,
+  S1-S17 (`1da82de80e6a89e144dd3778ab22c9efc5546430abd6d142aecdf15b1a1a8ca9`); `experiments/phase-6-amendment-1.md`,
+  AM1-AM8, plan version 1.1 (`9c6093f716aa9b78a2fba1a58cb65507f47fbd7b841ee3c11ce6f92530abd042`). The amendment wins
+  over the plan and S1-S17 where they differ. If this card differs from them, they win.
 
 ## 1. Hypothesis and economic rationale
 
@@ -50,15 +56,25 @@ the header's Status and Related notebook(s), the foreseen lines of section 5 and
 
 - **Sections 0-5 written on 2026-12-15, in this order (S17):** after the code and its tests on invented data
   (`src/phase6_preflight.py`, `bar_size` in `src/f81_ridge.py`; commit `d97334c` of this branch), and
-  **before** any 4h signal, count, cost estimate or result of this card was computed on market data. Nothing in
-  sections 1-5 was chosen after seeing such a number.
+  **before** any signal, count or result of this card was computed on 4h market data (AM1). Nothing in sections
+  1-5 was chosen after seeing such a number. Corrected after reviewer R3 on 2026-12-15 (section 8), still before the
+  seal and before any such number.
 - **What was already seen (disclosure):** the 1d preflight counts of card 25 (28 / 13 round trips, card not run) and
   of card 27 (30 / 16); the 1d run of card 26 (22 round trips, inconclusive (N5), Sharpe 1.169, realised switching
   rate about 0.14); the calendar arithmetic in the header of `experiments/cards-decisions-f6.md` (F8.1-4h: 1,851
   scheduled decisions, about 231 round trips, 15.6 % per year); the metadata of the 4h audit (M1, notebook 27: first
   complete 4h bar 2017-08-17 04:00 UTC, 54 missing 4h bars of 18,167, longest gap 36 h, gate (a) passed); and the
-  metadata of the funding file (timestamps and print counts, notebooks 20 and 25). No 4h signal, return or funding
-  value of the development window has been printed.
+  metadata of the funding file (timestamps and print counts, notebooks 20 and 25). **Also seen before Phase 6 (AM1,
+  which corrects the header of the plan and protocol section 12: they say that only metadata had been seen):**
+  notebook 12 (Phase 1) evaluated a long/flat rule, close above the SMA of 20 bars, on BTC spot and perpetual at 1h,
+  4h, 1d and 1w, with returns, drawdowns, turnover (123 round trips per year at 4h), costs, break-even and a random
+  benchmark, spot 2018-01-08 → 2026-11-16 and perpetual 2020-01-27 → 2026-11-16 (both reach into the seen block), and
+  printed the incomplete and empty 4h bars (38 and 16, the 54 of gate (a), before its thresholds were written);
+  notebooks 09, 15 and 16 printed BTC hourly returns and their statistics; notebooks 05, 12 and 16 printed values and
+  statistics of BTC funding, the input of this card. (ETH hourly returns, notebooks 09, 15 and 16, and ETH daily
+  prices, notebook 01, were also seen; this card does not use ETH.) So the choice of 4h bars was not blind: a simple
+  trend rule was known to turn over much more at 4h. No signal, count or result of **this card** on 4h market data had
+  been computed. No threshold, variant, window or gate changes because of this disclosure.
 - **Order of the cards:** cards 31, 32 and 33 are written and sealed together (plan route step 3).
 
 ## 3. Data
@@ -70,12 +86,13 @@ the header's Status and Related notebook(s), the foreseen lines of section 5 and
   a 4h bar with a missing hour is a **missing bar** (no decision at it; the held position continues to the next
   existing open, C6). The signal reads Binance USDⓈ-M BTCUSDT perpetual funding (8-hourly prints). USDT not treated as
   USD.
-- **Files (S16, decisions file section 2; any row outside the window stops the notebook):**
+- **Files (S16, decisions file section 2; the sha256 of a data file is that of its bytes on disk, as the notebook
+  checks it; any row outside the window stops the notebook):**
 
 | Use | File | sha256 |
 |---|---|---|
 | 1h spot klines → 4h bars | `data/27_phase6_m1_audit_4h/binance_BTCUSDT_1h_dev_20170817_20251130_last.parquet` | `f84a0ccc3d85094f2321b50ecaad338dfcb9e054c6a65316c17ea7104643989e` |
-| Funding prints | `data/16_btc_statistical_tour/binanceusdm_BTCUSDT_2019-09-08_2025-11-30_funding.parquet` | `ca0157f6e20a194de6a9938404bd9afe59eb367c135906711bf78ca46e6d0a3b` |
+| Funding prints | `data/16_btc_statistical_tour/binanceusdm_BTCUSDT_2019-09-08_2025-11-30_funding.parquet` | `ca0157f6e20a194de6a9938404bd9afe59eb367c135906711bf78ca46e6d0a3b` (computed on 2026-12-15 from the bytes of the file on the owner's disk, without opening it as data, M3 report 1; the cache used by the preflight of card 25; AM8) |
 | Native 1d candles, benchmarks 1-2, in M4 only (I6, C7) | `data/16_btc_statistical_tour/binance_BTCUSDT_1d_2017-08-17_2025-11-30_last.parquet` | `73e802e2cf52a535d96fd56f63845a5b4abb956d358b675ba79e49b1e2009520` (printed by notebook 27, M1) |
 
 - **Frequency and window (UTC):** 4h bars; section 3b.
@@ -183,14 +200,23 @@ count **bars**):
   at the end counts as a round trip (S5).
 - **(c) Cost:** annual cost = round_trips / (oos_days / 365) × 0.40 % ≤ 25 % (`phase6_preflight.gate_c`), computed
   and compared in exact arithmetic, unrounded; exactly 25 % passes (S3).
-- **Undefined position (S6):** if any executed position inside the window is undefined (`nan_days > 0`), it is a
-  set-up error, not a gate failure: the notebook stops before printing any count.
+- **Undefined position (S6, AM6):** if any executed position inside the window is undefined (`nan_days > 0`), it
+  is a set-up error, not a gate failure: the notebook stops before printing any round trip, position change, cost
+  or gate (the missing-funding counts of S7 and the "assert_causal passed" lines may come first). After such a
+  stop the cause is reported; a set-up error (file, path, time zone, join) is fixed and logged in section 8, adding
+  0; a change to a rule of a card follows S14 (+1 and a deviation).
 - **Route (S1, S4; `phase6_preflight.card_route`):** gates decided **per card**, no variant dropped after the counts,
   no redesign in plan A. Every (b) and (c) pass → "run" → M4. Some (b) fails and every (c) passes → "not run — N5 by
   design" → A2 (1h audit and a 1h card). Any (c) fails (also when (b) fails too, naming both) → "not run — cost gate"
   → out of plan A, no A2. A card not run adds 0 trials and gets the label "not evaluable".
+- **A2 card (AM3):** if this card goes to A2, its 1h card takes this card's place in the D3 order (F6.2, F8.1, F4.3);
+  for each model at most one card runs, 4h or 1h. The 1h card is the mechanical conversion of this card: the same
+  numbers in bars (D3.1) and S1-S17 and AM1-AM8 as they are, reading "1h" for "4h"; the percentile stays per bar (each
+  funding sum then repeats on 8 bars) and `min_periods` stays 180 bars (7.5 days). Nothing is re-chosen after seeing
+  the 4h counts. Every A2 preflight is finished before the first run of M4.
 
-**Preflight counts (filled after the run only, S17):**
+**Preflight counts (filled after the seal only, S17 and AM7; each filled line is logged in section 8 as a deviation
+foreseen before the count, 8.1.c):**
 
 | Variant | Out-of-sample days | Active bars | Undefined bars | Round trips (estimated) | Position changes | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
@@ -199,6 +225,9 @@ count **bars**):
 
 - Funding bars without a value (S7), whole series / window `[2021-01-01, 2025-11-30)`: pending: preflight run.
 - **Run status and route:** pending: preflight run.
+- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
+- **N of AM2 that applies:** pending: preflight run.
 
 ### Decision table (only if the card runs)
 
@@ -209,7 +238,7 @@ in this order:
 | Outcome | Criterion |
 |---|---|
 | **Inconclusive** | the minimum sample fails in the run (protocol 4.3.b, I4, `rep.n5`): < 730 calendar days of test or < 30 round trips of the stitched strategy (the forced exit counts). Evaluated first. "Inconclusive" is not "refuted" and not "does not work". |
-| **Confirmed** | all three at once, costs × 1, on the stitched out-of-sample strategy, on daily rows: **(i)** net annual Sharpe > **0.742** (1.645 × 0.451, SE = 1/√(1,794/365), as card 25); **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the directional counter after this card = **35** (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 2 (the variants; main seed 31). No criterion (iv). |
+| **Confirmed** | all three at once, costs × 1, on the stitched out-of-sample strategy, on daily rows: **(i)** net annual Sharpe > **0.742** (1.645 × 0.451, SE = 1/√(1,794/365), as card 25); **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the directional counter after this card = **42** (AM2; the same if the 1h card of F6.2 runs instead, AM3; floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 2 (the variants; main seed 31). No criterion (iv). |
 | **Refuted** | any other case with the minimum sample met. |
 
 - **Walk-forward vs preflight (decisions file section 3):** the walk-forward picks one variant per fold, so the run's
@@ -222,12 +251,13 @@ in this order:
   (log returns, costs × 2, seeds 131-431, bootstrap version of (i) with 20-day blocks, V (a), V (b)). An undefined
   sensitivity never helps firmness.
 - **Mixed (8.4.b):** against buy & hold (native 1d bars, I6); shown next to any outcome.
-- **Informative only:** SR₀ reference ≈ **0.964** (N 35, SE 0.451; DERIVED, plan D14; the report's own SE governs
+- **Informative only:** SR₀ reference ≈ **0.996** (N 42, SE 0.451; AM2; DERIVED, plan D14; the report's own SE governs
   (ii)); effective N; rolling 2-year walk-forward; walk-forward optimism; kill switch (30 %); Sharpe without the best
   year; net return per calendar year; largest fall inside a day (C19); costs × 3.
-- **Phase label (plan D13):** `verdict.phase_label(**verdict.phase_label_inputs(rep, bars, n_final=N_final))` with
-  the rules of `phase-5-plan.md` D10 unchanged, N_final = the directional counter after every plan A card that runs
-  (4h and A2), before layers. **Every outcome is labelled "not evidence of edge"; no outcome authorizes real money.**
+- **Phase label (plan D13):** `verdict.phase_label(run_status=verdict.RUN, verdict=v,
+  **verdict.phase_label_inputs(rep, bars, n_final=N_final))` (`v` = the result of `verdict.verdict`) with the rules of
+  `phase-5-plan.md` D10 unchanged, N_final = the directional counter after every plan A card that runs (4h and A2),
+  before layers. **Every outcome is labelled "not evidence of edge"; no outcome authorizes real money.**
 
 ### 5a. Pre-fixed outcomes and tolerance
 
@@ -245,11 +275,13 @@ in this order:
 - **Unit:** trial = one variant evaluated once; trades = round trips (the forced exit counts) and position changes.
 - **N (this experiment):** **2** if it runs (`f62_h10`, `f62_h30`); **0** if not run (S15).
 - **Selection criterion:** in each fold, the highest in-sample net annual Sharpe (costs × 1, daily rows).
-- **Cumulative counter before:** ≥ 33 (directional, Binance BTCUSDT spot, development; protocol v1.2 included).
-- **Cumulative counter after:** **≥ 35** if it runs (the N of the DSR; the DSR is an upper bound); ≥ 33 if not.
+- **Cumulative counter before:** ≥ 40 (directional, Binance BTCUSDT spot, development; protocol v1.2 and the 7
+  trials of notebook 12 included, AM2).
+- **Cumulative counter after:** **≥ 42** if it runs (the N of the DSR; the DSR is an upper bound); ≥ 40 if not
+  (AM2).
 - **Counter (protocol 5.2.e (a), I9):** directional BTC; same counter as the 1d cards.
-- **Cumulative trials on the SAME dataset:** see `experiments/trial-counter.md` (≥ 33 after protocol v1.2). Card 31 is
-  the first of plan A (plan D3 order).
+- **Cumulative trials on the SAME dataset:** see `experiments/trial-counter.md` (≥ 40 after the notebook 12 row, AM2).
+  Card 31 is the first of plan A (plan D3 order).
 
 ## 5c. Seeds and report settings
 
@@ -269,7 +301,7 @@ rep = report.build_search_report(
     bars, variants,
     test_periods=[("2021-01-01", "2022-01-01"), ("2022-01-01", "2023-01-01"), ("2023-01-01", "2024-01-01"),
                   ("2024-01-01", "2025-01-01"), ("2025-01-01", "2025-12-01")],
-    train_start="2020-04-01", seeds=[31, 131, 231, 331, 431], n_trials_after=35, counter_is_floor=True,
+    train_start="2020-04-01", seeds=[31, 131, 231, 331, 431], n_trials_after=42, counter_is_floor=True,
     purge_days=21, rolling_years=2, sharpe_threshold=0.742, dsr_threshold=0.95, percentile_threshold=95,
     n_reps=1000, bar_size="4h", daily_bars=daily_bars)
 ```
@@ -287,5 +319,26 @@ rep = report.build_search_report(
 ## 7. Results
 
 ## 8. Deviations (post-inspection)
+
+### 8.0 Corrections before the seal (reviewer R3 and amendment 1, 2026-12-15; 0 trials)
+
+Changes to sections 0-5 relative to `d4d6874`, made after reviewer R3 (`experiments/review-cards-f6.md`) and
+amendment 1 (`experiments/phase-6-amendment-1.md`), **before the seal and before any count**: S14 (a correction
+before the seal, with no count or result seen) adds **0 trials**. No window, variant, parameter, threshold, seed,
+gate or data file changed; the N of the DSR (and its informative SR₀) changes only as AM2 sets it.
+
+| Where | What changed | Finding |
+|---|---|---|
+| Header comment | the lines filled after the seal are those of AM7, each logged in section 8 as a deviation foreseen before the count (no more "may change"); the amendment added to the decisions | H10 / AM6, H11 / AM7 |
+| §0 Governed by | "Git blob sha256" and how it is computed; amendment 1 added with its sha256 | H8 / AM8 |
+| §0 Status | "draft — R3 findings applied (section 8); pending seal" | process (S17) |
+| §2 | the sentence about what was computed before is limited to "no signal, count or result of this card on 4h market data"; what had already been seen is disclosed (notebooks 12, 09, 15, 16, 05, 01) | H1 / AM1 |
+| §3 Files | the sha256 of a data file is that of its bytes on disk | H8 / AM8 |
+| §5 preflight lines | "filled after the seal only (AM7)"; empty places for the stamps (8.1.d), the pre-run and run commits (8.1.b) and the N of AM2 that applies | H11 / AM7 |
+| §5 phase label | `verdict.phase_label(run_status=verdict.RUN, verdict=v, **verdict.phase_label_inputs(...))` (the old call raised `TypeError`) | H3 |
+| §3 Files, funding | where the funding sha256 comes from | H9 / AM8 |
+| §5 S6 | "before printing any count" made precise (any round trip, position change, cost or gate) and what is done after a stop | H10 / AM6 |
+| §5 route | the A2 card: its place in the D3 order and its design (mechanical 1h conversion) | H4 / AM3 |
+| §5 (ii), informative SR₀, §5b, §5c | counter before ≥ 40 (was ≥ 33); N of the DSR 42 (was 35); SR₀ 0.996 (was 0.964); `n_trials_after=42` | H2 / AM2 |
 
 ## 9. Conclusion

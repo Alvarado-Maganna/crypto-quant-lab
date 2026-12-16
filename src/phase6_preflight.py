@@ -6,7 +6,7 @@ Decisions S2-S4 and section 4 of ``experiments/cards-decisions-f6.md``; gates (b
 - ``decision_counts(index, start, end)``: F8.1-4h decisions in a window (S2): the ``scheduled`` decisions of
   the 28 h cadence (C11) and the ``existing`` ones (the decision bar exists and its position is executed, at
   the open of the next existing bar, inside the window).
-- ``annual_cost_pct(round_trips, oos_days)``: round trips per year × 0.40 % per round trip.
+- ``annual_cost_pct(round_trips, oos_days)``: round trips per year × 0.40 % per round trip (costs × 2: 2 × 20 bps).
 - ``gate_b(round_trips, oos_days)``: N5 by design, ``oos_days ≥ 730`` and ``floor(round_trips) ≥ 30``.
 - ``gate_c(round_trips, oos_days)``: the cost gate, annual cost ≤ 25 %, in exact arithmetic (S3).
 - ``card_route(results)``: the (b) and (c) of every variant of a card → ``run_status`` and ``route`` (S1, S4).
@@ -32,7 +32,7 @@ BAR = intraday.bar_length(BAR_SIZE)
 MIN_OOS_DAYS = 730                                # gate (b): at least 2 years out of sample (N5)
 MIN_ROUND_TRIPS = 30                              # gate (b): at least 30 round trips (N5)
 MAX_COST_PCT = Fraction(25)                       # gate (c): annual cost ≤ 25 % (exactly 25 % passes, S3)
-COST_PER_ROUND_TRIP_PCT = Fraction(2, 5)          # 0.40 % per round trip (both sides, costs × 1)
+COST_PER_ROUND_TRIP_PCT = Fraction(2, 5)          # 0.40 % per round trip: costs × 2 (2 × 20 bps)
 DAYS_PER_YEAR = 365
 SWITCH_RATE = Fraction(1, 4)                      # F8.1 switching rate 0.25, ASSUMED (P10, fixed in M0); not measured
 
