@@ -364,6 +364,40 @@ def _check_start_after_warmup(rule, bars, end, start, what):
                          f"possible day {first_ok}")
 
 
+def in_sample_run(bars, variant, fold, lo, end, *, purge, label_horizon_days=None, check_causal=True, bar_size="1d",
+                  warm_checked=None, number=1, initial=1_000.0):
+    """One variant on the training window of one fold: ``(rule, result, last_read, last_received)``.
+
+    The step of ``run_search`` (also used, coin by coin, by ``pooled.run_search``). ``fold`` = (a_k, b_k), ``lo`` the
+    first training date, ``number`` the fold number of the error messages. A refitted variant is fitted here on
+    ``purged_train_bars`` (``last_received`` = its last bar; None for a fixed rule). Then the warm-up check (once
+    per rule and ``lo`` through ``warm_checked``), ``backtest.assert_causal`` on the dates of the fold, and the
+    in-sample backtest at costs × 1 from ``initial`` USDT, which reads nothing after ``last_read``.
+    """
+    a, b = fold
+    v, one_day = variant, pd.Timedelta(days=1)
+    received = None
+    if v.refit:
+        tb = purged_train_bars(bars, lo, a, purge_days=purge, label_horizon_days=label_horizon_days)
+        received = tb.index[-1]
+        rule = v.make_rule(tb)
+        if not callable(rule):
+            raise ValueError(f"variant {v.name!r}: make_rule must return a rule")
+        is_end = a - pd.Timedelta(days=purge) - one_day
+    else:
+        rule = v.rule
+        is_end = a - 2 * one_day
+    warm_checked = set() if warm_checked is None else warm_checked
+    if (id(rule), lo) not in warm_checked:
+        _check_start_after_warmup(rule, bars, end, lo, f"variant {v.name!r}, fold {number}")
+        warm_checked.add((id(rule), lo))
+    if check_causal:
+        dates = _fold_check_dates(bars.index, a, b, end, bar_size=bar_size, decision_points=v.decision_points)
+        backtest.assert_causal(rule, bars, dates, bar_size=bar_size, decision_points=v.decision_points)
+    res = backtest.run(bars, rule, lo, is_end, initial=initial, cost_scale=1.0, bar_size=bar_size)
+    return rule, res, bars.loc[:is_end].index[-1], received
+
+
 def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rolling_years=None,
                purge_days=MIN_PURGE_DAYS, label_horizon_days=None, check_causal=True, bar_size="1d") -> SearchRun:
     """Choose a variant in each fold on its in-sample data, then stitch the chosen rules (4.1, 4.3.a).
@@ -390,8 +424,6 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
     train_start = backtest._date(train_start, "train_start")
     end = backtest._check_end(end)
     check_bars_cover(bars, end)
-    idx = bars.index
-    one_day = pd.Timedelta(days=1)
     sharpes = np.full((len(folds), len(variants)), np.nan)
     fold_rules, train = [], []
     warm_checked = set()
@@ -399,24 +431,12 @@ def run_search(bars, variants, folds, end, *, train_start, mode="expanding", rol
         lo = train_start_of(a, train_start, mode, rolling_years)
         rules, info = [], {"train_start": lo, "last_read": {}, "last_received": {}}
         for j, v in enumerate(variants):
-            if v.refit:
-                tb = purged_train_bars(bars, lo, a, purge_days=purge, label_horizon_days=label_horizon_days)
-                info["last_received"][v.name] = tb.index[-1]
-                rule = v.make_rule(tb)
-                if not callable(rule):
-                    raise ValueError(f"variant {v.name!r}: make_rule must return a rule")
-                is_end = a - pd.Timedelta(days=purge) - one_day
-            else:
-                rule = v.rule
-                is_end = a - 2 * one_day
-            if (id(rule), lo) not in warm_checked:
-                _check_start_after_warmup(rule, bars, end, lo, f"variant {v.name!r}, fold {k + 1}")
-                warm_checked.add((id(rule), lo))
-            if check_causal:
-                dates = _fold_check_dates(idx, a, b, end, bar_size=bar_size, decision_points=v.decision_points)
-                backtest.assert_causal(rule, bars, dates, bar_size=bar_size, decision_points=v.decision_points)
-            res = backtest.run(bars, rule, lo, is_end, initial=1_000.0, cost_scale=1.0, bar_size=bar_size)
-            info["last_read"][v.name] = bars.loc[:is_end].index[-1]
+            rule, res, read, received = in_sample_run(
+                bars, v, (a, b), lo, end, purge=purge, label_horizon_days=label_horizon_days,
+                check_causal=check_causal, bar_size=bar_size, warm_checked=warm_checked, number=k + 1)
+            if received is not None:
+                info["last_received"][v.name] = received
+            info["last_read"][v.name] = read
             sharpes[k, j] = _annual_sharpe_or_nan(res)
             rules.append(rule)
         fold_rules.append(rules)

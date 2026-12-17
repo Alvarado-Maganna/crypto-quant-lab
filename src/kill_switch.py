@@ -66,10 +66,28 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
     ``label``. ``bar_size``: as in ``backtest.run_positions``; on intraday bars every row above is a daily row
     (C16) and the exit is the first sale at or after the trigger row's 00:00 UTC mark.
     """
+    intra = intraday.is_intraday(bar_size)
+
+    def run_with(trigger):
+        """The account with the target set to 0 after ``trigger`` (None = the strategy's own target)."""
+        legs = target
+        if trigger is not None:
+            legs = target.copy().astype(float)
+            if intra:                                      # executed at 00:00 of D + 2 (calendar timing, C16)
+                legs[legs.index >= trigger + 2 * intraday.DAY - intraday.bar_length(bar_size)] = 0.0
+            else:
+                legs[legs.index > trigger] = 0.0
+        return _run(bars, legs, start, end, initial=initial, cost_scale=cost_scale, cost=cost, bar_size=bar_size)
+    return curve_from_runs(run_with, drawdown=drawdown, initial=initial, intra=intra)
+
+
+def curve_from_runs(run_with, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0, intra=False) -> dict:
+    """The rule of ``kill_switch_curve`` (same output) on any account. ``run_with(None)`` runs the account and
+    ``run_with(t)`` runs it with every target set to 0 from the first bar that can use the equity of the row
+    ``t``. Used by ``kill_switch_curve`` and, on the sum of two sleeves, by ``pooled.kill_switch``."""
     if not 0 < drawdown < 1:
         raise ValueError("drawdown must be in (0, 1)")
-    intra = intraday.is_intraday(bar_size)
-    without = _run(bars, target, start, end, initial=initial, cost_scale=cost_scale, cost=cost, bar_size=bar_size)
+    without = run_with(None)
     eq = without.daily["equity_usdt"].astype(float)
     values = np.r_[float(initial), eq.to_numpy()]
     peak = np.maximum.accumulate(values)[1:]
@@ -92,13 +110,7 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
         out.update(exit_reason=EXIT_LAST_ROW)
         return out
 
-    killed_target = target.copy().astype(float)
-    if intra:                                              # executed at 00:00 of D + 2 (calendar timing, C16)
-        killed_target[killed_target.index >= t_trig + 2 * intraday.DAY - intraday.bar_length(bar_size)] = 0.0
-    else:
-        killed_target[killed_target.index > t_trig] = 0.0
-    killed = _run(bars, killed_target, start, end, initial=initial, cost_scale=cost_scale, cost=cost,
-                  bar_size=bar_size)
+    killed = run_with(t_trig)
     keq = killed.daily["equity_usdt"].astype(float)
     same = min(k + 2, len(eq))                             # rows up to the day after the trigger row
     if not np.array_equal(keq.to_numpy()[:same], eq.to_numpy()[:same]):   # survives python -O (R3 finding 9)

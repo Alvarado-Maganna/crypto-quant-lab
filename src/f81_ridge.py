@@ -317,6 +317,19 @@ def _sharpe_or_zero(result, fn) -> tuple:
     return float(fn(result)), False
 
 
+def benchmark_table(results_x1, results_x2) -> pd.DataFrame:
+    """The table of ``benchmark_oos`` from the accounts of each benchmark at costs × 1 and × 2 (one coin, or the
+    pooled accounts of ``pooled.benchmark_oos``). A series with σ = 0 gets Sharpe 0 and ``flat`` True."""
+    rows = {}
+    for name in results_x1:
+        s1, flat = _sharpe_or_zero(results_x1[name], report.annual_sharpe)
+        s2, _ = _sharpe_or_zero(results_x2[name], report.annual_sharpe)
+        sl, _ = _sharpe_or_zero(results_x1[name], report.log_sharpe)
+        rows[name] = {"sharpe_x1": s1, "sharpe_x2": s2, "log_sharpe_x1": sl,
+                      "final_usdt_x1": float(results_x1[name].daily["equity_usdt"].iloc[-1]), "flat": flat}
+    return pd.DataFrame(rows).T.rename_axis("benchmark")
+
+
 def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, label_horizon_days,
                   bar_size="1d") -> dict:
     """B1-B5 out of sample (card 26 sections 4-5; E11).
@@ -341,15 +354,7 @@ def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, la
                             purge_days=purge_days, label_horizon_days=label_horizon_days, bar_size=bar_size)
     res1 = search.variant_oos_results(bars, benchmarks, run, cost_scale=1.0)
     res2 = search.variant_oos_results(bars, benchmarks, run, cost_scale=2.0)
-    rows = {}
-    for name in res1:
-        s1, flat = _sharpe_or_zero(res1[name], report.annual_sharpe)
-        s2, _ = _sharpe_or_zero(res2[name], report.annual_sharpe)
-        sl, _ = _sharpe_or_zero(res1[name], report.log_sharpe)
-        rows[name] = {"sharpe_x1": s1, "sharpe_x2": s2, "log_sharpe_x1": sl,
-                      "final_usdt_x1": float(res1[name].daily["equity_usdt"].iloc[-1]), "flat": flat}
-    table = pd.DataFrame(rows).T.rename_axis("benchmark")
-    return {"results_x1": res1, "results_x2": res2, "table": table, "run": run}
+    return {"results_x1": res1, "results_x2": res2, "table": benchmark_table(res1, res2), "run": run}
 
 
 CRITERION_IV = "beats every benchmark (catalog refutation)"
