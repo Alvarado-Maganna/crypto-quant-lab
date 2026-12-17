@@ -20,9 +20,11 @@ sections 0-5 changes, except the header's Status and Related notebook(s). Sectio
 - **Experiment ID:** 33
 - **Title:** F4.3-4h · Donchian breakouts, long/flat spot, 4h bars
 - **Date created:** 2026-12-15
-- **Status:** sealed; gates (b) and (c) passed; run pending (M4)
+- **Status:** sealed 2026-12-15; gates (b) and (c) passed; run 2026-12-16 (M4, attempt 1) → `verdict: refuted, at threshold, mixed`;
+  `phase label: nothing (DSR ≤ 0.690, N = 54)`
 - **Related notebook(s):** `notebooks/31_33_phase6_preflight.ipynb` (preflight, counts only; run once on
-  2026-12-16 01:57 UTC, commit `6ad58f7`); run notebook: M4 (pending)
+  2026-12-16 01:57 UTC, commit `6ad58f7`);
+  `notebooks/33_f43_breakouts_4h.ipynb` (run; pre-run `1bf3f5b`, run `8b62522`)
 - **Branch / PR:** `feat/phase-6-m3-cards`
 - **Converted from:** card 27 (F4.3, 1d; not run — N5 by design, preflight 30 / 16 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8): `docs/evaluation-protocol.md` v1.2
@@ -279,7 +281,154 @@ rep = report.build_search_report(
 
 ## 6. Variants log
 
+> *Blocks hidden multiple testing. Every variant counts, including failures and quick checks.*
+
+| # | What changed | Date | Why | Result |
+|---|---|---|---|---|
+| 0 | Pre-registered version (sections 0–5, seal `82bd804`): `donchian_20_10`, `donchian_55_20` | 2026-12-15 | plan D3, D3.1 | — |
+| 1 | Run (single, attempt 1) | 2026-12-16 | M4 | 2 trials counted (results seen) |
+
+- **Total variants tried (n):** 2 (2 variants), as planned in section 5b; directional counter after this card: **≥ 54**.
+
 ## 7. Results
+
+> *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
+
+Every number is copied from the outputs saved in `notebooks/33_f43_breakouts_4h.ipynb` (run commit `8b62522`); none is computed
+afterwards. Labels as protocol 9.b: backtest figures MEASURED; SE, DSR, effective N, optimism and random benchmarks
+DERIVED; fees and the additional slippage of 0 ASSUMED.
+
+### 7a. Run record
+
+- **Run on:** 2026-12-16 (once, attempt 1), branch `feat/phase-6-m4-runs`.
+- **Pre-run commit** (notebook without outputs, protocol 8.1.b; the code pin):
+  `1bf3f5b3d3aa52e0cd9cdd5d31c9662f7e64f25d`. Its `src/`, `tests/` and `requirements.txt` are equal to the seal
+  (`82bd8047f09dea659b6b13f179fb8fee93cc6712`); the notebook checked it before loading any data.
+- **Run commit** (notebook with outputs): `8b625228b6f6878b121d4f682ddde74965eef028`.
+- **Stamps (protocol 8.1.d, from the notebook output):** run started 2026-12-16 22:47:51 UTC, ended 2026-12-16 23:54:20 UTC;
+  duration 3,989 s (1.11 h).
+- **Interpreter:** python 3.13.7 of `.venv`, numpy 2.5.4, pandas 3.1.1.
+- **Seeds and repetitions:** [33, 133, 233, 333, 433], main 33; 1,000 repetitions of the random benchmarks; block bootstrap with
+  blocks of 20 days and 5,000 resamples.
+- **Data:** 18,113 complete 4h bars, 2017-08-17 04:00 → 2025-11-30 20:00 UTC; 54 of 18,167 expected bars missing (not
+  filled); 3,028 native 1d candles for benchmarks 1-2. The sha256 of every file matched section 3 and
+  `assert_no_holdout(require_dev=True)` passed: development window only.
+
+### 7b. Minimum sample, criteria and verdict
+
+- **Minimum sample (evaluated first):** 2,160 calendar days of test (≥ 730: yes) and **82 real round trips** (≥ 30: yes;
+  the forced exit counts). The verdict is not forced to "inconclusive".
+
+**Criteria table** (costs × 1, stitched out-of-sample strategy, daily rows; margins in SE, without sign):
+
+| Criterion | Threshold | Value | Margin (SE) | Passes | Sensitivities | `upper_bound_only` |
+|---|---|---|---|---|---|---|
+| (i) Sharpe > threshold | > 0.676 | 1.130727 | 1.126852 | **yes** | log returns: True, costs x2: True, bootstrap seed 33: True, bootstrap seed 133: True, bootstrap seed 233: True, bootstrap seed 333: True, bootstrap seed 433: True | False |
+| (ii) DSR ≥ threshold | ≥ 0.95 (DSR ≤ 0.690, N = 54) | 0.690191 | 1.148463 | **no** | log returns: False, costs x2: False, V (a): True, V (b): False | False |
+| (iii) percentile ≥ threshold | ≥ 95 (max of N = 2, seed 33, 1,000 reps) | 92.500000 | 0.174367 | **no** | log returns: False, seed 133: False, seed 233: False, seed 333: False, seed 433: False, costs x2: False | False |
+
+- **Verdict:** `refuted, at threshold, mixed` (`outcome refuted | firmness at threshold | firm_by None | inconclusive reason None`).
+- **Mixed (8.4.b, against buy & hold on native 1d bars):** yes (Sharpe difference +0.123741; final-balance difference -5,079.88 USDT).
+
+- **Why "at threshold" (8.3.c):** no failing criterion both fails by ≥ 1 SE and keeps failing under every sensitivity:
+  (ii) flips with V (a) and (iii) fails by less than 1 SE. Firmness describes the verdict "refuted"; it does not soften it.
+
+### 7c. Phase label (plan D13, N_final = 54)
+
+- `phase label: nothing (DSR ≤ 0.690, N = 54)`
+- `inputs: n5_met = True, n_final = 54, dsr_min = 0.6901906184333022, pct_max_n = 14.899999999999999, sharpe_costs_x2 = 1.0510363664154965, sharpe_ex_best_year = 0.6714676355695037`
+
+| Label | Condition | Met |
+|---|---|---|
+| pass | verdict is confirmed | no |
+| pass | not mixed | no |
+| pass | dsr_min ≥ 0.95 | no |
+| indications | n5_met | yes |
+| indications | dsr_min ≥ 0.80 | no |
+| indications | pct_max_N ≥ 90 | no |
+| indications | sharpe_costs_x2 > 0 | yes |
+| indications | not mixed | no |
+| indications | sharpe_ex_best_year > 0 | yes |
+
+- In this card the N of the DSR and N_final are both 54.
+
+### 7d. Base costs and costs × 2
+
+| Row | Costs | Final balance (USDT) | CAGR (%) | Max drawdown (%) | Max drawdown (USDT) | Sharpe ± SE | Round trips | Costs (USDT) | Hit rate (%) | Exposure (%) | Label |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| strategy | × 1 | 7,514.67 | 40.61 | 52.97 | 2,907.17 | 1.131 ± 0.404 | 82 | 708.66 | 40.2 | 37.5 | MEASURED |
+| buy & hold | × 1 | 12,594.54 | 53.43 | 76.63 | 7,184.31 | 1.007 ± 0.420 | 1 | 13.64 | 100.0 | 100.0 | MEASURED |
+| SMA(20) fixed | × 1 | 4,149.00 | 27.18 | 66.80 | 3,910.76 | 0.782 ± 0.406 | 127 | 744.12 | 25.2 | 54.2 | MEASURED |
+| random, same exposure (median of 1000) | × 1 | 2,219.83 | 14.43 | 57.64 | 1,497.34 | 0.548 ± 0.411 | 82.0 | 297.57 | 52.4 | 37.5 | DERIVED |
+| strategy | × 2 | 6,377.93 | 36.77 | 55.57 | 2,974.90 | 1.051 ± 0.404 | 82 | 1,281.87 | 39.0 | 37.5 | MEASURED |
+| buy & hold | × 2 | 12,569.34 | 53.38 | 76.63 | 7,177.14 | 1.006 ± 0.420 | 1 | 27.25 | 100.0 | 100.0 | MEASURED |
+| SMA(20) fixed | × 2 | 3,218.27 | 21.84 | 69.35 | 3,866.06 | 0.679 ± 0.406 | 127 | 1,289.96 | 25.2 | 54.2 | MEASURED |
+| random, same exposure (median of 1000) | × 2 | 1,884.04 | 11.30 | 59.36 | 1,482.75 | 0.474 ± 0.411 | 82.0 | 544.88 | 51.2 | 37.5 | DERIVED |
+
+- Strategy Sharpe on log returns: 0.959 (× 1), 0.878 (× 2). DSR ≤ 0.616 at costs × 2; DSR ≤ 0.514 on log returns (N = 54).
+
+### 7e. Informative items (card section 5; none of them changes the verdict or the label)
+
+- **Costs × 3 (I8, informative only):** strategy at costs × 3: annual Sharpe 0.972; final balance 5,413.14 USDT.
+- **Percentile against chance, random with the same exposure** (1,000 runs, seed 33): **96.5** at costs × 1 (median
+  Sharpe 0.548); 96.4 at costs × 2 (median 0.474).
+- **Percentile against the max of N random:** N = 2, seed 33: 92.5 (Sharpe at the threshold 1.201); N = 2, seed 133: 94.0 (Sharpe at the threshold 1.156); N = 2, seed 233: 92.4 (Sharpe at the threshold 1.199); N = 2, seed 333: 92.5 (Sharpe at the threshold 1.205); N = 2, seed 433: 92.8 (Sharpe at the threshold 1.185); N = 54, seed 33: 14.9 (Sharpe at the threshold 1.559).
+- **Sharpe without the best year:** 0.671468 (best year 2020, net return 224.8%, dropped; 1,794 days left); 0.586 at costs × 2.
+- **Kill switch at 30% below the running peak (sensitivity only, plan D9):** triggered on 2021-01-31 (equity 3,163.66 USDT, peak 4,557.64 USDT at 2021-01-08); exit 2021-02-02 at 33,517.09 (kill switch sale, caused by the switch); final 3,201.00 USDT against 7,514.67 USDT without the kill switch.
+- **Walk-forward:** optimism main / rolling -0.083011 / 0.072572; rolling 2 years, out-of-sample Sharpe 1.038612.
+- **SR₀ reference** (N = 54; DERIVED, plan D14): 0.948; the report's SR₀ × √365 with V (a) / V (b): 0.101170 / 0.930415.
+- **Effective N:** 1.2524186703995008 against the counter N = 54 (the DSR uses the counter, 5.3.g).
+- **Largest fall inside a day (C19):** 53.50% = 2,970.29 USDT.
+
+Net return per calendar year, % (costs × 1):
+
+| Year | Strategy | Buy & hold |
+|---|---|---|
+| 2020 | 224.8 | 301.6 |
+| 2021 | 7.7 | 59.8 |
+| 2022 | -26.2 | -64.2 |
+| 2023 | 60.4 | 155.6 |
+| 2024 | 70.7 | 121.3 |
+| 2025 | 6.4 | -3.1 |
+
+Per fold, main walk-forward (expanding):
+
+| Fold | Test | Training window | Chosen variant | Sharpe in sample | Sharpe OOS of the fold |
+|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-01-01 → 2019-12-30 | donchian_55_20 | 0.770 | 2.936 |
+| 2 | 2021-01-01 → 2021-12-31 | 2018-01-01 → 2020-12-30 | donchian_55_20 | 1.435 | 0.402 |
+| 3 | 2022-01-01 → 2022-12-31 | 2018-01-01 → 2021-12-30 | donchian_55_20 | 1.163 | -1.124 |
+| 4 | 2023-01-01 → 2023-12-31 | 2018-01-01 → 2022-12-30 | donchian_55_20 | 0.874 | 1.836 |
+| 5 | 2024-01-01 → 2024-12-31 | 2018-01-01 → 2023-12-30 | donchian_55_20 | 0.977 | 1.700 |
+| 6 | 2025-01-01 → 2025-11-30 | 2018-01-01 → 2024-12-30 | donchian_55_20 | 1.068 | 0.434 |
+
+Per fold, rolling walk-forward (2 years):
+
+| Fold | Test | Training window | Chosen variant | Sharpe in sample | Sharpe OOS of the fold |
+|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-01-01 → 2019-12-30 | donchian_55_20 | 0.770 | 2.936 |
+| 2 | 2021-01-01 → 2021-12-31 | 2019-01-01 → 2020-12-30 | donchian_55_20 | 2.008 | 0.402 |
+| 3 | 2022-01-01 → 2022-12-31 | 2020-01-01 → 2021-12-30 | donchian_20_10 | 1.610 | -1.476 |
+| 4 | 2023-01-01 → 2023-12-31 | 2021-01-01 → 2022-12-30 | donchian_20_10 | -0.022 | 2.167 |
+| 5 | 2024-01-01 → 2024-12-31 | 2022-01-01 → 2023-12-30 | donchian_20_10 | 0.457 | 1.507 |
+| 6 | 2025-01-01 → 2025-11-30 | 2023-01-01 → 2024-12-30 | donchian_20_10 | 1.844 | 0.192 |
+
+Each variant out of sample without selection (costs × 1):
+
+| Variant | Sharpe OOS (annual) | Sharpe OOS (daily) |
+|---|---|---|
+| donchian_20_10 | 1.069 | 0.056 |
+| donchian_55_20 | 1.131 | 0.059 |
+
+- Twins: not computed (AM5, card section 4).
+
+### 7f. Bias checks
+
+- [x] No look-ahead: `backtest.assert_causal` runs inside `build_search_report` on dates of every fold and stops the run if
+  it fails; the run finished. The channels read only earlier bars (section 4).
+- [ ] No survivorship bias: not ruled out. BTC is studied because it survived; buy & hold carries the same bias.
+- [x] Costs as section 4: fees, spread and impact at × 1 and × 2; additional slippage 0 is ASSUMED; no funding (spot).
+- [x] Variants counted: 2 trials; DSR with N = 54 (the cumulative counter after this card, a floor: "DSR ≤ x").
 
 ## 8. Deviations (post-inspection)
 
@@ -321,4 +470,44 @@ changed: no window, variant, parameter, threshold, seed, gate or criterion.
 | Pre-run commit and run commit (§5, 8.1.b) | pre-run `82bd804` (the seal; HEAD printed by the notebook), run `6ad58f7` |
 | N of AM2 that applies (§5) | **54** (an F6.2 card runs: card 31, route M4; card 32 runs: route M4) |
 
+### 8.2 Run of M4 (2026-12-16; +0 trials beyond those planned in section 5b)
+
+No deviation from any rule, variant, parameter, threshold, window, seed, cost or counter of sections 0-5.
+
+| What | When and why | Effect on result |
+|---|---|---|
+| Procedural decisions T1-T12 (`experiments/runs-decisions-f6.md`, commit `ceddfe5`) and T13-T16 (`experiments/runs-decisions-2-f6.md`, commit `9a2978f`) | Both written before any run of cards 31-33 and before any of their returns was seen; they fill gaps of procedure | None: no rule of the card changes |
+| Reviewer R4 (`experiments/review-runs-f6.md`) on the notebooks, the launcher and T1-T12 | Before the run; its findings were applied before the pre-run commit `1bf3f5b` (code, display, T13-T16), except 9 (an instruction to the owner) and 10 (no change needed) | None: display and launcher only |
+| `n_reps` is passed explicitly to `verdict.phase_label_inputs` (1,000), and the one-line label call of section 5 is split in two (`phase_label_inputs`, then `phase_label`) | T3 and T11, before the run; the value is the same as the default, and the split lets the notebook show the inputs if the label cannot be computed. | None: same functions, same values |
+| The notebook also prints the full report of the search, marked informative only | Planned before the run; T16 adds the line that explains the two values of N | None on the verdict or the label |
+| "Key takeaways" in section 9 and not in the notebook | A new cell after the run would break protocol 8.1.b; as card 26 | None |
+
+- **Repeated or interrupted runs:** none. One attempt, finished; T6 and T7 were not used.
+
 ## 9. Conclusion
+
+> *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
+
+- **Verdict:** refuted · **Firmness:** at threshold · **Mixed:** yes · **Phase label:** "nothing" (DSR ≤ 0.690, N = 54).
+- **Reading against section 5:** the sample is sufficient (2,160 days, 82 round trips), so this is a graded result. (i) is
+  met; (ii) and (iii) are not, and "confirmed" needs all three.
+- **Mixed (8.4.b):** better Sharpe than buy & hold (1.131 against 1.007) and a lower final balance (7,514.67 against
+  12,594.54 USDT).
+- **Label:** three conditions of "indications" fail: the DSR (0.690, needs ≥ 0.80), the percentile against the max of 54
+  random (14.9, needs ≥ 90) and "not mixed".
+- **What "nothing" means:** the result could not be told apart from luck well enough. It does not mean "does not work".
+- **Scope:** a 4h result neither confirms nor contradicts the 1d one (card 27 was not run — N5 by design).
+- **Multiple testing:** 2 trials here; DSR with the cumulative counter, N = 54 for both the verdict and the label.
+- **Not evidence of edge; no outcome authorizes real money.**
+- **Layers F7.3 / F7.2:** not run — condition not met (T12: they open only with a "pass").
+- **Next step:** none for this card: no other channel length or window. The route goes on to plan B (M5).
+
+### Key takeaways
+
+- **One criterion of three is met:** Sharpe 1.130727 (> 0.676); DSR ≤ 0.690 (needs ≥ 0.95) and percentile 92.5 against the
+  max of 2 random (needs ≥ 95) are not.
+- **Smaller fall, less money:** maximum drawdown 52.97% (2,907.17 USDT) against 76.63% (7,184.31 USDT) for buy & hold, with
+  an exposure of 37.5% and 5,079.88 USDT less at the end.
+- **One year carries much of it:** 2020 returned 224.8%; without it the Sharpe is 0.671 over 1,794 days.
+- **The DSR depends on the variance used:** 0.995 with V (a) and 0.690 with V (b), both with N = 54; the protocol takes the
+  lower one.

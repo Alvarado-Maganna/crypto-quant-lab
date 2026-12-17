@@ -89,6 +89,19 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   numbers: 22 round trips < 30 → "inconclusive (N5)", phase label "not evaluable (DSR ≤ 0.779, N = 32)". Informative
   under N5, not evidence of edge: Sharpe 1.169 ± 0.408 vs buy & hold 1.007 ± 0.420 (gap below 1 SE); exposure 87.0%.
   Reproduces from commit `2663f2b` with the kernel `cql-venv` ([how](docs/backtester.md#11-running-notebooks-reproducibly)).
+- [31 · F6.2-4h extreme funding](notebooks/31_f62_extreme_funding_4h.ipynb): buy spot after extremely negative funding and
+  hold 10 or 30 bars, BTC/USDT spot 4h, walk-forward, 2021-01-01 → 2025-11-30 (1,794 days), one run. Key numbers: Sharpe
+  0.586 vs buy & hold 0.689; 1,893.04 vs 3,133.11 USDT; 43 round trips; DSR ≤ 0.187 (N = 42). Verdict: refuted, firm;
+  phase label "nothing (DSR ≤ 0.162, N = 54)" — not evidence of edge ([card](experiments/31_f62_extreme_funding_4h.md)).
+- [32 · F8.1-4h ridge regression](notebooks/32_f81_regression_4h.ipynb): the ridge regression of card 26 on 4h bars,
+  decided every 28 hours, 2020-01-01 → 2025-11-30 (2,160 days), one run. Key numbers: Sharpe 0.777 vs buy & hold 1.007 and
+  0.967 for its best single feature (B3); 5,204.96 vs 12,594.54 USDT; 53 round trips; DSR ≤ 0.346 (N = 52). Verdict:
+  refuted, firm; phase label "nothing (DSR ≤ 0.341, N = 54)", criterion (iv) fails — not evidence of edge
+  ([card](experiments/32_f81_regression_4h.md)).
+- [33 · F4.3-4h Donchian breakouts](notebooks/33_f43_breakouts_4h.ipynb): long/flat channel breakouts (20/10 and 55/20
+  bars), BTC/USDT spot 4h, same window as 32, one run. Key numbers: Sharpe 1.131 vs buy & hold 1.007, but 7,514.67 vs
+  12,594.54 USDT; 82 round trips; DSR ≤ 0.690 (N = 54). Verdict: refuted, at threshold, mixed; phase label "nothing
+  (DSR ≤ 0.690, N = 54)" — not evidence of edge ([card](experiments/33_f43_breakouts_4h.md)).
 
 ## Evaluation protocol
 
