@@ -438,7 +438,7 @@ def _pct_max_n(report, bars, n, *, n_reps=None) -> float:
     return rp.percentile_below(report.base["rows"]["strategy"]["sharpe"], rp.max_of_n(sims))
 
 
-def phase_label_inputs(report, bars, *, n_final, n_reps=None) -> dict:
+def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict:
     """The numbers ``phase_label`` needs, from a report and its bars (plan D10; B10).
 
     ``n_final`` (the model's counter at the end of Phase 5) below the report's ``n_trials_after`` →
@@ -449,7 +449,15 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None) -> dict:
     with ``_pct_max_n`` (``n_reps`` defaults to the report's). ``sharpe_costs_x2`` is the strategy's
     Sharpe at costs × 2; ``sharpe_ex_best_year`` comes from the base block (B11) and a "not applicable"
     there raises ``ValueError``.
+
+    ``pct_max_n``: the function that recomputes the percentile, default ``_pct_max_n`` (one coin). A pooled report
+    (``report.pooled`` not None) is refused without it: its random benchmark moves two coins, so use
+    ``pooled.phase_label_inputs``, which passes its own.
     """
+    if pct_max_n is None:
+        if getattr(report, "pooled", None) is not None:
+            raise ValueError("a pooled report needs pooled.phase_label_inputs (the random benchmark moves two coins)")
+        pct_max_n = _pct_max_n
     st = report.settings
     after = int(st["n_trials_after"])
     if n_final < after:
@@ -465,7 +473,7 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None) -> dict:
         else:
             dsr_min = float(rp.search_dsr_block(strat, report.search["variant_returns"], n_trials_after=n_final,
                                                 counter_is_floor=True)["dsr_min"])
-        pct = _pct_max_n(report, bars, n_final, n_reps=n_reps)
+        pct = pct_max_n(report, bars, n_final, n_reps=n_reps)
     eb = base["ex_best_year"]
     if not isinstance(eb, dict):
         raise ValueError(f"Sharpe without the best year: {eb}")

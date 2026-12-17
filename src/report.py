@@ -169,7 +169,16 @@ def round_trips(result: BacktestResult) -> pd.DataFrame:
     equality). ``forced_exit`` is True for the sale of ``close_at_end`` at the end of the window,
     which counts as a round trip (4.3.b). Columns: entry_time, entry_price, exit_time, exit_price,
     gross_ret, net_ret, forced_exit.
+
+    A pooled result (``pooled.PooledResult``, with ``sleeves``) gives the round trips of every sleeve one after the
+    other, with a first column ``coin``; each ``net_ret`` is the return of that sleeve.
     """
+    sleeves = getattr(result, "sleeves", None)
+    if sleeves is not None:
+        parts = [round_trips(s).assign(coin=c) for c, s in sleeves.items()]
+        parts = [p for p in parts if len(p)] or parts[:1]
+        out = pd.concat(parts, ignore_index=True)
+        return out[["coin", *[c for c in out.columns if c != "coin"]]]
     d, t = result.bars, result.trades           # per-bar table (on 1d the same as daily)
     eq, idx = d["equity_usdt"].astype(float), d.index
     buys = t[t["side"] == "buy"].reset_index(drop=True)
@@ -274,11 +283,11 @@ def log_sharpe(result: BacktestResult) -> float:
     return sharpe(np.log1p(daily_returns(result).to_numpy()), DAYS_PER_YEAR)
 
 
-def _random_sharpe_pair(bars, exposure, start, end, *, n_strategies, n_reps, seed, cost_scale, bar_size="1d"):
-    """Simple and log annual Sharpes of the same random runs, each of shape (n_reps, n_strategies)."""
+def sharpe_pairs(runs, *, n_strategies, n_reps):
+    """Simple and log annual Sharpes of the random runs ``runs`` (an iterable of ``(rep, j, result)``), each of
+    shape (n_reps, n_strategies)."""
     simple, log = np.empty((n_reps, n_strategies)), np.empty((n_reps, n_strategies))
-    for i, j, res in _random_results(bars, exposure, start, end, n_strategies=n_strategies,
-                                     n_reps=n_reps, seed=seed, cost_scale=cost_scale, bar_size=bar_size):
+    for i, j, res in runs:
         simple[i, j], log[i, j] = annual_sharpe(res), log_sharpe(res)
     return simple, log
 
@@ -719,6 +728,7 @@ class ProtocolReport:
     notes: list = field(default_factory=list)
     search: dict | None = None      # build_search_report only (Phase 5, code A); None for one variant
     x3: dict | None = None          # costs × 3, intraday only (protocol I8, C15); None on 1d
+    pooled: dict | None = None      # pooled.build_pooled_report only (two coins); None for one coin
 
     def to_markdown(self) -> str:
         """The whole report as one Markdown string, with the same fixed rows for every experiment."""
@@ -755,30 +765,74 @@ def fall_inside_day(result: BacktestResult) -> dict:
             "trough_time": dd["max_dd_pct_trough_time"], "label": FALL_LABEL}
 
 
-def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, n_trials_after,
-              counter_is_floor, sharpe_threshold, dsr_threshold, percentile_threshold, target=None,
-              variant_returns=None, bar_size="1d", daily_bars=None):
-    """Every number of one cost level. ``target`` (a search): the strategy is that stitched target
-    position, run with ``run_positions``; ``variant_returns`` (a search): the DSR uses both variances.
-    Intraday: benchmarks 1-2 run on ``daily_bars`` (1d, C7) and are compared on the same daily dates."""
-    intra = bar_size != intraday.DAILY
-    bench = daily_bars if intra else bars
-    strat_res = _strategy_result(bars, rule, start, end, cost_scale=cost_scale, target=target, bar_size=bar_size)
-    res = {"strategy": strat_res,
-           "buy & hold": run(bench, _bh_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale),
-           "SMA(20) fixed": run(bench, _sma20_rule, start, end, initial=INITIAL_USDT, cost_scale=cost_scale)}
+@dataclass
+class _SingleAccount:
+    """One coin: how ``_evaluate`` runs the strategy, its benchmarks and the kill switch. ``target`` (a search): the
+    strategy is that stitched target position, run with ``run_positions``. Intraday: benchmarks 1-2 run on
+    ``daily_bars`` (1d, C7) and are compared on the same daily dates. ``pooled.PooledAccount`` has the same methods
+    for two coins."""
+    bars: pd.DataFrame
+    rule: object
+    start: pd.Timestamp
+    end: pd.Timestamp
+    target: pd.Series | None = None
+    bar_size: str = "1d"
+    daily_bars: pd.DataFrame | None = None
+
+    @property
+    def intra(self) -> bool:
+        return self.bar_size != intraday.DAILY
+
+    def results(self, cost_scale) -> dict:
+        """The strategy, buy & hold and the fixed SMA(20) on the window, at ``cost_scale``."""
+        bench = self.daily_bars if self.intra else self.bars
+        kw = dict(initial=INITIAL_USDT, cost_scale=cost_scale)
+        return {"strategy": _strategy_result(self.bars, self.rule, self.start, self.end, cost_scale=cost_scale,
+                                             target=self.target, bar_size=self.bar_size),
+                "buy & hold": run(bench, _bh_rule, self.start, self.end, **kw),
+                "SMA(20) fixed": run(bench, _sma20_rule, self.start, self.end, **kw)}
+
+    def agreement(self, strat, other) -> float:
+        """% of days with the same position (6.a); NaN when the bar sizes differ (I6)."""
+        if self.intra:
+            return float("nan")
+        return position_agreement(strat.daily["executed_position"], other.daily["executed_position"])
+
+    def random_results(self, strat, *, n_strategies, n_reps, seed, cost_scale):
+        """The random runs of benchmarks 3 and 4: ``(rep, j, result)`` (``_random_results``)."""
+        return _random_results(self.bars, strat.bars["executed_position"], self.start, self.end,
+                               n_strategies=n_strategies, n_reps=n_reps, seed=seed, cost_scale=cost_scale,
+                               bar_size=self.bar_size)
+
+    def kill_switch(self, cost_scale) -> dict:
+        strat_target = self.rule(self.bars.loc[:self.end]) if self.target is None else self.target
+        return kill_switch.kill_switch_curve(self.bars, strat_target, self.start, self.end, initial=INITIAL_USDT,
+                                             cost_scale=cost_scale, bar_size=self.bar_size)
+
+    def round_trips_n5(self, strat) -> int:
+        """The round trips N5 reads (4.3.b): with one coin, all of them."""
+        return len(round_trips(strat))
+
+
+def _evaluate(account, *, cost_scale, seeds, n_reps, n_variants, n_trials_after, counter_is_floor, sharpe_threshold,
+              dsr_threshold, percentile_threshold, variant_returns=None):
+    """Every number of one cost level of ``account`` (``_SingleAccount`` or ``pooled.PooledAccount``).
+    ``variant_returns`` (a search): the DSR uses both variances."""
+    res = account.results(cost_scale)
     check_same_dates(res)
     strat = res["strategy"]
-    expo = strat.bars["executed_position"]
-    same_as_sma = (False if intra else
-                   position_agreement(expo, res["SMA(20) fixed"].daily["executed_position"]) == 100.0)
+    same_as_sma = account.agreement(strat, res["SMA(20) fixed"]) == 100.0         # NaN (intraday) is False
     main = seeds[0]
+
+    def sharpe_pair(n_strategies, seed):
+        return sharpe_pairs(account.random_results(strat, n_strategies=n_strategies, n_reps=n_reps, seed=seed,
+                                                   cost_scale=cost_scale),
+                            n_strategies=n_strategies, n_reps=n_reps)
 
     rows = {k: metrics_row(v) for k, v in res.items()}
     # benchmark 3: random with the same exposure (main seed), one account per repetition
     rand_rows, b3, b3_log = [], np.empty((n_reps, 1)), np.empty((n_reps, 1))
-    for i, _, r in _random_results(bars, expo, start, end, n_strategies=1, n_reps=n_reps, seed=main,
-                                   cost_scale=cost_scale, bar_size=bar_size):
+    for i, _, r in account.random_results(strat, n_strategies=1, n_reps=n_reps, seed=main, cost_scale=cost_scale):
         check_same_dates({"strategy": strat, "random": r})
         m = metrics_row(r)
         b3[i, 0], b3_log[i, 0] = m["sharpe"], log_sharpe(r)
@@ -811,15 +865,13 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
         if n_variants == 1 and sd == main:
             sh, sh_log = b3, b3_log
         else:
-            sh, sh_log = _random_sharpe_pair(bars, expo, start, end, n_strategies=n_variants, n_reps=n_reps,
-                                             seed=sd, cost_scale=cost_scale, bar_size=bar_size)
+            sh, sh_log = sharpe_pair(n_variants, sd)
         by_seed[sd] = cell(max_of_n(sh), max_of_n(sh_log))
     random["max of N, main (N = variants)"] = {"N": n_variants, "n_reps": n_reps, "by_seed": by_seed}
     if n_trials_after == n_variants == 1:
         sens, sens_log = b3, b3_log
     else:
-        sens, sens_log = _random_sharpe_pair(bars, expo, start, end, n_strategies=n_trials_after,
-                                             n_reps=n_reps, seed=main, cost_scale=cost_scale, bar_size=bar_size)
+        sens, sens_log = sharpe_pair(n_trials_after, main)
     random["max of N, sensitivity (N = counter after)"] = {
         "N": n_trials_after, "n_reps": n_reps, "seed": main, **cell(max_of_n(sens), max_of_n(sens_log))}
     random["label"] = DERIVED
@@ -859,14 +911,12 @@ def _evaluate(bars, rule, start, end, *, cost_scale, seeds, n_reps, n_variants, 
     except ValueError:
         ex_best = EX_BEST_YEAR_NOT_APPLICABLE
     # kill switch (plan D9, B15): a sensitivity on the strategy's target position, same costs as the block
-    strat_target = rule(bars.loc[:end]) if target is None else target
-    kill = kill_switch.kill_switch_curve(bars, strat_target, start, end, initial=INITIAL_USDT, cost_scale=cost_scale,
-                                         bar_size=bar_size)
+    kill = account.kill_switch(cost_scale)
     out = {"results": res, "rows": rows, "table": table, "random": random, "uncertainty": unc,
            "dsr": dsr, "dsr_log": dsr_log, "decomposition": decomposition, "margins": margins,
            "mixed": mixed, "yearly": yearly, "same_as_sma20": same_as_sma, "cost_scale": cost_scale,
            "ex_best_year": ex_best, "kill_switch": kill}
-    if intra:
+    if account.intra:
         out["fall_inside_day"] = fall_inside_day(strat)            # C19
     return out
 
@@ -979,16 +1029,14 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
         backtest.assert_causal(rule, hist, dates, bar_size=bar_size, decision_points=decision_points)
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
-              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold,
-              bar_size=bar_size, daily_bars=daily_bars)
-    base = _evaluate(bars, rule, start_ts, end_ts, cost_scale=1.0, seeds=seeds, **kw)
-    x2 = _evaluate(bars, rule, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1], **kw)
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold)
+    account = _SingleAccount(bars, rule, start_ts, end_ts, bar_size=bar_size, daily_bars=daily_bars)
+    base = _evaluate(account, cost_scale=1.0, seeds=seeds, **kw)
+    x2 = _evaluate(account, cost_scale=2.0, seeds=seeds[:1], **kw)
     strat = base["results"]["strategy"]
     window = _window(strat, bars, warm, longest)
-    n5 = min_sample_check(test_days(strat), len(round_trips(strat)))
-    agree = (float("nan") if intra else          # different bar sizes: see not_applicable (I6)
-             position_agreement(strat.daily["executed_position"],
-                                base["results"]["SMA(20) fixed"].daily["executed_position"]))
+    n5 = min_sample_check(test_days(strat), account.round_trips_n5(strat))
+    agree = account.agreement(strat, base["results"]["SMA(20) fixed"])     # NaN on intraday: see not_applicable (I6)
     labels = {"backtest results (table, costs, balances)": MEASURED,
               "SE, CIs, PSR, DSR, USDT decomposition": DERIVED,
               "random benchmarks (simulated; 9.b has no separate label)": DERIVED,
@@ -1062,6 +1110,57 @@ def _fold_table(sr, variants, folds, result) -> pd.DataFrame:
     return pd.DataFrame(rows).set_index("fold")
 
 
+@dataclass
+class _SingleSearch:
+    """One coin: what ``_search_report`` needs to know about the bars. ``pooled.PooledSearch`` has the same methods
+    for two coins."""
+    bars: pd.DataFrame
+    bar_size: str = "1d"
+    daily_bars: pd.DataFrame | None = None
+
+    @property
+    def intra(self) -> bool:
+        return self.bar_size != intraday.DAILY
+
+    def check_inputs(self) -> None:
+        """Bars checked before any rule sees them (protocol 1.2.a)."""
+        _check_bar_inputs(self.bars, self.bar_size, self.daily_bars)
+
+    def check_cover(self, end) -> None:
+        search.check_bars_cover(self.bars, end)
+
+    def warmups(self, variants, end) -> tuple:
+        """``(warm, longest, first_ok)``: the warm-up of each fixed rule and benchmark, the longest one and the first
+        day after it (7.a)."""
+        bars, bench = self.bars, self.daily_bars if self.intra else self.bars
+        warm = {v.name: search.first_valid_position(v.rule, bars, end) for v in variants if not v.refit}
+        warm.update({"SMA(20) fixed": _warmup(_sma20_rule, bench, end), "buy & hold": _warmup(_bh_rule, bench, end)})
+        if self.intra:
+            own = max([warm[v.name] for v in variants if not v.refit], default=0)
+            longest = (f"variants {own} {self.bar_size} bars; benchmarks 1-2 "
+                       f"{max(warm['SMA(20) fixed'], warm['buy & hold'])} 1d bars")
+            return warm, longest, _first_common_day(own, bars, (warm["SMA(20) fixed"], warm["buy & hold"]), bench, end)
+        longest = max(warm.values())
+        return warm, longest, bars.loc[:end].index[longest]
+
+    def run_search(self, variants, folds, end, **kw):
+        return search.run_search(self.bars, variants, folds, end, bar_size=self.bar_size, **kw)
+
+    def variant_results(self, variants, search_run, *, cost_scale) -> dict:
+        return search.variant_oos_results(self.bars, variants, search_run, initial=INITIAL_USDT, cost_scale=cost_scale)
+
+    def run_target(self, target, start, end, *, cost_scale) -> BacktestResult:
+        return run_positions(self.bars, {"spot": target}, start, end, initial=INITIAL_USDT, cost_scale=cost_scale,
+                             bar_size=self.bar_size)
+
+    def account(self, target, start, end) -> _SingleAccount:
+        return _SingleAccount(self.bars, None, start, end, target=target, bar_size=self.bar_size,
+                              daily_bars=self.daily_bars)
+
+    def window(self, strat, warm, longest) -> dict:
+        return _window(strat, self.bars, warm, longest)
+
+
 def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor,
                         purge_days=21, label_horizon_days=None, rolling_years=2, sharpe_threshold=None,
                         dsr_threshold=0.95, percentile_threshold=95, n_reps=1_000, initial=INITIAL_USDT,
@@ -1104,9 +1203,23 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     C8; costs × 3, C15; fall inside the day, C19). The label horizon may be given in bars
     (``label_horizon_bars``), converted to days for the purge with ``intraday.bars_to_days`` (I5, C9).
     """
+    return _search_report(
+        _SingleSearch(bars, bar_size, daily_bars), variants, test_periods, train_start=train_start, seeds=seeds,
+        n_trials_after=n_trials_after, counter_is_floor=counter_is_floor, purge_days=purge_days,
+        label_horizon_days=label_horizon_days, rolling_years=rolling_years, sharpe_threshold=sharpe_threshold,
+        dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, n_reps=n_reps, initial=initial,
+        name=name, now=now, label_horizon_bars=label_horizon_bars)
+
+
+def _search_report(engine, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor, purge_days,
+                   label_horizon_days, rolling_years, sharpe_threshold, dsr_threshold, percentile_threshold, n_reps,
+                   initial, name, now, label_horizon_bars=None) -> ProtocolReport:
+    """The body of ``build_search_report`` for any ``engine`` (``_SingleSearch``: one coin; ``pooled.PooledSearch``:
+    the sum of two sleeves), so that both grade with exactly the same code."""
+    bar_size = engine.bar_size
     if initial != INITIAL_USDT:
         raise ValueError("every amount is stated on 1,000 USDT (protocol 9.a): initial must be 1000")
-    _check_bar_inputs(bars, bar_size, daily_bars)   # before any rule sees any data (protocol 1.2.a)
+    engine.check_inputs()                           # before any rule sees any data (protocol 1.2.a)
     seeds = list(seeds)
     if not seeds:
         raise ValueError("declare at least one seed (protocol 6)")
@@ -1116,7 +1229,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     variants = search.check_variants(variants, label_horizon_days)
     purge = search.check_purge(purge_days, label_horizon_days)
     folds, end_ts = search.check_folds(test_periods)
-    search.check_bars_cover(bars, end_ts)
+    engine.check_cover(end_ts)
     n_variants = len(variants)
     if n_trials_after < n_variants:
         raise ValueError("the counter after this experiment cannot be below its own variants")
@@ -1124,38 +1237,27 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
     start_ts = folds[0][0]
     if train_ts >= start_ts:
         raise ValueError("train_start must be before the first test period")
-    intra = bar_size != intraday.DAILY
-    bench = daily_bars if intra else bars
-    warm = {v.name: search.first_valid_position(v.rule, bars, end_ts) for v in variants if not v.refit}
-    warm.update({"SMA(20) fixed": _warmup(_sma20_rule, bench, end_ts), "buy & hold": _warmup(_bh_rule, bench, end_ts)})
-    if intra:
-        own = max([warm[v.name] for v in variants if not v.refit], default=0)
-        longest = (f"variants {own} {bar_size} bars; benchmarks 1-2 "
-                   f"{max(warm['SMA(20) fixed'], warm['buy & hold'])} 1d bars")
-        first_ok = _first_common_day(own, bars, (warm["SMA(20) fixed"], warm["buy & hold"]), bench, end_ts)
-    else:
-        longest = max(warm.values())
-        first_ok = bars.loc[:end_ts].index[longest]
+    intra = engine.intra
+    warm, longest, first_ok = engine.warmups(variants, end_ts)
     if train_ts < first_ok:
         raise ValueError(f"train_start {train_ts:%Y-%m-%d} is inside the longest warm-up ({longest}{'' if intra else ' bars'}): "
                          f"the first possible day is {first_ok:%Y-%m-%d} (protocol 7.a)")
 
-    kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days, bar_size=bar_size)
-    main = search.run_search(bars, variants, folds, end_ts, mode="expanding", **kw_s)
-    roll = search.run_search(bars, variants, folds, end_ts, mode="rolling", rolling_years=rolling_years, **kw_s)
-    var_res = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT)
+    kw_s = dict(train_start=train_ts, purge_days=purge, label_horizon_days=label_horizon_days)
+    main = engine.run_search(variants, folds, end_ts, mode="expanding", **kw_s)
+    roll = engine.run_search(variants, folds, end_ts, mode="rolling", rolling_years=rolling_years, **kw_s)
+    var_res = engine.variant_results(variants, main, cost_scale=1.0)
     variant_returns = pd.DataFrame({k: daily_returns(r) for k, r in var_res.items()})
     # costs × 2 (2.3.a): the same variant positions, only the costs change, so V (a) is recomputed
-    var_res_x2 = search.variant_oos_results(bars, variants, main, initial=INITIAL_USDT, cost_scale=2.0)
+    var_res_x2 = engine.variant_results(variants, main, cost_scale=2.0)
     variant_returns_x2 = pd.DataFrame({k: daily_returns(r) for k, r in var_res_x2.items()})
 
     kw = dict(n_reps=n_reps, n_variants=n_variants, n_trials_after=n_trials_after,
               counter_is_floor=counter_is_floor, sharpe_threshold=sharpe_threshold,
-              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold, target=main.target,
-              bar_size=bar_size, daily_bars=daily_bars)
-    base = _evaluate(bars, None, start_ts, end_ts, cost_scale=1.0, seeds=seeds, variant_returns=variant_returns, **kw)
-    x2 = _evaluate(bars, None, start_ts, end_ts, cost_scale=2.0, seeds=seeds[:1],
-                   variant_returns=variant_returns_x2, **kw)
+              dsr_threshold=dsr_threshold, percentile_threshold=percentile_threshold)
+    account = engine.account(main.target, start_ts, end_ts)
+    base = _evaluate(account, cost_scale=1.0, seeds=seeds, variant_returns=variant_returns, **kw)
+    x2 = _evaluate(account, cost_scale=2.0, seeds=seeds[:1], variant_returns=variant_returns_x2, **kw)
     strat = base["results"]["strategy"]
     check_same_dates({"strategy": strat, **var_res})
     check_same_dates({"strategy": strat, **var_res_x2})
@@ -1163,8 +1265,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         raise AssertionError("an out-of-sample row belongs to no fold")
 
     oos_main = annual_sharpe(strat)
-    roll_res = run_positions(bars, {"spot": roll.target}, start_ts, end_ts, initial=INITIAL_USDT, cost_scale=1.0,
-                             bar_size=bar_size)
+    roll_res = engine.run_target(roll.target, start_ts, end_ts, cost_scale=1.0)
     oos_roll = _sharpe_or_nan(daily_returns(roll_res))
     is_main = [float(main.in_sample_sharpes[k, c]) for k, c in enumerate(main.chosen)]
     is_roll = [float(roll.in_sample_sharpes[k, c]) for k, c in enumerate(roll.chosen)]
@@ -1189,11 +1290,9 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         "effective_n": d["effective_n"], "flat_variants": d["flat_variants"], "n_trials_after": n_trials_after,
         "effective_n_note": EFFECTIVE_N_NOTE, "label": DERIVED}
 
-    window = _window(strat, bars, warm, longest)
-    n5 = min_sample_check(test_days(strat), len(round_trips(strat)))
-    agree = (float("nan") if intra else          # different bar sizes: see not_applicable (I6)
-             position_agreement(strat.daily["executed_position"],
-                                base["results"]["SMA(20) fixed"].daily["executed_position"]))
+    window = engine.window(strat, warm, longest)
+    n5 = min_sample_check(test_days(strat), account.round_trips_n5(strat))
+    agree = account.agreement(strat, base["results"]["SMA(20) fixed"])     # NaN on intraday: see not_applicable (I6)
     labels = {"backtest results (table, costs, balances)": MEASURED,
               "SE, CIs, PSR, DSR, USDT decomposition, effective N, optimism": DERIVED,
               "random benchmarks (simulated; 9.b has no separate label)": DERIVED,
@@ -1225,8 +1324,7 @@ def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_t
         settings["benchmarks 1-2"] = "native 1d bars (daily_bars), compared on the same daily dates (I6, C7)"
         if label_horizon_bars is not None:
             settings["label_horizon_bars"] = label_horizon_bars
-        x3 = costs_x3(_strategy_result(bars, None, start_ts, end_ts, cost_scale=3.0, target=main.target,
-                                       bar_size=bar_size))
+        x3 = costs_x3(engine.run_target(main.target, start_ts, end_ts, cost_scale=3.0))
     return ProtocolReport(
         name=name, run_time_utc=(pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)),
         window=window, labels=labels, base=base, x2=x2, n5=n5, position_agreement_sma20=agree,
@@ -1335,7 +1433,13 @@ def _md_kill_switch(ks: dict) -> str:
     if not ks["triggered"]:
         return head + f"not triggered (final {ks['final_usdt']:,.2f} USDT)"
     peak = "the initial balance" if ks["peak_time"] is None else f"{ks['peak_time']:%Y-%m-%d}"
-    if ks["exit_time"] is None:                     # "triggered on the last row" or "already flat at the trigger"
+    if ks.get("exits_by_coin") is not None:         # a pooled account: one exit per coin (src/pooled.py)
+        exit_ = "; ".join(f"{c}: " + (f"exit {e['time']:%Y-%m-%d} at {e['price']:,.2f} ("
+                                      + ("caused by the switch" if e["caused_by_switch"] else
+                                         "a sale the strategy makes anyway") + ")"
+                                      if e["time"] is not None else "no exit after the trigger")
+                          for c, e in ks["exits_by_coin"].items())
+    elif ks["exit_time"] is None:                     # "triggered on the last row" or "already flat at the trigger"
         exit_ = f"no exit ({ks['exit_reason']})"
     else:
         cause = ("caused by the switch" if ks["exit_caused_by_switch"]
@@ -1401,9 +1505,12 @@ def _to_markdown(rep: ProtocolReport) -> str:
                 f"{rep.x3['final_usdt']:,.2f} USDT ({rep.x3['label']})", ""]
     if rep.search is not None:
         out += _md_search(rep.search)
+    if rep.pooled is not None:
+        out += rep.pooled["markdown"]
     n5 = rep.n5
+    rt_kind = "round trips" if rep.pooled is None else "effective round trips (12, PC2)"
     out += ["### Minimum sample (4.3.b)", "",
-            f"- Test days {n5['n_test_days']:,} (calendar, B8; ≥ 730 needed: {'yes' if n5['days_ok'] else 'no'}); round trips "
+            f"- Test days {n5['n_test_days']:,} (calendar, B8; ≥ 730 needed: {'yes' if n5['days_ok'] else 'no'}); {rt_kind} "
             f"{n5['n_round_trips']} (≥ 30 needed: {'yes' if n5['round_trips_ok'] else 'no'}); verdict forced to "
             f"inconclusive: {'yes' if n5['inconclusive_forced'] else 'no'}",
             (f"- Position agreement with the fixed SMA(20) (D2.e): {rep.position_agreement_sma20:.1f}% of days"

@@ -16,6 +16,8 @@ section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `c
 **Phase 6, M3 — 2026-12-15:** F8.1 on 4h bars (`bar_size` in `src/f81_ridge.py`) and the preflight counts of cards
 31–33 (`src/phase6_preflight.py`); sections 3.7, 6 and 12. Decisions S1–S17:
 [`experiments/cards-decisions-f6.md`](../experiments/cards-decisions-f6.md).
+**Phase 6, M5 — 2026-12-16:** two coins in one account (`src/pooled.py`; section 13). Decisions U1–U21:
+[`experiments/pooling-decisions-f6.md`](../experiments/pooling-decisions-f6.md).
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
 **DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
@@ -34,7 +36,8 @@ Contents:
 [9. What is missing for Phase 5](#9-what-is-missing-for-phase-5) ·
 [10. How to run an experiment with it](#10-how-to-run-an-experiment-with-it) ·
 [11. Running notebooks reproducibly](#11-running-notebooks-reproducibly) ·
-[12. Intraday bars (Phase 6, M2)](#12-intraday-bars-phase-6-m2)
+[12. Intraday bars (Phase 6, M2)](#12-intraday-bars-phase-6-m2) ·
+[13. Two coins in one account (Phase 6, M5)](#13-two-coins-in-one-account-phase-6-m5)
 
 ---
 
@@ -547,7 +550,8 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_f81_ridge_4h.py`](../tests/test_f81_ridge_4h.py) | 37 | Phase 6 M3, F8.1 on 4h (card 32): the HAND fixture of cards-decisions-f6 5.6 (58 bars, a missing decision bar; features, training rows, mean, std, correlations, fits, predictions and signals of ridge λ 0.1 / 10 and B1–B5); a prediction of exactly 0 is flat; a missing decision bar holds the position and the next bar does not decide; `"1h"` raises; `"1d"` explicit equals the default; causality on 4h at decision points off midnight; leak test on 4h with a change of shape after each fold start (own random factor per bar and per column) for the ridge variants and B1–B5; `benchmark_oos` on 4h end to end (daily rows, positions change only after decision bars or at a fold start) |
 | [`tests/test_phase6_preflight.py`](../tests/test_phase6_preflight.py) | 55 | Phase 6 M3, preflight of cards 31–33: HAND 5.1 (the F6.2 chain on 4h with a missing print and a missing bar; NaN funding never read as 0), 5.2 (F4.3 on 4h with a missing bar), 5.3 (`preflight_counts` on 4h), 5.4 (`decision_counts`, counted at the execution time), 5.5 (gates and route; exactly 25 % passes, also where floating point would fail; the unrounded estimate for (c)); causality of F6.2 and F4.3 on 4h with `EVERY_BAR`; argument errors |
 | [`tests/test_intraday_r2.py`](../tests/test_intraday_r2.py) | 46 | Phase 6 M2, after the R2 review (H2–H7): missing-value counts and the `join_non_candle` warning; `weekly_signal` refuses intraday bars; declared decision points on intraday bars (`assert_causal`, `Variant`, `run_search`, `build_report`, which runs `assert_causal` itself on the C10 dates); bars with more hours than declared; fall-inside-the-day times; leak tests cut at the 6 opens of 4h bars for the engine, the kill switch and benchmarks 1–4; N5 with many bars and 8 hand-counted round trips; a small 1h search report end to end |
-| **Total in this table** | **601** | The full suite collects **1,072** tests in 38 files (MEASURED, `pytest --collect-only -q`, Phase 6 M3); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
+| [`tests/test_pooled.py`](../tests/test_pooled.py) | 58 | Phase 6 M5, two coins: the HAND values of section 3 of `experiments/pooling-decisions-f6.md` (effective round trips, the sum of two balances, the random benchmark, the gates of F8.1); two identical coins give exactly the one-coin report with 1,000 USDT, and the only difference possible (the order size above 10,000 USDT) is measured; the common variant is the best of the sum; what the random shuffle must keep; a missing candle or funding print in one coin; the future of one coin changes no earlier position; each coin reads its own bars and funding; the gates at 29 / 30 / 31, 729 / 730 days and exactly 25 % |
+| **Total in this table** | **659** | The full suite collects **1,130** tests in 39 files (MEASURED, `pytest --collect-only -q`, Phase 6 M5); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -593,7 +597,8 @@ What the engine assumes or cannot see:
 - **Spread + impact**: MEASURED on one 45-minute window (2026-11-19 22:00–22:45 UTC, 270 snapshots) and ASSUMED
   constant over 2017–2025; snapshot impact is a lower bound of real slippage (`src/costs.py:47-56`, `:50`).
 - **Taker on both sides** (ASSUMED fees: Binance VIP 0, no BNB discount, `costs.FEE_SOURCE`; protocol 2.1.b).
-- **One coin, one venue**: BTC/USDT on Binance spot. No portfolio, no cross-exchange.
+- **One venue**: Binance spot. One coin, or BTC and ETH as two separate sleeves (section 13): no rebalanced portfolio,
+  no cross-exchange. The spread and impact of ETH are those measured on BTC (ASSUMED).
 - **The Sharpe includes the days out of the market** (protocol v1.1, 3.1.g): a flat day counts as a return of 0.
 - **Funding on mark price, execution on last price** is ASSUMED (protocol 2.2.d), to be checked against account
   statements in Phase 6; the engine does not run perpetuals yet.
@@ -757,3 +762,50 @@ every test uses synthetic bars.
   start on a weekday).
 - **Preflight counts of cards 31–33 (M3).** `src/phase6_preflight.py` (section 3.7). On 4h, `n_active` and
   `nan_days` of `phase5_signals.preflight_counts` count **bars**, not days.
+
+---
+
+## 13. Two coins in one account (Phase 6, M5)
+
+`src/pooled.py` runs BTC and ETH in one account for plan B (protocol v1.2, PC1–PC4; decisions U1–U21 of
+[`experiments/pooling-decisions-f6.md`](../experiments/pooling-decisions-f6.md)). 1d bars only. Every function takes
+`{"BTC": ..., "ETH": ...}`; BTC is always the first coin, whatever the order of the dict.
+
+- **The account.** Each coin is a *sleeve*: 500 USDT that run alone through `backtest.run_positions`. `pool` adds the
+  two balances of each day, and the daily returns come from that sum. Nothing is moved between sleeves.
+  `pooled.PooledResult` has the format of a one-coin result, so `src/report.py` grades it with the same code. Example:
+  sleeves of 550 and 440 are 990 USDT. Averaging the two returns instead would describe an account that is put back to
+  half and half every day, which nobody traded.
+- **A day missing in one coin.** Its sleeve keeps its position and repeats its last balance; the other coin goes on. The
+  gain is booked when the next candle gives a price.
+- **Effective round trips (`effective_round_trips`).** Every BTC round trip counts. An ETH round trip counts only if it
+  shares no day with a BTC one; if one ends at the open where the other starts, they do not overlap. N5 reads this
+  number; the report also shows the gross one.
+- **One variant for both coins (`run_search`).** In each fold the winner is the variant with the best Sharpe of the
+  *sum* in the training window. A variant that is refitted is fitted once per coin, on that coin's purged training bars.
+- **Random benchmark (`shuffle_union`).** The days with at least one coin long form blocks. The blocks change places,
+  with both coins inside, so the random accounts keep what the two coins do together. Shuffling each coin alone is
+  shown as an informative line: it makes the random results too similar to each other.
+- **The report (`build_pooled_report`).** Same arguments and output as `report.build_search_report`; both call
+  `report._search_report`. `report.pooled` adds the round trips, the number of blocks, the informative random line and a
+  table per coin. `verdict.criteria_from_report`, `verdict.verdict` and `verdict.phase_label` read it unchanged. For the
+  label's numbers use `pooled.phase_label_inputs` (the one of `verdict` refuses a pooled report). For B1–B5 of F8.1 use
+  `pooled.benchmark_oos`, then `f81_ridge.criterion_iv`.
+- **Before a run (`preflight`, `preflight_f81`, `route`).** Gate (b) reads the effective round trips and gate (c) all the
+  round trips of each coin. Both are always computed for every variant. A card that fails is "out of plan B": there is
+  no redesign and no 1h version.
+
+```python
+from src import pooled, verdict
+
+table = pooled.preflight({v.name: {c: v.rule(bars[c]) for c in bars} for v in variants}, "2020-01-01", "2025-11-30")
+pooled.route(table)                                  # {"run_status": "run", "route": "M6", ...}
+rep = pooled.build_pooled_report(bars, variants, test_periods, train_start="2018-01-01", seeds=[36, 136, 236, 336, 436],
+                                 n_trials_after=n, counter_is_floor=True, sharpe_threshold=0.676)
+inputs = pooled.phase_label_inputs(rep, bars, n_final=n_final)
+```
+
+Two identical coins give, bit by bit, the report of one coin with 1,000 USDT. Above 10,000 USDT per order they stop being
+equal, because two orders of half the size pay a little less impact than one.
+
+`scripts/time_pooled_report.py` estimates the run time of the three plan B reports on synthetic data.
