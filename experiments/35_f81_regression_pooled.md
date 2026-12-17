@@ -4,22 +4,25 @@ Follows docs/evaluation-protocol.md v1.2 — complete its checklist.
 <!--
 Phase 6 plan B card (plan D10, D11). The pooled version of card 26 (`experiments/26_f81_regression.md`, sealed
 748e45d): same 1d bars, variants, parameters, test window, folds and thresholds, now on two coins.
-Decisions: `experiments/pooling-decisions-f6.md` (U1-U21) and `experiments/phase-6-amendment-2.md` (AM9-AM13).
+Decisions: `experiments/pooling-decisions-f6.md` (U1-U21) and amendments 2, 3 and 4 of the plan (AM9-AM22), plan
+version 1.4.
 Order: pooling code and tests (M5, `7057bc8`) -> sections 0-5 of this card -> preflight notebook without outputs ->
 review -> corrections -> seal -> preflight run. Section 5 is sealed with every criterion, the gate rules and empty
 places for the preflight. After the preflight only these lines of section 5 are filled (AM7): the count table,
 the run status and route, the start and end stamps of the preflight, its pre-run
 and run commits, and which N applies. Each of them is logged in section 8 as a deviation foreseen before the count
-(protocol 8.1.c). The seal commit is the pre-registration commit of protocol 8.1.c; after it nothing else in sections
-0-5 changes, except the header's Status and Related notebook(s). Sections 6-9 are written after the seal.
+(protocol 8.1.c). The seal commit (AM14.2: the first one in which the three cards carry the same date and the same K)
+is the pre-registration commit of protocol 8.1.c; after it nothing else in sections 0-5 changes, except the header's
+Status and Related notebook(s), and those two only after the preflight has finished: until then the preflight checks
+sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written after the seal and do not move it (AM14.4).
 -->
 
 ## 0. Header
 
 - **Experiment ID:** 35
 - **Title:** F8.1 pooled · Ridge regression on four candle features, BTC + ETH, 1d bars, weekly decisions
-- **Date created:** 2026-12-16
-- **Status:** draft — pending review and seal
+- **Date created:** 2026-12-16 (local time)
+- **Status:** draft — reviewed (R5), pending seal
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, decision counts only; no model is
   fitted); run notebook: M6 (only if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m5-cards`
@@ -27,18 +30,20 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8), highest authority first:
   - `docs/evaluation-protocol.md` v1.2, section 12.2 for the pool
     (`1b1a6c64be491ce3902849d3eb7eb9089db48682bd1f61e166c369c68e2f808d`)
-  - `experiments/phase-6-amendment-2.md`, AM9-AM13, plan version 1.2
-    (`b5b4f9fb61d9ce98fff719f3f8c745a0d154af0fc01bde6bb31d2ff4ce78a89e`)
+  - `experiments/phase-6-amendment-4.md`, AM20-AM22, plan version 1.4
+    (`1e1580b1173cc1654190ac5b1a03c3dfdd2e2152aa1dd3409cd19826eb2dd895`)
+  - `experiments/phase-6-amendment-3.md`, AM14-AM19 (`244854c176ff362378be3afb91ed3ff1c7888f8a062faaa3715672ffdd2f2325`)
+  - `experiments/phase-6-amendment-2.md`, AM9-AM13 (`b5b4f9fb61d9ce98fff719f3f8c745a0d154af0fc01bde6bb31d2ff4ce78a89e`)
   - `experiments/phase-6-amendment-1.md`, AM1-AM8 (`9c6093f716aa9b78a2fba1a58cb65507f47fbd7b841ee3c11ce6f92530abd042`)
   - `experiments/phase-6-plan.md` (`61a5706bb7d11e88e7ed588eb04b8fe56d07d681085942fe00e41e9fbb6a7149`)
   - `experiments/pooling-decisions-f6.md`, U1-U21 (`eb188e46b282f0b9c342dea7c3549b46b5535eccc25b8f83bf9e2fe527775e6a`)
   - `experiments/cards-decisions-f6.md`, S1-S17, where U1-U21 do not change them
     (`1da82de80e6a89e144dd3778ab22c9efc5546430abd6d142aecdf15b1a1a8ca9`)
-  - through U19: `experiments/runs-decisions-f6.md`, T4, T6, T7
+  - through U19, AM16 and AM22: `experiments/runs-decisions-f6.md`, T1, T3-T11
     (`c9a6262339eaa3593297083dd8ea9ee02e69c136cf7003df0207ab7b89b6512c`), and `experiments/runs-decisions-2-f6.md`,
-    T13-T15 (`dd4844372f191854f704952a716f4476666b926dbc45f3e80fad6c038a927b67`)
+    T13-T16 (`dd4844372f191854f704952a716f4476666b926dbc45f3e80fad6c038a927b67`)
 
-  If this card differs from them, they win.
+  If this card differs from them, they win. When the cards are sealed, the Status line is exactly the one of AM14.1.
 
 ## 1. Hypothesis and economic rationale
 
@@ -59,10 +64,12 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
 
 > *Blocks confirmation bias: results that were not predicted cannot confirm a prediction.*
 
-- **Sections 0-5 written on 2026-12-16, in this order:** after the two ETH data audits
+- **Sections 0-5 written on 2026-12-16 (local time), in this order:** after the two ETH data audits
   (`notebooks/28_phase6_m5_audit_eth_1d.ipynb`: dates, counts and quality checks only) and the pooling code with its
   tests on invented data (`src/pooled.py`, commit `7057bc8`), and **before** any signal, count, cost or result of a
-  plan B card was computed on market data. Nothing in sections 1-5 was chosen after seeing such a number.
+  plan B card was computed on market data. Nothing in sections 1-5 was chosen after seeing such a number. They were
+  corrected before the seal, after review R5 (`experiments/review-pooled-cards-f6.md`) and amendments 3 and 4; no
+  variant, window, gate, threshold, seed or model changed, and no such number had been computed either.
 - **What was already seen:** section 2b.
 - **Order of the cards:** cards 34, 35 and 36 are written and sealed together (plan route step 6).
 
@@ -74,29 +81,33 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
 - **D-1 · Plan A results were known.** The results of cards 31-33 (M4, 4h, all three labelled "nothing") were known
   when this card was written. The variants were already fixed (plan D10 and D11, before plan A ran); no variant,
   model, test window or threshold was chosen from those results (AM9.6).
-- **D-2 · The BTC sleeve is not new evidence.** On 1d bars, BTC **results** were seen only for card 26; for cards 25
-  and 27 only the BTC **counts** were seen (28 / 13 and 30 / 16 round trips) (AM9.5). The BTC positions of each
-  variant repeat those of card 26 (the λ of each fold can differ, because it is now chosen with the pooled account).
-  The same three models were also seen **with results** on 4h BTC bars in cards 31-33. The trials are counted again,
-  as new ones (plan D11).
+- **D-2 · The BTC sleeve is not new evidence.** Of **these three models** on 1d bars, BTC **results** were seen only
+  for card 26; for cards 25 and 27 only the BTC **counts** were seen (28 / 13 and 30 / 16 round trips) (AM9.5). Other
+  rules were also seen **with results** on BTC 1d: the SMA (fixed SMA(20): notebooks 12, 17-19, card 22 and the
+  benchmark row of cards 23, 24, 26 and 31-33; another 11 lengths: notebook 18; the choice among them: notebook 19),
+  TSMOM(20) (card 23) and the z-score −2 / 0 (card 24). The BTC positions of each variant repeat those of card 26
+  (the λ of each fold can differ, because it is now chosen with the pooled account).
+  The same three models were also seen **with
+  results** on 4h BTC bars in cards 31-33. The trials are counted again, as new ones (plan D11).
 - **D-3 · ETH had been seen, with no rule tested.** Final list, from a search for ETH in the code, text and saved
   outputs of every notebook up to 33:
 
-| Notebook | What it showed of ETH |
-|---|---|
-| 01 | 1d prices, volatility, biggest moves, correlation with BTC, volatility of a passive 50 / 50 BTC-ETH portfolio |
-| 05 | Perpetual funding: values and their distribution |
-| 06 | Spot order book |
-| 07 | Execution cost of market orders on the spot order book |
-| 08 | Order book and round-trip cost by hour; 1-minute candles (volume against liquidity) |
-| 09 | 1d and 1h volatility, tails, clustering, weekend effect, correlation with BTC |
-| 15 | 1d and 1h return distribution, tails, concentration, VaR and ES; a description of the seen block |
-| 16 | 1d stationarity, yearly statistics, rolling correlation and cointegration with BTC |
-| 20 | Metadata only: dates, row counts, gaps |
-| 28 | Audit of the 1d candles and the funding (M5): dates, counts and gate results; no price or rate printed |
+| Notebook | What it showed of ETH | ETH dates seen (UTC, last day included) |
+|---|---|---|
+| 01 | 1d prices, volatility, biggest moves, correlation with BTC, volatility of a passive 50 / 50 BTC-ETH portfolio | 2018-01-01 → 2026-11-13 |
+| 05 | Perpetual funding: values and their distribution | 2019-11-27 → 2026-11-16 |
+| 06 | Spot order book | 2026-11-19, 22:00 → 22:45 |
+| 07 | Execution cost of market orders on the spot order book | 2026-11-19, 22:00 → 22:45 (the snapshots of 06) |
+| 08 | Order book and round-trip cost by hour; 1-minute candles (volume against liquidity) | order book 2026-11-21 → 2026-11-24 00:10; candles 2025-11-24 → 2026-11-23 |
+| 09 | 1d and 1h volatility, tails, clustering, weekend effect, correlation with BTC | 2018-01-01 → 2026-11-23 |
+| 15 | 1d and 1h return distribution, tails, concentration, VaR and ES; a description of the seen block | 2017-08-17 → 2025-11-30; seen block 2025-12-01 → 2026-11-30 |
+| 16 | 1d stationarity, yearly statistics, rolling correlation and cointegration with BTC | 2017-08-17 → 2025-11-30 |
+| 20 | Metadata only: dates, row counts, gaps | requests up to 2026-11-30 |
+| 28 | Audit of the 1d candles and the funding (M5): dates, counts and gate results; no price or rate printed | 2017-08-17 → 2025-11-30 (funding from 2019-11-27) |
 
   Two more notebooks contain the word without ETH market data: 03 (an invented "ETH/USDC" pool) and 27 (text quoted
-  from the plan). **No buy or sell rule was ever tested on ETH** (AM9.4). These looks are the reason for AM13.
+  from the plan). **No buy or sell rule was ever tested on ETH** (AM9.4). These looks are the reason for AM13. Notebooks
+  01, 05-09 and 15 saw ETH **after** the development window (from 2025-12-01); no plan B card uses those dates.
 - **D-4 · BTC and ETH were known to move together.** Their daily returns have a correlation of about 0.8 (0.79 in
   notebook 16, 2017-08 → 2025-11; also looked at in notebooks 01 and 09). So it was expected that the overlap rule
   (PC2) would remove many ETH round trips.
@@ -112,14 +123,18 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
   the same money in one coin. Sleeves start at 500 USDT.
 - **D-7 · Few union spells.** The random benchmark shuffles the in-market spells of the union (at least one coin
   long). With few of them there are few different shuffles, and the percentile against random says little. The number
-  is reported; the label stays mechanical (U2).
+  is reported; the label stays mechanical (U2). With **one single spell** (at least one coin always long) there is
+  nothing to shuffle: every random account equals the strategy and criterion (iii) **always fails**. That is lack of
+  variation, not evidence against the rule, and it is said so next to the result; the rule does not change (U2).
 - **D-8:** not applicable (cards 34 and 36). Here the rules are refitted, so the purge acts: section 3b.
 - **D-9 · This card passes (b) and (c) by arithmetic.** Without looking at any ETH data: 308 weekly decisions × 0.25 /
   2 = 38.5 estimated round trips per coin. Gate (b) reads floor(38.5) = **38** ≥ 30 (the BTC estimate alone, U7); gate
   (c) reads **2.60 %** per year and coin ≤ 25 %. The switching rate 0.25 is **ASSUMED** and has already proved too
   high twice: 38 estimated against 22 real round trips (card 26) and 230 against 53 (card 32). It is not changed (plan
   D14). BTC made 22 real round trips in card 26 and was long about 87 % of the time, so few ETH round trips can count:
-  **"not evaluable" is a likely outcome of this run** (U21).
+  **"not evaluable" is a likely outcome of this run** (U21). By arithmetic on the same 308 decisions: the **break-even
+  rate** is 2 × 30 / 308 ≈ **0.195** (below it the estimate is under 30), and the **upper bound** of the estimate is
+  floor(308 / 2) = **154** round trips per coin, with a change of position at every decision.
 - **D-10 · The route was known before the count.** Card 35 passes (b) and (c) by arithmetic (U21), so it was known
   before the preflight that plan B goes to M6 with at least one card. The count only decides whether cards 34 and 36
   go with it. "Passes" means only that a card is worth measuring; it says nothing about whether it makes money.
@@ -141,8 +156,8 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
 | Binance spot ETH/USDT, 1d candles | `data/16_btc_statistical_tour/binance_ETHUSDT_1d_2017-08-17_2025-11-30_last.parquet` | `b55795407b6f22523cc6e13350d3f15a11706157fadbbf2bf477c7a342064816` |
 
 - **Frequency and window (UTC):** 1d bars (plan D10); section 3b.
-- **Data gates:** gate (a) for ETHUSDT 1d (AM10) and the ETHUSDT funding gate (AM11) **passed** on 2026-12-16
-  (notebook 28, commit `c927342`).
+- **Data gates:** gate (a) for ETHUSDT 1d (AM10) and the ETHUSDT funding gate (AM11) **passed** on 2026-12-17 UTC
+  (2026-12-16 local time) (notebook 28, commit `c927342`).
 - **Known data issues:** both coins have the same 3,028 daily candles, 2017-08-17 → 2025-11-30, none missing.
 - **Missing data in one coin (U18):** that sleeve makes no decision, keeps its position and repeats its last equity;
   the other sleeve continues. Nothing is filled.
@@ -232,7 +247,14 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
 - **Bias checks planned:** `backtest.assert_causal` on every rule and coin, inside the search; each rule receives the
   bars of one coin only, so it cannot read the other; the scaler is fitted inside `make_rule`; purge 31 ≥ label
   horizon; overlapping labels are only used to fit, never to grade; Deflated Sharpe with N = the BTC counter after
-  this card (floor).
+  this card (floor). **Leak test** (as card 26; it exists and runs on invented prices): changing the prices from a date
+  on changes no earlier position of either coin (`tests/test_pooled.py`,
+  `test_the_future_of_one_coin_changes_no_earlier_position`, case F8.1), nor the fits or positions of earlier folds, for
+  the variants and for B1-B5 (`tests/test_f81_ridge.py`, `test_refit_never_sees_the_future`, one coin).
+- **A position can change mid-week when a fold starts** (as card 26): a new fold brings a new fit and perhaps another λ,
+  and its signal is already the one of the last Sunday close, read with the new rule. So the position can also
+  change at the open of the first day of a fold. There are 5 such days inside the window, the 1 January of 2021 to 2025;
+  only that of 2024 is a Monday. The decision of Sunday 2019-12-29 sets the position of 2020-01-01 to 2020-01-05.
 - **Counters (protocol 5.2.e, PC3):** directional BTC (Binance BTCUSDT spot, development) and directional ETH (Binance
   ETHUSDT spot, development). Both get this card's trials; the N of the DSR is that of the higher one, BTC.
 
@@ -251,8 +273,19 @@ and run commits, and which N applies. Each of them is logged in section 8 as a d
   no intervals to compare with PC2 (U7).
 - **(c) Cost:** per coin, the **unrounded** estimate / (2,160 / 365) × 0.40 % ≤ 25 %, exact arithmetic; exactly 25 %
   passes; both coins must pass (U8).
-- **A stop of the notebook (AM6):** a set-up error is fixed and logged in section 8, adding 0; a change to a rule
-  follows S14 (+1 and a deviation).
+- **If the notebook stops, and how to seal again (AM14, AM15; complete AM6).** Before any data file is opened the
+  notebook checks the seal (`src/seal_check.py`): `src/`, `tests/`, `requirements.txt`, the notebook, the governing
+  documents of section 0 and sections 0-5 of the three cards must be equal in the seal commit, in HEAD and on disk.
+  (a) It stops, no count was shown and the fix touches no sealed file → fix, log it in section 8 of the three cards, run
+  again, +0. (b) The same, but the fix touches a sealed file → **stop, the owner decides**; if approved, the error is
+  fixed and tested with invented data only, logged in section 8, and the three cards are sealed again in one commit with
+  K + 1; +0 if no rule changes, and a rule change follows S14 (+1 and a deviation). (c) The known answer fails → (a) or
+  (b), according to the cause; the expected values, variants and windows are never changed to make it match. (d) A count
+  was shown and the output is complete and correct → it is the result, even if a later line failed; not run again. (e) A
+  count was shown and an error that could change it is found → **stop, the owner decides**; only the error is fixed, new
+  seal K + 1, both counts are reported and the second one is declared "not blind".
+- **One count only (AM15, protocol 4.3.b):** the preflight is one estimation. Once it has finished it is not run again,
+  except in case (e). It computes everything before it prints any count.
 - **Route (`pooled.route`):** decided **per card**; no variant is dropped after the counts, so **one failing variant
   fails the card**. Every (b) and (c) pass → "run" → M6. Any (c) fails → "not run — cost gate"; otherwise any (b)
   fails → "not run — N5 by design"; both → **out of plan B**. No redesign, no 1h bars and no F7.3 / F7.2 layers (U15).
@@ -286,7 +319,7 @@ Evaluated in this order:
 | Outcome | Criterion |
 |---|---|
 | **Inconclusive** | the minimum sample fails in the run (protocol 4.3.b, PC2, `rep.n5`): < 730 calendar days of test or < 30 **effective** round trips of the stitched strategy (the forced exits count). Evaluated first. "Inconclusive" is not "refuted" and not "does not work". |
-| **Confirmed** | all four at once, costs × 1, on the stitched out-of-sample **pooled account**: **(i)** net annual Sharpe > **0.676** (1.645 × 0.411, SE = 1/√(2,160/365), as card 26); **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the BTC counter after this card = **64**, or **66** if card 34 ran (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 5 (the variants; main seed 35); **(iv)** net annual Sharpe > the highest net annual Sharpe of the 5 pooled benchmarks B1-B5 of section 4. |
+| **Confirmed** | all four at once, costs × 1, on the stitched out-of-sample **pooled account**: **(i)** net annual Sharpe > **0.676** (1.645 × 0.411, SE = 1/√(2,160/365), as card 26); **(ii)** minimum DSR over V (a) and V (b) ≥ **0.95**, N = the BTC counter after this card = **64**, or **66** if the main computation of card 34 started (AM21) (floor: written "DSR ≤ x"); **(iii)** percentile ≥ **95** against the max of N random with N = 5 (the variants; main seed 35); **(iv)** net annual Sharpe > the highest net annual Sharpe of the 5 pooled benchmarks B1-B5 of section 4. |
 | **Refuted** | any other case with the minimum sample met. |
 
 - **Criterion (iv)** (as card 26): pooled strategy against pooled B1-B5. A benchmark flat out of sample (σ = 0) counts
@@ -295,12 +328,14 @@ Evaluated in this order:
   estimate (D-9). If the run gets fewer than 30 effective round trips: "inconclusive (N5)", label "not evaluable", and
   its 10 trials still count.
 - **Costs × 2** enter through firmness (protocol 2.3.b): a "confirmed" at × 1 that fails at × 2 is "confirmed, at
-  threshold".
+  threshold", not "refuted"; the "net of costs × 2" of section 1 is read that way.
 - **Firmness (protocol 8.3.c):** from `verdict()`. With the floor counter, (ii) is `upper_bound_only` when it passes
   (TX3), so a "confirmed" here can only be "at threshold". Sensitivities: everything `criteria_from_report` builds
   (log returns, costs × 2, seeds 135-435, bootstrap version of (i) with 20-day blocks, V (a), V (b)) and (iv) at costs
   × 2 and with log returns. An undefined sensitivity never helps firmness.
 - **Mixed (8.4.b):** against 500 + 500 bought and held; shown next to any outcome.
+- **Exposure:** the exposure of the pooled account is the share of the time with **at least one coin long**, not the
+  share of the money invested. The exposure of each coin is reported apart.
 - **Informative only:** results per coin (round trips, exposure, final balance; U11); gross round trips per coin; SR₀
   reference ≈ **0.974** (N 64) or **0.979** (N 66) (SE 0.411; DERIVED with `metrics.expected_max_sharpe`, not fixed by
   U1-U21; the report's own SE governs (ii)); effective N; rolling 2-year walk-forward; walk-forward optimism; kill
@@ -308,9 +343,15 @@ Evaluated in this order:
   alone; each variant's and each benchmark's out-of-sample Sharpe.
 - **Phase label (plan D13):** `verdict.phase_label(run_status=verdict.RUN, verdict=v, **pooled.phase_label_inputs(rep,
   bars, n_final=N_final))` (`v` = the result of `verdict.verdict`), with the rules of `phase-5-plan.md` D10 unchanged.
-  N_final = the BTC counter after the last plan B card that runs: 54, +2 if card 34 runs, +10 if card 35 runs, +2 if
-  card 36 runs (68 if the three run). The label is always reported **together with criterion (iv)** (as card 26).
+  **Planned N_final** (AM18.1), fixed by the preflight: 54, +2 if card 34 passes its gates, +10 if card 35 passes, +2 if
+  card 36 passes (68 if the three pass); each run computes its label with it.
+  The label is always reported **together with criterion (iv)** (as card 26).
   **Every outcome is labelled "not evidence of edge"; no outcome authorizes real money.**
+- **If a card that passed never starts its main computation (AM18, AM21):** it adds 0, and the labels of the finished
+  cards are **also** computed with N_final = 54 plus only the trials of the cards whose main computation started (D13,
+  T15; same seed and repetitions). Both labels are reported and **the more severe one is the official one**: nothing, not
+  evaluable, indications, pass, from more to less severe. A card may be left out only for a technical reason (AM17 c),
+  never because of the result of another card.
 - **If two or more cards are labelled "indications" or "pass" (U20):** each goes to M8 with its own label; they are
   not combined and the better number is not picked.
 
@@ -320,6 +361,18 @@ Evaluated in this order:
   inconclusive (N5); confirmed (at threshold); refuted (firm or at threshold); each run outcome with the "mixed" flag,
   criterion (iv) and its phase label (pass / indications / nothing / not evaluable). Nothing is decided after seeing
   the results.
+- **Runs that end without a label (AM17, AM20, AM21; part of the closed list):**
+  - no variant is eligible in some fold (every in-sample Sharpe undefined), in the main walk-forward,
+    in the rolling sensitivity or in the benchmarks B1-B5, and the report cannot be completed →
+    **not evaluable — no eligible variant**;
+  - there is a verdict but the phase label cannot be computed → **not evaluable — label undefined**; the verdict is
+    reported. This decides the label: it is not sent to the owner (AM20);
+  - the three attempts are used up, or the owner decides not to make a fix that touches `src/`, `tests/` or a rule →
+    **not evaluable — technical**.
+
+  In the three cases the card is finished (T13), nothing is changed to obtain a label and the next card can start. Its
+  trials count in full if its main computation started; if it never started, even after three attempts, it adds **0**
+  (T4, AM21). "Not evaluable" does not mean "does not work".
 - **Tolerance:** none for the result (no known answer). The preflight has one known answer: the gross BTC counts of
   cards 25 (28 / 13) and 27 (30 / 16), same definition and window; if they differ, the notebook stops before it reads
   any ETH table.
@@ -329,19 +382,20 @@ Evaluated in this order:
 
 > *Blocks selection bias: count the tries BEFORE running.*
 
-- **Written on:** 2026-12-16 *(before the preflight and before any run)*
+- **Written on:** 2026-12-16 (local time) *(before the preflight and before any run)*
 - **Unit:** trial = one variant of the pooled rule evaluated once (one per variant, not one per coin).
 - **N (this experiment):** **10** if it runs (5 variants + 5 pooled benchmarks; a benchmark fitted per coin is one
   trial, not two, U9); **0** if not run.
 - **Selection criterion:** in each fold, the highest in-sample net annual Sharpe of the pooled account (costs × 1),
   among the 5 variants (benchmarks not eligible).
-- **BTC counter before:** ≥ 54, or ≥ 56 if card 34 ran. **After, if it runs:** **≥ 64**, or **≥ 66** if card 34 ran
-  (the N of the DSR; the DSR is an upper bound).
+- **BTC counter before:** ≥ 54, or ≥ 56 if the main computation of card 34 started (AM21; if it never started, card 34
+  adds 0). **After, if this card runs:** **≥ 64**, or **≥ 66** (the N of the DSR; the DSR is an upper bound).
 - **ETH counter:** ≥ 2 before plan B (AM13), plus the same additions. It does not enter the N: a pooled experiment
   uses the highest counter among its coins (PC3).
-- **When the trials count (T4, U19):** from the start of the main computation on real data, even if it is interrupted
-  or fails later.
-- **Cumulative trials on the SAME dataset:** see `experiments/trial-counter.md`.
+- **When the trials count (T4, U19, AM21):** from the start of the main computation on real data, even if it is
+  interrupted or fails later. If it never starts, the card adds 0.
+- **Cumulative trials on the SAME dataset:** see `experiments/trial-counter.md`. The row of this card will state both
+  counters, BTC and ETH, and the note on the ETH counter is updated in the same commit (AM19).
 
 ## 5c. Seeds and report settings
 
@@ -380,11 +434,20 @@ label = verdict.phase_label(run_status=verdict.RUN, verdict=v,
 ```
 
   `bars` = `{"BTC": ..., "ETH": ...}`, the 1d candles of section 3.
-  `N_AFTER` = 64, or 66 if card 34 ran. `N_FINAL`: section 5, phase label.
-- **Run decisions that apply (U19), as written for cards 31-33:** T4 (when trials count); T6 (an external
-  interruption: run again at the same commit with the same seeds, +0); T7 and T14 (fix only the error, +0, at most 3
-  attempts per card; a fix that touches `src/`, `tests/` or a rule → **stop, the owner decides**); T13 (a finished
-  card is never run again); T15 (what N is if a card never starts its main computation).
+  `N_AFTER` = 64, or 66 if the main computation of card 34 started (AM21). `N_FINAL`: section 5, phase label.
+- **Run decisions that apply (U19, AM16, AM22), as written for cards 31-33 and as corrected by T13-T16, reading 34-36
+  where they say 31-33:** T1 (the run notebooks of **all** the cards that pass the gates are committed without outputs
+  before the first one is run); T3 (the label's extra simulation: 1,000 repetitions, main seed); T4 with AM21 (when trials
+  count); T5 (every computation first, results only at the end); T6 (an external interruption: run again at the same
+  commit with the same seeds, +0); T7 and T14 (fix only the error, +0, at most 3 attempts per card; a fix that touches
+  `src/`, `tests/` or a rule → **stop, the owner decides**); T8 (rehearsal of each notebook on invented data, outside the
+  repo, before its pre-run commit); T9 (one launcher, fixed order: a result never stops the chain, a technical failure
+  does); T10 (the notebook checks the data hashes and the code against the seal); T11 read with AM20 (the label cannot be
+  computed: the notebook warns, shows everything else and the other cards continue; the label is "not evaluable — label
+  undefined"); T13 (a finished card is never run again); T15 (what N is if a card never starts its main computation); T16
+  (display only: nothing is cut, and the two values of N are explained). T2 is replaced by AM18 and T12 does not apply
+  (no layers, U15). What depends on something that exists only in plan A is settled in M6's own decisions file, written
+  before the first run (AM16).
 - **Code pin:** the full repo commit of M6's pre-run (it must not change `src/` or `tests/` relative to the seal,
   except as logged in section 8); recorded in section 7 and asserted in the run notebook.
 - **Definitions (protocol v1.1, v1.2):** B1-B9 of the template apply as rules.
