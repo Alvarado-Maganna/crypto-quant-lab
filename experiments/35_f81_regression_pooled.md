@@ -22,7 +22,7 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Experiment ID:** 35
 - **Title:** F8.1 pooled · Ridge regression on four candle features, BTC + ETH, 1d bars, weekly decisions
 - **Date created:** 2026-12-16 (local time)
-- **Status:** draft — reviewed (R5), pending seal
+- **Status:** sealed 2026-12-17 (seal 1)
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, decision counts only; no model is
   fitted); run notebook: M6 (only if the card passes gates (b) and (c))
 - **Branch / PR:** `feat/phase-6-m5-cards`
