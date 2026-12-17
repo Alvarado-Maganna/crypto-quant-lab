@@ -23,8 +23,8 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Title:** F4.3 pooled · Donchian breakouts, long/flat spot, BTC + ETH, 1d bars
 - **Date created:** 2026-12-16 (local time)
 - **Status:** sealed 2026-12-17 (seal 1)
-- **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, counts only); run notebook: M6 (only
-  if the card passes gates (b) and (c))
+- **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, counts only; run once on
+  2026-12-17 05:59 UTC, commit `77796ae`); run notebook: none (the card is not run)
 - **Branch / PR:** `feat/phase-6-m5-cards`
 - **Converted from:** card 27 (F4.3, 1d, BTC only; not run — N5 by design, preflight 30 / 16 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8), highest authority first:
@@ -271,13 +271,14 @@ before the count, 8.1.c). ETH effective = the ETH round trips that count 1 for P
 
 | Variant | Basis | Days | BTC | ETH | ETH effective | Total effective | BTC cost (%/year) | ETH cost (%/year) | (b) | (c) | Passes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| V1 `donchian_20_10` | counted | pending: preflight run | | | | | | | | | |
-| V2 `donchian_55_20` | counted | pending: preflight run | | | | | | | | | |
+| V1 `donchian_20_10` | counted | 2160 | 30 | 30 | 3 | 33 | 2.0278 | 2.0278 | yes | yes | yes |
+| V2 `donchian_55_20` | counted | 2160 | 16 | 15 | 2 | 18 | 1.0815 | 1.0139 | no | yes | no |
 
-- **Run status and route:** pending: preflight run.
-- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
-- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
-- **N that applies:** pending: preflight run.
+- **Run status and route:** `run_status 'not run — N5 by design' | route out of plan B | (b) fails: ['donchian_55_20'] | (c) fails: none`.
+- **Preflight stamps (8.1.d):** start: 2026-12-17 05:59:58 UTC · end: 2026-12-17 05:59:59 UTC.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pre-run `4a8fefb757417c9ce5b851eece49c1488b63bf07`
+  (seal 1; the HEAD printed by the notebook); run `77796ae469c21a8b61acab7ea1a09007ab67e57f`.
+- **N that applies:** not applicable: the card is not run and adds 0 trials.
 
 ### Decision table (only if the card runs)
 
@@ -416,7 +417,21 @@ pending: run (M6)
 
 ## 8. Deviations (post-inspection)
 
-pending: none before the seal
+### 8.1 Lines filled after the seal (foreseen deviations, AM7, protocol 8.1.c; 0 trials)
+
+After the single preflight run (`notebooks/34_36_phase6_preflight.ipynb`, run commit `77796ae`, seal 1 `4a8fefb`), only
+the lines that AM7 lists were filled, with the numbers copied as the notebook printed them, plus Related notebook(s).
+Each was foreseen before the count. Nothing else in sections 0-5 changed, Status included.
+
+| Line | Filled with |
+|---|---|
+| Related notebook(s) (header) | the preflight run (date and commit) and the run notebook: none |
+| Count table (§5), V1 `donchian_20_10` | 2160 / 30 / 30 / 3 / 33 / 2.0278 / 2.0278 / yes / yes / yes |
+| Count table (§5), V2 `donchian_55_20` | 2160 / 16 / 15 / 2 / 18 / 1.0815 / 1.0139 / no / yes / no |
+| Run status and route (§5) | run_status 'not run — N5 by design', route out of plan B, (b) fails: ['donchian_55_20'], (c) fails: none (as printed, with "\|" between them) |
+| Preflight stamps (§5, 8.1.d) | start: 2026-12-17 05:59:58 UTC · end: 2026-12-17 05:59:59 UTC |
+| Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
+| N that applies (§5) | not applicable |
 
 ## 9. Conclusion
 

@@ -24,7 +24,8 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Date created:** 2026-12-16 (local time)
 - **Status:** sealed 2026-12-17 (seal 1)
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, decision counts only; no model is
-  fitted); run notebook: M6 (only if the card passes gates (b) and (c))
+  fitted; run once on
+  2026-12-17 05:59 UTC, commit `77796ae`); run notebook: M6 (pending)
 - **Branch / PR:** `feat/phase-6-m5-cards`
 - **Converted from:** card 26 (F8.1, 1d, BTC only; run 2026-12-11: inconclusive (N5), 22 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8), highest authority first:
@@ -298,16 +299,18 @@ before the count, 8.1.c). ETH effective = the ETH round trips that count 1 for P
 
 | Variant | Basis | Days | BTC | ETH | ETH effective | Total effective | BTC cost (%/year) | ETH cost (%/year) | (b) | (c) | Passes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| V1 `ridge_l0.001` | estimated, assumed rate | pending: preflight run | | | | | | | | | |
-| V2 `ridge_l0.01` | estimated, assumed rate | pending: preflight run | | | | | | | | | |
-| V3 `ridge_l0.1` | estimated, assumed rate | pending: preflight run | | | | | | | | | |
-| V4 `ridge_l1` | estimated, assumed rate | pending: preflight run | | | | | | | | | |
-| V5 `ridge_l10` | estimated, assumed rate | pending: preflight run | | | | | | | | | |
+| V1 `ridge_l0.001` | estimated, assumed rate | 2160 | 38.5 | 38.5 | 0 | 38 | 2.6023 | 2.6023 | yes | yes | yes |
+| V2 `ridge_l0.01` | estimated, assumed rate | 2160 | 38.5 | 38.5 | 0 | 38 | 2.6023 | 2.6023 | yes | yes | yes |
+| V3 `ridge_l0.1` | estimated, assumed rate | 2160 | 38.5 | 38.5 | 0 | 38 | 2.6023 | 2.6023 | yes | yes | yes |
+| V4 `ridge_l1` | estimated, assumed rate | 2160 | 38.5 | 38.5 | 0 | 38 | 2.6023 | 2.6023 | yes | yes | yes |
+| V5 `ridge_l10` | estimated, assumed rate | 2160 | 38.5 | 38.5 | 0 | 38 | 2.6023 | 2.6023 | yes | yes | yes |
 
-- **Run status and route:** pending: preflight run.
-- **Preflight stamps (8.1.d):** start: pending: preflight run · end: pending: preflight run.
-- **Pre-run commit and run commit of the preflight (8.1.b):** pending: preflight run.
-- **N that applies:** pending: preflight run.
+- **Run status and route:** `run_status 'run' | route M6 | (b) fails: none | (c) fails: none`.
+- **Preflight stamps (8.1.d):** start: 2026-12-17 05:59:58 UTC · end: 2026-12-17 05:59:59 UTC.
+- **Pre-run commit and run commit of the preflight (8.1.b):** pre-run `4a8fefb757417c9ce5b851eece49c1488b63bf07`
+  (seal 1; the HEAD printed by the notebook); run `77796ae469c21a8b61acab7ea1a09007ab67e57f`.
+- **N that applies:** **64** (N of the DSR of this card); planned N_final: **64** (AM18.1). They count from the start of its main
+  computation (AM21).
 
 ### Decision table (only if the card runs)
 
@@ -462,7 +465,24 @@ pending: run (M6)
 
 ## 8. Deviations (post-inspection)
 
-pending: none before the seal
+### 8.1 Lines filled after the seal (foreseen deviations, AM7, protocol 8.1.c; 0 trials)
+
+After the single preflight run (`notebooks/34_36_phase6_preflight.ipynb`, run commit `77796ae`, seal 1 `4a8fefb`), only
+the lines that AM7 lists were filled, with the numbers copied as the notebook printed them, plus Related notebook(s).
+Each was foreseen before the count. Nothing else in sections 0-5 changed, Status included.
+
+| Line | Filled with |
+|---|---|
+| Related notebook(s) (header) | the preflight run (date and commit) and the run notebook: M6 (pending) |
+| Count table (§5), V1 `ridge_l0.001` | 2160 / 38.5 / 38.5 / 0 / 38 / 2.6023 / 2.6023 / yes / yes / yes |
+| Count table (§5), V2 `ridge_l0.01` | 2160 / 38.5 / 38.5 / 0 / 38 / 2.6023 / 2.6023 / yes / yes / yes |
+| Count table (§5), V3 `ridge_l0.1` | 2160 / 38.5 / 38.5 / 0 / 38 / 2.6023 / 2.6023 / yes / yes / yes |
+| Count table (§5), V4 `ridge_l1` | 2160 / 38.5 / 38.5 / 0 / 38 / 2.6023 / 2.6023 / yes / yes / yes |
+| Count table (§5), V5 `ridge_l10` | 2160 / 38.5 / 38.5 / 0 / 38 / 2.6023 / 2.6023 / yes / yes / yes |
+| Run status and route (§5) | run_status 'run', route M6, (b) fails: none, (c) fails: none (as printed, with "\|" between them) |
+| Preflight stamps (§5, 8.1.d) | start: 2026-12-17 05:59:58 UTC · end: 2026-12-17 05:59:59 UTC |
+| Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
+| N that applies (§5) | 64; planned N_final 64 |
 
 ## 9. Conclusion
 
