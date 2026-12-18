@@ -484,6 +484,26 @@ Each was foreseen before the count. Nothing else in sections 0-5 changed, Status
 | Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
 | N that applies (§5) | 64; planned N_final 64 |
 
+### 8.2 Before the run (M6, 2026-12-18; 0 trials)
+
+- **Review R6 ran before the run**, on W1-W15, the run notebook, the launcher and the rehearsal report:
+  `experiments/review-run-card-35-f6.md` (commit `8368311`). 0 high, 2 medium, 5 low, all accepted; the fixes were
+  decided in W16-W20 and made before the pre-run commit.
+- **The three files of run decisions** (the M6 files of AM16; a later file governs where they differ):
+
+| File | Rows | Commit | sha256 |
+|---|---|---|---|
+| `experiments/run-card-35-decisions-f6.md` | W1-W10 | `263f6b1` | `f632816e9edffb9b21cacf6ac923b1a61735deea6ded77cc93dcdc08af3959e6` |
+| `experiments/run-card-35-decisions-2-f6.md` | W11-W15 | `e652a46` | `a2619a866f5cbd1844352a243f8625fb61ab6a5ca29053ff8b27fdc1dde5d1ff` |
+| `experiments/run-card-35-decisions-3-f6.md` | W16-W20 | `cb507df` | `0259f24ae315779fed91b69b34d6697f9bab085f16f9f718f3ae92b27200f0d1` |
+
+- **A gap fill of AM17 (b).** AM17 (b) needs a verdict. W10, W11 and W20 extend it to a verdict or a label that cannot
+  be computed because of a data error (W17). This was written before any result, and it can only give "not
+  evaluable", never "indications" or "pass".
+- **No result was computed.** Up to the pre-run commit, no return, balance or Sharpe of card 35 was computed on market
+  data: no file in `data/` was opened, the notebook and the launcher ran only on synthetic coins in temporary clones
+  outside the repo, and the stamp of W5 and the run log did not exist.
+
 ## 9. Conclusion
 
 pending: run (M6)

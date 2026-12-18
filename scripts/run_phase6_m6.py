@@ -1,35 +1,40 @@
 """Run the Phase 6 M6 notebook of card 35 once. A finished card is never run again.
 
 What it does (``experiments/run-card-35-decisions-f6.md`` W5, W6; ``experiments/run-card-35-decisions-2-f6.md`` W15;
-``experiments/runs-decisions-f6.md`` T6, T7, T9; ``experiments/runs-decisions-2-f6.md`` T13, T14). It is
-``scripts/run_phase6_m4.py`` for **one card**: the generic parts are imported from that file, which is not changed.
+``experiments/run-card-35-decisions-3-f6.md`` W16, W19, which govern where they differ; ``experiments/runs-decisions-f6.md``
+T6, T7, T9; ``experiments/runs-decisions-2-f6.md`` T13, T14). It is ``scripts/run_phase6_m4.py`` for **one card**: the
+generic parts are imported from that file, which is not changed.
 
+0. Stops unless its log and the stamp of W5 are at their fixed paths (W19): ``USERPROFILE`` cannot move them.
 1. Prints the paths of its log and of the stamp of W5. Stops unless HEAD is the full commit given with
    ``--expected-head``.
 2. Stops if the laptop runs on battery (a state that cannot be read gives a warning and the run goes on).
 3. Stops if the notebook cannot be read, if the log has a line it does not understand or lines that do not fit
    together, or if there is no log but the notebook on disk has outputs. It never guesses and never repairs.
 4. Stops if the stamp of W5 exists and the log has no attempt (W6): the main computation would have started outside
-   this launcher.
+   this launcher. Stops if any line of the stamp cannot be read, or has an attempt that is not an integer, is not a
+   start in the log, or appears twice (W16 c).
 5. Stops on any uncommitted change to a tracked file. The only exception: the notebook, already run by this launcher
    (the log says so), whose cells are still those of HEAD (only outputs differ).
 6. T13: if the card is finished (the log says it finished at HEAD or an ancestor, its cells are the same there, at HEAD
    and on disk, and ``src/``, ``tests/`` and ``requirements.txt`` did not change since), it runs nothing. If the log says
    it finished but that no longer holds, it stops: the owner decides.
 7. Stops if the notebook has outputs at HEAD (T1: committed without outputs), or if it already has 3 attempts (T7, T14).
-8. Puts the attempt number in the environment variable ``PHASE6_M6_ATTEMPT`` (W15), then runs the notebook with
+8. Puts the attempt number in the environment variable ``PHASE6_M6_ATTEMPT`` (W15) and the expected HEAD in
+   ``PHASE6_M6_HEAD`` (W16 b; the notebook stops without them), then runs the notebook with
    ``scripts/run_notebook.py`` (smoke test, then every cell; unchanged, imported). The launcher never reads a result:
    it only reads whether ``run_notebook.run`` returned True and whether a first cell started.
 9. Attempts (T14): every start of the cells, and a start without an end; a failure before the first cell is
    ``not started`` and does not count. Before another attempt, a copy of a notebook that holds outputs is saved in
    Downloads. Keeps Windows awake while it runs. Logs every attempt (start, end, attempt, commit, finished / failed /
-   not started, error type; no result) on screen and in ``C:\\Users\\<user>\\Downloads\\fase6-M6-bitacora-corrida-35.txt``.
+   not started, error type; no result) on screen and in ``C:\\Users\\Ivan Alejandro\\Downloads\\fase6-M6-bitacora-corrida-35.txt``.
 
 It makes no commit. Usage, from the repo root (the same command again after a cut, at the same commit):
 
     .venv\\Scripts\\python.exe scripts\\run_phase6_m6.py --expected-head <full commit hash>
 
-``--log-path`` and ``--stamp-path`` exist only for the rehearsal (W7); without them the real paths are used.
+The command line has no option that changes the log or the stamp path (W16 d). The rehearsal and its tests change them
+only through the arguments of ``launch()``.
 """
 from __future__ import annotations
 
@@ -64,7 +69,12 @@ NOTEBOOK = "notebooks/35_f81_regression_pooled.ipynb"
 DOWNLOADS = Path.home() / "Downloads"
 LOG_PATH = DOWNLOADS / "fase6-M6-bitacora-corrida-35.txt"          # W6
 STAMP_PATH = DOWNLOADS / "fase6-M6-inicio-calculo-35.txt"          # W5 (written by the notebook, never here)
+FIXED_LOG_PATH = Path(r"C:\Users\Ivan Alejandro\Downloads\fase6-M6-bitacora-corrida-35.txt")    # W19
+FIXED_STAMP_PATH = Path(r"C:\Users\Ivan Alejandro\Downloads\fase6-M6-inicio-calculo-35.txt")    # W19, W5
 ATTEMPT_VARIABLE = "PHASE6_M6_ATTEMPT"                             # W15
+HEAD_VARIABLE = "PHASE6_M6_HEAD"                                   # W16 (b)
+STAMP_LINE = re.compile(r"(?P<time>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC) \| HEAD (?P<head>[0-9a-f]{40}) \| "
+                        r"attempt (?P<attempt>\S+) \| card 35: main computation starts \(pooled\.build_pooled_report\)")
 safe_print = m4.safe_print
 
 
@@ -103,6 +113,39 @@ def read_log(log_path: Path) -> list[dict]:
     return rows
 
 
+def check_fixed_paths() -> None:
+    """W19: the log and the stamp of W5 are at their fixed paths; ``USERPROFILE`` cannot move them."""
+    for what, path, fixed in (("log", LOG_PATH, FIXED_LOG_PATH), ("stamp of W5", STAMP_PATH, FIXED_STAMP_PATH)):
+        if path != fixed:
+            raise LaunchStopped(f"the {what} path is {path}, not the fixed path {fixed} (W19): is USERPROFILE changed?")
+
+
+def check_stamp(stamp_path: Path, rows: list[dict]) -> None:
+    """W16 (c): every line of the stamp has an integer attempt that is a start in the log, and no attempt twice."""
+    if not Path(stamp_path).exists():
+        return
+    text = Path(stamp_path).read_bytes().decode("utf-8", errors="replace")
+    starts = {r["attempt"] for r in rows if r["event"] == "start" and r["notebook"] == Path(NOTEBOOK).name}
+    seen, bad = set(), []
+    for n, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        m = STAMP_LINE.fullmatch(line)
+        if m is None:
+            bad.append(f"line {n} is not understood: {line[:200]!r}")
+        elif not re.fullmatch(r"[1-9][0-9]*", m["attempt"]):
+            bad.append(f"line {n}: attempt {m['attempt']!r} is not an integer")
+        elif int(m["attempt"]) not in starts:
+            bad.append(f"line {n}: attempt {m['attempt']} is not a start in the log")
+        elif int(m["attempt"]) in seen:
+            bad.append(f"line {n}: attempt {m['attempt']} appears twice")
+        else:
+            seen.add(int(m["attempt"]))
+    if bad:
+        raise LaunchStopped(f"the stamp of W5 ({stamp_path}) does not fit the log (W16 c); the owner decides. "
+                            + "; ".join(bad))
+
+
 def check_before(repo: Path, expected_head: str, log_path: Path, stamp_path: Path, power=m4.power_source,
                  out=safe_print) -> tuple[str, bool]:
     """Every check before the run; returns ``(HEAD, True if the card must run)`` or raises ``LaunchStopped``."""
@@ -125,6 +168,7 @@ def check_before(repo: Path, expected_head: str, log_path: Path, stamp_path: Pat
     if Path(stamp_path).exists() and not m4.attempts_so_far(rows, name):
         raise LaunchStopped(f"the stamp of W5 exists ({stamp_path}) but the log has no attempt: the main computation "
                             "started outside this launcher (W6). The owner decides")
+    check_stamp(stamp_path, rows)
 
     for line in m4.git(repo, "status", "--porcelain", "--untracked-files=no").splitlines():
         rel = line[3:].strip().strip('"')
@@ -152,6 +196,7 @@ def launch(expected_head: str, *, repo: Path = REPO, log_path: Path = LOG_PATH, 
     out(f"log: {log_path}")
     out(f"stamp of W5 (checked here, written only by the notebook): {stamp_path}")
     try:
+        check_fixed_paths()
         head, pending = check_before(repo, expected_head, log_path, stamp_path, power=power, out=out)
     except LaunchStopped as exc:
         out(f"STOP before any run: {exc}")
@@ -179,7 +224,8 @@ def launch(expected_head: str, *, repo: Path = REPO, log_path: Path = LOG_PATH, 
             copy = Path(copies_dir) / f"fase6-M6-{path.stem}-before-attempt{attempt}-{stamp}.ipynb"
             shutil.copy2(path, copy)
             out(f"{name} held outputs of an earlier attempt: copied to {copy}")
-        os.environ[ATTEMPT_VARIABLE] = str(attempt)                 # W15: read by the notebook for the stamp
+        os.environ[ATTEMPT_VARIABLE] = str(attempt)                 # W15, W16 (a): read by the notebook for the stamp
+        os.environ[HEAD_VARIABLE] = head                            # W16 (b): the notebook asserts HEAD equals it
         m4.log_line(log_path, f"{m4.now_utc()} | start | {name} | attempt {attempt} | commit {head}", out)
         lines = []
 
@@ -209,12 +255,11 @@ def launch(expected_head: str, *, repo: Path = REPO, log_path: Path = LOG_PATH, 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Run the Phase 6 M6 notebook of card 35 (run-card-35-decisions-f6.md "
-                                             "W6; runs-decisions T9, T13, T14).")
+                                             "W6; run-card-35-decisions-3-f6.md W16, W19; runs-decisions T9, T13, T14).",
+                                 allow_abbrev=False)
     ap.add_argument("--expected-head", required=True, help="the full commit hash the run must start from")
-    ap.add_argument("--log-path", type=Path, default=LOG_PATH, help="rehearsal only (W7): another log")
-    ap.add_argument("--stamp-path", type=Path, default=STAMP_PATH, help="rehearsal only (W7): another stamp to check")
-    args = ap.parse_args(argv)
-    return launch(args.expected_head, log_path=args.log_path, stamp_path=args.stamp_path)
+    args = ap.parse_args(argv)                  # W16 (d): no option changes the log or the stamp path
+    return launch(args.expected_head)
 
 
 if __name__ == "__main__":
