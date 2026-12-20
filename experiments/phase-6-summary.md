@@ -19,9 +19,9 @@ Labels from `phase_label()` (Phase 5, unchanged); "not run — <reason>" routes 
 | 31 | F6.2-4h extreme funding | A | 4h (from 1h) | refuted, firm | nothing (DSR ≤ 0.162, N = 54) | 42 / 54 | dsr_min < 0.80; pct_max_N < 90 |
 | 32 | F8.1-4h ridge regression | A | 4h (from 1h) | refuted, firm | nothing (DSR ≤ 0.341, N = 54); criterion (iv) fails | 52 / 54 | dsr_min < 0.80; pct_max_N < 90 |
 | 33 | F4.3-4h Donchian breakouts | A | 4h (from 1h) | refuted, at threshold, mixed | nothing (DSR ≤ 0.690, N = 54) | 54 / 54 | dsr_min < 0.80; pct_max_N < 90; mixed |
-| 34 | F6.2 pooled (BTC + ETH) | B | 1d | — | not run — N5 by design (label: not evaluable) | not applicable | gate (b) fails for `f62_h30`: 13 effective round trips (ESTIMATED count) |
+| 34 | F6.2 pooled (BTC + ETH) | B | 1d | — | not run — N5 by design (label: not evaluable) | not applicable | gate (b) fails for `f62_h30`: 13 effective round trips (counted in the joint preflight) |
 | 35 | F8.1 pooled (BTC + ETH) | B | 1d | inconclusive (N5) | not evaluable (DSR ≤ 0.362, N = 64); criterion (iv) fails | 64 / 64 | 27 effective round trips (25 BTC + 2 ETH) < 30 |
-| 36 | F4.3 pooled (BTC + ETH) | B | 1d | — | not run — N5 by design (label: not evaluable) | not applicable | gate (b) fails for `donchian_55_20`: 18 effective round trips (ESTIMATED count) |
+| 36 | F4.3 pooled (BTC + ETH) | B | 1d | — | not run — N5 by design (label: not evaluable) | not applicable | gate (b) fails for `donchian_55_20`: 18 effective round trips (counted in the joint preflight) |
 
 **Route:** A → B → C. No card reached "indications" or "pass", so plan C (re-pivot, no data) closed the phase. "Not evaluable" means "not enough tastings to grade", not "does not work".
 
