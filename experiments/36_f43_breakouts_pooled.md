@@ -22,7 +22,7 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Experiment ID:** 36
 - **Title:** F4.3 pooled · Donchian breakouts, long/flat spot, BTC + ETH, 1d bars
 - **Date created:** 2026-12-16 (local time)
-- **Status:** sealed 2026-12-17 (seal 1)
+- **Status:** sealed 2026-12-17 (seal 1); joint preflight 2026-12-17 (commit 77796ae) → `not run — N5 by design` (gate (b) fails for `donchian_55_20`); `phase label: not evaluable` (section 5: a card not run adds 0 trials and gets the label "not evaluable")
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, counts only; run once on
   2026-12-17 05:59 UTC, commit `77796ae`); run notebook: none (the card is not run)
 - **Branch / PR:** `feat/phase-6-m5-cards`
@@ -409,11 +409,11 @@ label = verdict.phase_label(run_status=verdict.RUN, verdict=v,
 
 ## 6. Variants log
 
-pending: run (M6)
+not applicable: not run — N5 by design (joint preflight, seal 1); the main computation never started and the card adds 0 trials
 
 ## 7. Results
 
-pending: run (M6)
+not applicable: not run — N5 by design (joint preflight, seal 1); the main computation never started and the card adds 0 trials
 
 ## 8. Deviations (post-inspection)
 
@@ -435,4 +435,4 @@ Each was foreseen before the count. Nothing else in sections 0-5 changed, Status
 
 ## 9. Conclusion
 
-pending: run (M6)
+not applicable: not run — N5 by design (joint preflight, seal 1); the main computation never started and the card adds 0 trials

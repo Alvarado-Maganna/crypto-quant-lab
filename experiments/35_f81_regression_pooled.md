@@ -22,7 +22,7 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Experiment ID:** 35
 - **Title:** F8.1 pooled · Ridge regression on four candle features, BTC + ETH, 1d bars, weekly decisions
 - **Date created:** 2026-12-16 (local time)
-- **Status:** sealed 2026-12-17 (seal 1)
+- **Status:** sealed 2026-12-17 (seal 1); gates (b) and (c) passed; run 2026-12-20 (M6, attempt 1, commit 473b827) → `verdict: inconclusive (N5)`; `phase label: not evaluable (DSR ≤ 0.362, N = 64) | criterion (iv): fails (margin 0.242 SE)`
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, decision counts only; no model is
   fitted; run once on
   2026-12-17 05:59 UTC, commit `77796ae`); run notebook: `notebooks/35_f81_regression_pooled.ipynb` (run once on
