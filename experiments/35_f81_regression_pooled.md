@@ -25,7 +25,8 @@ sections 0-5 byte by byte, Status included (AM14.3). Sections 6-9 are written af
 - **Status:** sealed 2026-12-17 (seal 1)
 - **Related notebook(s):** `notebooks/34_36_phase6_preflight.ipynb` (preflight, decision counts only; no model is
   fitted; run once on
-  2026-12-17 05:59 UTC, commit `77796ae`); run notebook: M6 (pending)
+  2026-12-17 05:59 UTC, commit `77796ae`); run notebook: `notebooks/35_f81_regression_pooled.ipynb` (run once on
+  2026-12-20; pre-run commit `848b42c`, run commit `473b827`)
 - **Branch / PR:** `feat/phase-6-m5-cards`
 - **Converted from:** card 26 (F8.1, 1d, BTC only; run 2026-12-11: inconclusive (N5), 22 round trips)
 - **Governed by** (Git blob sha256, `git show HEAD:<file> | sha256sum`, AM8), highest authority first:
@@ -457,11 +458,293 @@ label = verdict.phase_label(run_status=verdict.RUN, verdict=v,
 
 ## 6. Variants log
 
-pending: run (M6)
+> *Blocks hidden multiple testing. Every variant counts, including failures and quick checks.*
+
+Copied from the outputs of `notebooks/35_f81_regression_pooled.ipynb` (run commit `473b827`); nothing is computed
+afterwards.
+
+- **Variants, in the declared order (card section 4):** V1 `ridge_l0.001`, V2 `ridge_l0.01`, V3 `ridge_l0.1`, V4
+  `ridge_l1`, V5 `ridge_l10`. Pooled benchmarks of the refutation, not eligible (card section 4): `B1_dist_ma200`,
+  `B2_sigma30`, `B3_drawdown200`, `B4_dist_high20`, `B5_equal_weights`.
+- **Trials:** 10 (5 variants + 5 pooled benchmarks), counted from the start of the main computation (stamp of W5).
+  No variant was added, dropped or changed.
+
+| # | What changed | Date | Why | Result |
+|---|---|---|---|---|
+| 0 | Pre-registered version (sections 0-5, seal 1 `4a8fefb`) | 2026-12-17 | plan B, M5 | — |
+| 1 | Run (single, attempt 1, code pin `848b42c`) | 2026-12-20 | M6 | 10 trials counted (results seen) |
+
+**Variant chosen in each fold** (the common variant, chosen on the pooled account; informative only):
+
+Main walk-forward (expanding):
+
+| Fold | Test | Training window | Chosen variant | Sharpe in sample (annual) | Sharpe OOS of the fold (annual, informative) |
+|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-04-01 → 2019-11-30 | `ridge_l0.01` | 1.221387 | 2.238295 |
+| 2 | 2021-01-01 → 2021-12-31 | 2018-04-01 → 2020-11-30 | `ridge_l0.001` | 1.386873 | 0.942795 |
+| 3 | 2022-01-01 → 2022-12-31 | 2018-04-01 → 2021-11-30 | `ridge_l0.001` | 1.448800 | -1.276668 |
+| 4 | 2023-01-01 → 2023-12-31 | 2018-04-01 → 2022-11-30 | `ridge_l0.001` | 0.961815 | 1.539543 |
+| 5 | 2024-01-01 → 2024-12-31 | 2018-04-01 → 2023-11-30 | `ridge_l0.1` | 0.971826 | 1.405847 |
+| 6 | 2025-01-01 → 2025-11-30 | 2018-04-01 → 2024-11-30 | `ridge_l0.1` | 0.968519 | 0.192279 |
+
+Rolling walk-forward (2 years, sensitivity):
+
+| Fold | Test | Training window | Chosen variant | Sharpe in sample (annual) | Sharpe OOS of the fold (annual, informative) |
+|---|---|---|---|---|---|
+| 1 | 2020-01-01 → 2020-12-31 | 2018-04-01 → 2019-11-30 | `ridge_l0.01` | 1.221387 | 2.238295 |
+| 2 | 2021-01-01 → 2021-12-31 | 2019-01-01 → 2020-11-30 | `ridge_l0.001` | 1.836957 | 1.419355 |
+| 3 | 2022-01-01 → 2022-12-31 | 2020-01-01 → 2021-11-30 | `ridge_l10` | 2.206939 | -1.112568 |
+| 4 | 2023-01-01 → 2023-12-31 | 2021-01-01 → 2022-11-30 | `ridge_l0.01` | 1.265923 | -1.000000 |
+| 5 | 2024-01-01 → 2024-12-31 | 2022-01-01 → 2023-11-30 | `ridge_l0.001` | 0.364614 | 0.979181 |
+| 6 | 2025-01-01 → 2025-11-30 | 2023-01-01 → 2024-11-30 | `ridge_l0.01` | 2.008929 | 0.274691 |
+
+**Each variant out of sample without selection, costs × 1** (informative only):
+
+| Variant | Sharpe OOS (annual) | Sharpe OOS (daily) |
+|---|---|---|
+| `ridge_l0.001` | 0.854800 | 0.044742 |
+| `ridge_l0.01` | 0.854085 | 0.044705 |
+| `ridge_l0.1` | 0.931815 | 0.048773 |
+| `ridge_l1` | 0.911762 | 0.047724 |
+| `ridge_l10` | 0.910960 | 0.047682 |
+
+**Pooled benchmarks B1-B5 out of sample** (refitted per fold and per coin, not eligible; σ = 0 → Sharpe 0; input of
+criterion (iv)):
+
+| Benchmark | sharpe_x1 | sharpe_x2 | log_sharpe_x1 | final_usdt_x1 | flat |
+|---|---|---|---|---|---|
+| `B1_dist_ma200` | 0.837296 | 0.835647 | 0.555324 | 6294.319552 | False |
+| `B2_sigma30` | 0.696175 | 0.691817 | 0.366295 | 3983.395264 | False |
+| `B3_drawdown200` | 0.928308 | 0.926839 | 0.56462 | 10235.531225 | False |
+| `B4_dist_high20` | 0.90843 | 0.905205 | 0.613249 | 8314.643451 | False |
+| `B5_equal_weights` | 0.959009 | 0.94869 | 0.678309 | 9376.184106 | False |
 
 ## 7. Results
 
-pending: run (M6)
+Every number is copied from the outputs of `notebooks/35_f81_regression_pooled.ipynb` at the run commit `473b827`, as
+printed (the blocks in code format and the tables of 7d are verbatim); none is computed or rounded afterwards. Labels as
+protocol 9.b: backtest figures MEASURED; SE, CIs, PSR, DSR, effective N, optimism and random benchmarks DERIVED; fees and
+the additional slippage of 0 ASSUMED. Amounts on 1,000 USDT (500 + 500) unless said otherwise.
+
+### 7a. Run record
+
+- **Code pin (pre-run commit, card section 5c):** `848b42cb89070978ecc013784dcf14130bb9ebb9`, printed by the notebook as
+  HEAD and asserted equal to the HEAD expected by the launcher (W16 b).
+- **Run commit:** `473b82707f15458377ea81aa993a04994ae5e0ab` (the notebook with its outputs as produced).
+- **Duration:** single attempt (attempt 1) through `scripts/run_phase6_m6.py`:
+
+```text
+run started 2026-12-20 20:36:19 UTC
+run ended 2026-12-20 22:12:17 UTC | duration 5,757 s (1.60 h)
+```
+
+- **Block 3 (every computation, T5):**
+
+```text
+2026-12-20 20:36:23 UTC | block 3 started: card section 5c, as written (W4, W14)
+2026-12-20 20:36:23 UTC | stamp of W5 written (appended) to C:\Users\Ivan Alejandro\Downloads\fase6-M6-inicio-calculo-35.txt
+2026-12-20 22:12:12 UTC | pooled report finished
+2026-12-20 22:12:16 UTC | benchmarks B1-B5 finished
+2026-12-20 22:12:16 UTC | card section 5c, reports finished in 5,753 s
+2026-12-20 22:12:16 UTC | out-of-sample window 2020-01-01 -> 2025-11-30, 2,160 days = card section 3b (W19)
+2026-12-20 22:12:16 UTC | block 3 finished in 5,753 s; 0 warning(s) counted for block 4
+```
+
+- **Environment, seal and data checks, before any result:**
+
+```text
+run started 2026-12-20 20:36:19 UTC
+python 3.13.7 | executable C:\Users\Ivan Alejandro\Downloads\crypto-quant-lab\.venv\Scripts\python.exe
+numpy 2.5.4 | pandas 3.1.1
+(a) find_seal on cards 34-36: seal 1, 2026-12-17, commit 4a8fefb757417c9ce5b851eece49c1488b63bf07: passed
+(b) src, tests, requirements.txt: equal in the seal, in HEAD and on disk, file by file: passed
+(c) the 10 governing documents of card 35 have, in HEAD and on disk, the sha256 written there: passed
+(d) card 35, sections 0-5 in HEAD and on disk equal those of e31cf20876ac1c37bbb375510dbe35ed70941829: passed
+(f) HEAD 848b42cb89070978ecc013784dcf14130bb9ebb9 (the pre-run commit: the code pin of card section 7)
+(W16 b) HEAD = PHASE6_M6_HEAD (the code pin, asserted); git status: no change except, at most, this notebook; its cells on disk = HEAD: passed
+stamp of W5 exists before this attempt: no
+(e) BTC: data/16_btc_statistical_tour/binance_BTCUSDT_1d_2017-08-17_2025-11-30_last.parquet sha256 73e802e2cf52a535d96fd56f63845a5b4abb956d358b675ba79e49b1e2009520 = card section 3
+(e) ETH: data/16_btc_statistical_tour/binance_ETHUSDT_1d_2017-08-17_2025-11-30_last.parquet sha256 b55795407b6f22523cc6e13350d3f15a11706157fadbbf2bf477c7a342064816 = card section 3
+assert_no_holdout(require_dev=True) passed on both coins: development window only
+DEV_END / SEEN_START / HOLDOUT_START (UTC): 2025-11-30 / 2025-12-01 / 2026-12-01
+BTC/USDT 1d: 3,028 candles, 2017-08-17 → 2025-11-30; missing days 0
+ETH/USDT 1d: 3,028 candles, 2017-08-17 → 2025-11-30; missing days 0
+```
+
+#### Window (1.3.a)
+
+- Start 2020-01-01 00:00 UTC → end 2025-11-30 00:00 UTC; 2,160 days (rows); 2,160 calendar days
+- Signal at the close before the start (2019-12-31): 1
+- Warm-up (bars): {'BTC SMA(20) fixed': 20, 'BTC buy & hold': 1, 'ETH SMA(20) fixed': 20, 'ETH buy & hold': 1}; longest 20
+- Missing calendar days inside the window: 0 (rows spanning > 1 day: 0)
+
+#### Labels (9.b)
+
+- backtest results (table, costs, balances): MEASURED
+- SE, CIs, PSR, DSR, USDT decomposition, effective N, optimism: DERIVED
+- random benchmarks (simulated; 9.b has no separate label): DERIVED
+- fees (Binance VIP 0, costs.FEE_SOURCE): ASSUMED
+- additional slippage beyond the spread + impact model: 0: ASSUMED
+
+### 7b. Minimum sample (N5, evaluated first)
+
+```text
+- test days: 2,160 calendar days (≥ 730 needed: yes)
+- effective round trips of the stitched pooled strategy (PC2): 27 (≥ 30 needed: no; the forced exits count)
+- round trips, gross: BTC 25, ETH 10; effective (PC2): 27; ETH round trips that count 0: 8
+```
+
+- Test days 2,160 (calendar, B8; ≥ 730 needed: yes); effective round trips (12, PC2) 27 (≥ 30 needed: no); verdict forced to inconclusive: yes
+- **N5 is not met: the verdict is "inconclusive (N5)" and the label "not evaluable"; criteria (i)-(iv) below are
+  informative only** and grade nothing.
+
+### 7c. Criteria (i)-(iv), verdict, mixed and phase label
+
+Costs × 1, stitched out-of-sample pooled account (card section 5, decision table); (iv) at costs × 2 and with log
+returns in its sensitivities. **Informative only (N5 not met).**
+
+| Criterion | Threshold | Value | Margin (SE) | Sensitivities | `upper_bound_only` | Passes |
+|---|---|---|---|---|---|---|
+| (i) Sharpe > threshold | > 0.676 | 0.856128 | 0.424334 | log returns: False, costs x2: True, bootstrap seed 35: True, bootstrap seed 135: True, bootstrap seed 235: True, bootstrap seed 335: True, bootstrap seed 435: True | False | yes |
+| (ii) DSR ≥ threshold | ≥ 0.95 (DSR ≤ 0.362, N = 64) | 0.362203 | 1.997430 | log returns: False, costs x2: False, V (a): True, V (b): False | False | no |
+| (iii) percentile ≥ threshold | ≥ 95 (max of N = 5, seed 35, 1,000 reps) | 0.000000 | 1.135003 | log returns: False, seed 135: False, seed 235: False, seed 335: False, seed 435: False, costs x2: False | False | no |
+| (iv) beats every benchmark (catalog refutation) | > max of pooled B1-B5 = 0.959009 | 0.856128 | 0.242361 | costs x2: False, log returns: False | False | no |
+
+```text
+verdict: inconclusive (N5)
+outcome inconclusive | firmness None | firm_by None | inconclusive reason N5
+mixed (8.4.b, against 500 + 500 bought and held): no (Sharpe difference -0.181519; final-balance difference -11,462.51 USDT)
+```
+
+Phase label, always reported together with criterion (iv):
+
+```text
+phase label: not evaluable (DSR ≤ 0.362, N = 64) | criterion (iv): fails (margin 0.242 SE; costs x2: False; log returns: False)
+inputs: n5_met = False, n_final = 64, dsr_min = 0.36220312390229326, pct_max_n = 0.0, sharpe_costs_x2 = 0.8419342229050358, sharpe_ex_best_year = 0.4302756430793736
+conditions: none (not evaluable)
+Every outcome is labelled "not evidence of edge"; no outcome authorizes real money.
+```
+
+### 7d. Costs × 1 and costs × 2
+
+#### Base costs
+
+| row | Final balance (USDT) | CAGR (%) | Max drawdown (%) | Max drawdown (USDT) | Peak → recovery | Sharpe ± SE | Sortino | Calmar | Round trips | Costs (USDT) | Hit rate (%) | Exposure (%) | label |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| strategy | 6,383.22 | 36.78 | 74.94 | 5,795.05 | 1343 days | 0.856 ± 0.424 | 1.225 | 0.491 | 35 | 161.96 | 54.3 | 93.5 | MEASURED |
+| buy & hold | 17,845.72 | 62.74 | 77.81 | 18,116.21 | 1369 days | 1.038 ± 0.419 | 1.499 | 0.806 | 2 | 18.88 | 100.0 | 100.0 | MEASURED |
+| SMA(20) fixed | 9,992.59 | 47.55 | 52.15 | 6,766.85 | 1374 days | 1.019 ± 0.405 | 1.607 | 0.912 | 240 | 1,682.69 | 24.6 | 61.4 | MEASURED |
+| random, same exposure (median of 1000) | 11,942.39 | 52.06 | 74.07 | 9,753.47 | 1124 days (median; open episodes counted to the end) | 0.985 ± 0.419 | 1.430 | 0.706 | 35.0 | 221.40 | 60.0 | 93.5 | DERIVED |
+
+Sharpe uncertainty (3.3):
+
+| row | Sharpe (annual) | ± 1 SE (annual) | 95% CI analytic | 95% CI block bootstrap (main seed) | PSR (SR* = 0) | Sharpe, log returns | PSR, log returns | label |
+|---|---|---|---|---|---|---|---|---|
+| strategy | 0.856 | 0.424 | [0.024, 1.688] | [0.075, 1.720] | 0.978 | 0.555 | 0.901 | DERIVED |
+| buy & hold | 1.038 | 0.419 | [0.216, 1.859] | [0.267, 1.884] | 0.993 | 0.646 | 0.937 | DERIVED |
+| SMA(20) fixed | 1.019 | 0.405 | [0.225, 1.812] | [0.131, 1.884] | 0.994 | 0.774 | 0.971 | DERIVED |
+
+- Strategy, block bootstrap seed 35: 95% CI [0.075, 1.720]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Strategy, block bootstrap seed 135: 95% CI [0.033, 1.725]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Strategy, block bootstrap seed 235: 95% CI [0.035, 1.729]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Strategy, block bootstrap seed 335: 95% CI [0.044, 1.744]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Strategy, block bootstrap seed 435: 95% CI [0.038, 1.752]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Random, same exposure (benchmark 3, seed 35, 1,000 runs): percentile 20.6; Sharpe at the threshold 1.235; median 0.985; log returns: percentile 24.8, Sharpe at the threshold 0.916 (DERIVED)
+- Max of N random, N = 5 (main), seed 35: percentile 0.0; Sharpe at the threshold 1.338; log returns: percentile 0.2, Sharpe at the threshold 1.021 (DERIVED)
+- Max of N random, N = 5 (main), seed 135: percentile 0.1; Sharpe at the threshold 1.345; log returns: percentile 0.1, Sharpe at the threshold 1.020 (DERIVED)
+- Max of N random, N = 5 (main), seed 235: percentile 0.0; Sharpe at the threshold 1.345; log returns: percentile 0.1, Sharpe at the threshold 1.023 (DERIVED)
+- Max of N random, N = 5 (main), seed 335: percentile 0.0; Sharpe at the threshold 1.356; log returns: percentile 0.0, Sharpe at the threshold 1.034 (DERIVED)
+- Max of N random, N = 5 (main), seed 435: percentile 0.0; Sharpe at the threshold 1.357; log returns: percentile 0.0, Sharpe at the threshold 1.034 (DERIVED)
+- Max of N random, N = 64 (sensitivity: counter after), seed 35: percentile 0.0; Sharpe at the threshold 1.518; log returns: percentile 0.0, Sharpe at the threshold 1.237 (DERIVED)
+- DSR ≤ 0.362 (minimum of V (a) and V (b); N = 64; V (a) = 3.53e-06, SR0 daily 0.0045, DSR 0.965; V (b) = 0.000494, SR0 daily 0.0526, DSR 0.362; raw kurtosis 28.55, skewness -1.16; effective N = 1.37, informative only; the DSR uses the counter (5.3.g)) (DERIVED)
+- Log returns (sensitivity): DSR ≤ 0.140 (N = 64; DSR with V (a) 0.852, with V (b) 0.140) (DERIVED)
+- USDT on 1,000, mean daily return × 365, uncompounded, V (b): total 468.66; explained by the search 550.59; rest -81.93 ± 232.38 (95%: -537.39 to 373.53) (DERIVED)
+- USDT on 1,000, mean daily return × 365, uncompounded, V (a): total 468.66; explained by the search 46.56; rest 422.10 ± 232.38 (95%: -33.36 to 877.56) (DERIVED)
+- Margin, Sharpe vs max-of-N threshold (main N, main seed): -1.135 SE (threshold 1.338); ≥ 1 SE: yes
+- Margin, Sharpe vs card threshold: +0.424 SE (threshold 0.676); ≥ 1 SE: no
+- Margin, DSR vs threshold: 1.997 SE, DSR below the threshold (threshold 0.950); ≥ 1 SE: yes
+- Against buy & hold: Sharpe difference -0.182, final-balance difference -11,462.51 USDT; mixed: no
+- Sharpe without the best year (informative; plan D10, B11): 0.430 (best year 2020, net return 308.3%, dropped; 1,794 days left) (DERIVED)
+- Kill switch at 30% below the running peak, sensitivity (plan D9): no verdict, DSR or label: triggered on 2020-03-12 (equity 673.36 USDT, peak 1,566.26 USDT at 2020-02-14); BTC: exit 2020-03-14 at 5,576.05 (caused by the switch); ETH: exit 2020-03-14 at 134.06 (caused by the switch); final 808.14 USDT against 6,383.22 USDT without the kill switch
+
+Net return per calendar year, % (informative):
+
+| year | strategy | buy & hold |
+|---|---|---|
+| 2020 | 308.3 | 385.6 |
+| 2021 | 40.8 | 258.9 |
+| 2022 | -61.5 | -66.9 |
+| 2023 | 63.0 | 103.7 |
+| 2024 | 78.8 | 65.0 |
+| 2025 | -1.1 | -8.0 |
+
+#### Costs × 2 (2.3.a)
+
+| row | Final balance (USDT) | CAGR (%) | Max drawdown (%) | Max drawdown (USDT) | Peak → recovery | Sharpe ± SE | Sortino | Calmar | Round trips | Costs (USDT) | Hit rate (%) | Exposure (%) | label |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| strategy | 6,098.58 | 35.73 | 75.35 | 5,758.81 | 1352 days | 0.842 ± 0.424 | 1.204 | 0.474 | 35 | 316.32 | 51.4 | 93.5 | MEASURED |
+| buy & hold | 17,810.05 | 62.68 | 77.81 | 18,098.13 | 1369 days | 1.037 ± 0.419 | 1.498 | 0.806 | 2 | 37.73 | 100.0 | 100.0 | MEASURED |
+| SMA(20) fixed | 7,925.43 | 41.88 | 55.84 | 6,739.89 | not recovered, ≥ 1482 days | 0.941 ± 0.405 | 1.480 | 0.750 | 240 | 2,948.48 | 24.6 | 61.4 | MEASURED |
+| random, same exposure (median of 1000) | 11,528.33 | 51.15 | 74.27 | 9,703.85 | 1215 days (median; open episodes counted to the end) | 0.977 ± 0.419 | 1.416 | 0.694 | 35.0 | 433.64 | 57.1 | 93.5 | DERIVED |
+
+Sharpe uncertainty (3.3):
+
+| row | Sharpe (annual) | ± 1 SE (annual) | 95% CI analytic | 95% CI block bootstrap (main seed) | PSR (SR* = 0) | Sharpe, log returns | PSR, log returns | label |
+|---|---|---|---|---|---|---|---|---|
+| strategy | 0.842 | 0.424 | [0.010, 1.673] | [0.059, 1.706] | 0.976 | 0.541 | 0.896 | DERIVED |
+| buy & hold | 1.037 | 0.419 | [0.216, 1.859] | [0.266, 1.884] | 0.993 | 0.646 | 0.937 | DERIVED |
+| SMA(20) fixed | 0.941 | 0.405 | [0.146, 1.735] | [0.042, 1.814] | 0.990 | 0.694 | 0.955 | DERIVED |
+
+- Strategy, block bootstrap seed 35: 95% CI [0.059, 1.706]; NaN resamples 0 of 5,000; lower bound > 0: yes (DERIVED)
+- Random, same exposure (benchmark 3, seed 35, 1,000 runs): percentile 19.5; Sharpe at the threshold 1.229; median 0.977; log returns: percentile 23.3, Sharpe at the threshold 0.909 (DERIVED)
+- Max of N random, N = 5 (main), seed 35: percentile 0.0; Sharpe at the threshold 1.329; log returns: percentile 0.1, Sharpe at the threshold 1.012 (DERIVED)
+- Max of N random, N = 64 (sensitivity: counter after), seed 35: percentile 0.0; Sharpe at the threshold 1.506; log returns: percentile 0.0, Sharpe at the threshold 1.222 (DERIVED)
+- DSR ≤ 0.350 (minimum of V (a) and V (b); N = 64; V (a) = 4.25e-06, SR0 daily 0.0049, DSR 0.961; V (b) = 0.000493, SR0 daily 0.0526, DSR 0.350; raw kurtosis 28.51, skewness -1.16; effective N = 1.37, informative only; the DSR uses the counter (5.3.g)) (DERIVED)
+- Log returns (sensitivity): DSR ≤ 0.134 (N = 64; DSR with V (a) 0.843, with V (b) 0.134) (DERIVED)
+- USDT on 1,000, mean daily return × 365, uncompounded, V (b): total 461.06; explained by the search 550.44; rest -89.38 ± 232.31 (95%: -544.71 to 365.96) (DERIVED)
+- USDT on 1,000, mean daily return × 365, uncompounded, V (a): total 461.06; explained by the search 51.08; rest 409.99 ± 232.31 (95%: -45.35 to 865.32) (DERIVED)
+- Margin, Sharpe vs max-of-N threshold (main N, main seed): -1.149 SE (threshold 1.329); ≥ 1 SE: yes
+- Margin, Sharpe vs card threshold: +0.391 SE (threshold 0.676); ≥ 1 SE: no
+- Margin, DSR vs threshold: 2.030 SE, DSR below the threshold (threshold 0.950); ≥ 1 SE: yes
+- Against buy & hold: Sharpe difference -0.195, final-balance difference -11,711.47 USDT; mixed: no
+- Sharpe without the best year (informative; plan D10, B11): 0.413 (best year 2020, net return 306.3%, dropped; 1,794 days left) (DERIVED)
+- Kill switch at 30% below the running peak, sensitivity (plan D9): no verdict, DSR or label: triggered on 2020-03-12 (equity 671.99 USDT, peak 1,564.70 USDT at 2020-02-14); BTC: exit 2020-03-14 at 5,576.05 (caused by the switch); ETH: exit 2020-03-14 at 134.06 (caused by the switch); final 805.71 USDT against 6,098.58 USDT without the kill switch
+
+Net return per calendar year, % (informative):
+
+| year | strategy | buy & hold |
+|---|---|---|
+| 2020 | 306.3 | 385.1 |
+| 2021 | 39.4 | 258.9 |
+| 2022 | -61.9 | -66.9 |
+| 2023 | 61.1 | 103.7 |
+| 2024 | 77.5 | 65.0 |
+| 2025 | -1.3 | -8.1 |
+
+### 7e. Informative only (card section 5; none of these changes the verdict or the label)
+
+Per coin, informative only (U11):
+
+| coin | round trips | exposure (%) | final balance (USDT, from 500) | missing days |
+|---|---|---|---|---|
+| BTC | 25 | 81.85 | 5,461.60 | 0 |
+| ETH | 10 | 80.46 | 921.62 | 0 |
+
+- In-market spells of the union (at least one coin long): 10; out-of-market spells: 9. The random benchmarks shuffle these spells; with few of them the percentile says little (U2)
+- Informative, each coin shuffled alone (max of N random, N = 5, seed 35, 1,000 runs): percentile 0.0; Sharpe at the threshold 1.320. Never an input of the label (U2)
+- **SR₀ reference** (N = 64, annual SE 0.411; DERIVED): 0.974. Report's SR₀ ×
+  √365 with V (a) / V (b): 0.085053 / 1.005795.
+- **Effective N** (the DSR uses the counter N): 1.3733305736324177.
+- V (a) = 3.53032e-06 (variance of the variants' daily Sharpe); V (b) = 0.000493689 (squared daily SE of the strategy's Sharpe) (DERIVED)
+- SR0 daily with V (a) = 0.0045, with V (b) = 0.0526 (N = 64)
+- DSR with V (a) = 0.965, with V (b) = 0.362; minimum: DSR ≤ 0.362
+- **Rolling 2-year walk-forward:** out-of-sample Sharpe 0.652287.
+- **Walk-forward optimism, main / rolling:** 0.303742 / 0.831838.
+- **Kill switch** and **Sharpe without the best year:** in 7d, for costs × 1 and × 2.
+- **Net return per calendar year:** in 7d.
+- Position agreement with the fixed SMA(20) (D2.e): 37.7% of days
+- **Each variant's and each benchmark's out-of-sample Sharpe:** section 6.
+- **Warnings during block 3:** `Warnings raised during block 3: 0 (0 kind(s))`
 
 ## 8. Deviations (post-inspection)
 
@@ -484,6 +767,56 @@ Each was foreseen before the count. Nothing else in sections 0-5 changed, Status
 | Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
 | N that applies (§5) | 64; planned N_final 64 |
 
+### 8.2 Before the run (M6, 2026-12-18; 0 trials)
+
+- **Review R6 ran before the run**, on W1-W15, the run notebook, the launcher and the rehearsal report:
+  `experiments/review-run-card-35-f6.md` (commit `8368311`). 0 high, 2 medium, 5 low, all accepted; the fixes were
+  decided in W16-W20 and made before the pre-run commit.
+- **The three files of run decisions** (the M6 files of AM16; a later file governs where they differ):
+
+| File | Rows | Commit | sha256 |
+|---|---|---|---|
+| `experiments/run-card-35-decisions-f6.md` | W1-W10 | `263f6b1` | `f632816e9edffb9b21cacf6ac923b1a61735deea6ded77cc93dcdc08af3959e6` |
+| `experiments/run-card-35-decisions-2-f6.md` | W11-W15 | `e652a46` | `a2619a866f5cbd1844352a243f8625fb61ab6a5ca29053ff8b27fdc1dde5d1ff` |
+| `experiments/run-card-35-decisions-3-f6.md` | W16-W20 | `cb507df` | `0259f24ae315779fed91b69b34d6697f9bab085f16f9f718f3ae92b27200f0d1` |
+
+- **A gap fill of AM17 (b).** AM17 (b) needs a verdict. W10, W11 and W20 extend it to a verdict or a label that cannot
+  be computed because of a data error (W17). This was written before any result, and it can only give "not
+  evaluable", never "indications" or "pass".
+- **No result was computed.** Up to the pre-run commit, no return, balance or Sharpe of card 35 was computed on market
+  data: no file in `data/` was opened, the notebook and the launcher ran only on synthetic coins in temporary clones
+  outside the repo, and the stamp of W5 and the run log did not exist.
+
+### 8.3 Run (M6, 2026-12-20)
+
+- **One attempt only, and it finished.** Attempt 1, launched with `scripts/run_phase6_m6.py` at the code pin
+  `848b42c`; it ended "finished". Run log (`fase6-M6-bitacora-corrida-35.txt`, verbatim):
+
+```text
+2026-12-20 20:36:17 UTC | start | 35_f81_regression_pooled.ipynb | attempt 1 | commit 848b42cb89070978ecc013784dcf14130bb9ebb9
+2026-12-20 22:12:17 UTC | end   | 35_f81_regression_pooled.ipynb | attempt 1 | commit 848b42cb89070978ecc013784dcf14130bb9ebb9 | finished
+```
+
+- **Stamp of W5** (`fase6-M6-inicio-calculo-35.txt`, verbatim). It exists, so the 10 trials count (W5, AM21):
+
+```text
+2026-12-20 20:36:23 UTC | HEAD 848b42cb89070978ecc013784dcf14130bb9ebb9 | attempt 1 | card 35: main computation starts (pooled.build_pooled_report)
+```
+
+- **No cell failed and there were 0 warnings.** The 16 code cells ran in order (execution count 1 to 16), no output is
+  an error, no data error of W17 was caught, and block 4 printed "Warnings raised during block 3: 0 (0 kind(s))".
+- **A command that did not start (T14; 0 trials, not an attempt).** Before the real launch, a command was written from
+  outside the repo folder: PowerShell did not find `.venv`, so the launcher never started. There was no attempt and no
+  stamp, and it does not count.
+- **No deviations.** Nothing in the notebook, the launcher, `src/`, `tests/` or the card was changed between the pre-run
+  commit and the run; the outputs were committed as produced.
+
 ## 9. Conclusion
 
-pending: run (M6)
+- **Run:** one run, attempt 1, on 2026-12-20 from 20:36 to 22:12 UTC, through `scripts/run_phase6_m6.py`. Pre-run commit (code pin): `848b42cb89070978ecc013784dcf14130bb9ebb9`. Run commit: `473b82707f15458377ea81aa993a04994ae5e0ab`. The stamp of W5 exists, so the 10 trials count (BTC ≥ 64; ETH ≥ 12).
+- **Outcome:** **inconclusive (N5)**. The pooled strategy made **27 effective round trips**: 25 BTC and 2 ETH. Of the 10 ETH round trips, 8 count 0 because they overlap BTC ones (PC2). 27 is below the 30 required; the window has 2,160 days, above the 730 required. **Phase label: not evaluable (DSR ≤ 0.362, N = 64).** Criterion (iv) fails: Sharpe 0.856 against 0.959 for B5. **Not evidence of edge.** "Not evaluable" does not mean "does not work".
+- **Informative only, because N5 is not met:**
+  - Criterion (i) passes (0.856 > 0.676). Criteria (ii) (DSR ≤ 0.362 < 0.95), (iii) (percentile 0.0 against the max of 5 random accounts) and (iv) fail.
+  - Mixed: no. Against 500 + 500 USDT bought and held, the Sharpe is 0.182 lower and the final balance is 11,462.51 USDT lower.
+- **What the run shows:** the pooled F8.1 had at least one coin long 93.5 % of the time. It stayed below buy and hold: Sharpe 0.856 against 1.038, and 6,383 against 17,846 USDT from 1,000. It also stayed below the median random account with the same exposure (Sharpe 0.985; percentile 20.6). Pooling ETH added 2 effective round trips. For BTC, the preflight estimate of 38, made with the assumed rate of 0.25, became 25 real round trips.
+- **Route:** no plan B card is labelled "indications" or "pass", so the phase goes to plan C (M7). No outcome authorizes real money.
