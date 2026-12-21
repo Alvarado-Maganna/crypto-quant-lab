@@ -34,7 +34,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 4 | Simple models | Own backtesting engine + first experiments | ✅ done (2026-12-10) |
 | 5 | Intermediate and advanced models | Documented experiments | ✅ done (2026-12-11): 4/4 not evaluable; F8.1 not evaluable (DSR ≤ 0.779, N = 32). [Phase 5 summary](experiments/phase-5-summary.md) |
 | 6 | Finer data (4h first), then pooling BTC + ETH | Documented experiments | ✅ done (2026-12-20): 31–33 (4h) nothing (best DSR ≤ 0.690, N = 54); 34 and 36 not run (N5); 35 (BTC + ETH) not evaluable (DSR ≤ 0.362, N = 64). [Phase 6 summary](experiments/phase-6-summary.md) |
-| 7 | Crypto season | Power map of the bar and myth kitchen (synthetic data), range with hedging, volatility targeting, frozen card 33, lab polish | next; plan to be written before any data is touched |
+| 7 | Crypto season | Power map of the bar, myth kitchen and volatility targeting (synthetic data), range on BTC (real data), frozen card 33, lab polish | in progress: [plan](experiments/phase-7-plan.md) and [sealed list](experiments/phase-7-sealed-list.md) |
 | 8 | Other markets | A new season, started clean | later |
 | later | Production | Automation, paper trading, monitoring | later |
 
@@ -107,7 +107,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 ## Evaluation protocol
 
-- [Evaluation protocol v1.1](docs/evaluation-protocol.md): what every Phase 4–5 experiment must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Its "Changes from v1.0" table lists every change of version 1.1, each tagged [v1.1] in the text.
+- [Evaluation protocol v1.3](docs/evaluation-protocol.md): what every experiment of Phases 4–7 must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Its "Changes from v1.0" table lists every change of versions 1.1, 1.2 and 1.3; most are also tagged in the text.
 
 ## Backtester
 
