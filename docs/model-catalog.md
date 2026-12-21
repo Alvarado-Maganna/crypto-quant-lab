@@ -275,6 +275,9 @@ In order.
 uses its own counter from ≥ 1 (5.2.e (b)); F6.2 trades spot and uses the directional counter, now ≥ 21 plus its
 variants. The numbers in the table are unchanged.*
 
+*Protocol v1.3 note (2026-12-21): the "≥ 21" above is the value at v1.1. Current values are only in
+`experiments/trial-counter.md`.*
+
 - The overlays are not tested until their signal passes on its own; they spend no trials before that.
 - Total budget ≈ 17 new trials on three datasets (+ overlays only if their signal passes). DSR ≥ 0.95 asks for much
   more than these thresholds (≈ 1.44+ on spot, derived in notebook `21`).
