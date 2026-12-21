@@ -1,4 +1,4 @@
-Follows docs/evaluation-protocol.md v1.1 — complete its checklist.
+Follows docs/evaluation-protocol.md v1.3 — complete its checklist.
 # Experiment <ID>: <title>
 
 <!--
@@ -15,6 +15,7 @@ them only outputs, execution counts and metadata may change.
 ## 0. Header
 
 - **Experiment ID:** <NN>
+- **Protocol version:** v1.3 *(the version this card follows)*
 - **Title:**
 - **Date created:** YYYY-MM-DD
 - **Status:** draft | pre-registered | running | done | abandoned *(abandoned experiments are still logged, with the reason)*
@@ -101,7 +102,7 @@ them only outputs, execution counts and metadata may change.
   `cost_scale=2`. Additional slippage beyond spread + impact = 0 (ASSUMED). Funding: not doubled (perpetuals only).
 - **Sizing:** *Scheme and parameters (`src/sizing.py` if used).*
 - **Risk controls:** *Max drawdown limit and kill-switch rule (what stops the strategy, and when).*
-- **Benchmarks:** *Buy & hold, fixed SMA(20), random with the same exposure, and max of N random (protocol section 6; same costs, same days).*
+- **Benchmarks:** *Buy & hold, fixed SMA(20), random with the same exposure, and max of N random (protocol section 6; same costs, same days).* *Name the benchmark used for "mixed" (protocol 8.4.b; buy & hold if none is named).*
 - **Bias checks planned:** *Look-ahead test (recompute on truncated data), survivorship, Deflated Sharpe (always; N = cumulative counter after this experiment).*
 
 ## 5. Success and failure criteria
@@ -120,7 +121,7 @@ them only outputs, execution counts and metadata may change.
 - **Expected round trips** *(protocol 4.3.b, v1.1; every card)*: *the expected number of round trips, written before
   running (DERIVED), computed once from the signal alone (positions, never returns or P&L); a parameter changed after
   it = +1 trial; below 30 → say so and get the owner's go-ahead before the run; fewer than 30 in the run →
-  "inconclusive". Two-leg round trip = both legs opened and closed.*
+  "inconclusive". Two-leg round trip = both legs opened and closed. [v1.3] A resize is not a round trip and never counts towards the 30 (protocol 2, 4.3.b).*
 
 ### 5a. Pre-fixed outcomes and tolerance *(added in Phase 4)*
 
@@ -139,16 +140,17 @@ them only outputs, execution counts and metadata may change.
 - **Written on:** YYYY-MM-DD *(before running)*
 - **Unit** *(added in Phase 4)*: **trial** = one variant (rule + parameters + dataset) evaluated once. **Trades** =
   round trips (buy + sell; the forced exit at the end counts) and, reported apart, position changes (sides).
-  The same variant re-run after a bug fix adds 0 but is logged; any other variant adds +1.
+  The same variant re-run after a bug fix adds 0 but is logged; any other variant adds +1. [v1.3] Each refitted benchmark adds +1; work with synthetic data only adds 0 (protocol 5.1).
 - **Trials added by this experiment, counter before / after:** *also add the row to `experiments/trial-counter.md`.*
 - **N (this experiment) and the variants tested:** *e.g. N = 12: SMA lengths 5, 10, ..., 200.*
 - **Selection criterion:** *how the winner is picked, e.g. "highest net Sharpe on the common window".*
 - **Cumulative counter before:** *trials on this dataset before this experiment (write "≥" if it is a floor).*
 - **Cumulative counter after:** *before + N; this is the N of the DSR. If it is a floor ("≥"), the DSR is an upper bound.*
 - **Counter** *(protocol 5.2.e, by the return stream being graded)*: *which counter this card uses and why:
-  directional BTC exposure (spot or perpetual, whatever the signal reads) → BTCUSDT spot 1d development; delta-neutral
-  spot + perpetual carry → "BTCUSDT delta-neutral carry, development" (≥ 1 before its first experiment); partly hedged
-  or mixed → the higher; another coin → its own dataset; pooled coins → the highest.*
+  directional BTC exposure (any exchange, instrument and bar size, whatever the signal reads) → directional BTC;
+  delta-neutral spot + perpetual carry → "BTCUSDT delta-neutral carry, development"; partly hedged or mixed → the
+  higher; another coin → its own counter (5.2.f); pooled coins → the highest. Current values:
+  `experiments/trial-counter.md` only.*
 - **Cumulative trials on the SAME dataset** *(every earlier test on these data counts, including inherited ones;
   "N unknown" is allowed but must be written):*
 
