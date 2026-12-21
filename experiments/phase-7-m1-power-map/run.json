@@ -1,0 +1,91 @@
+{
+ "commit": "7dcfb0d78dc494f15a61a3f0fe8dccf06874b90f",
+ "spec": {
+  "market": {
+   "start": "2020-01-01",
+   "end": "2025-11-30",
+   "bh_sharpe": 1.007,
+   "vol": 0.61,
+   "round_trips": 60,
+   "cost": 0.001,
+   "initial_price": 100.0,
+   "history_days": 1
+  },
+  "scenarios": [
+   {
+    "name": "S0",
+    "index": 0,
+    "p": 0.5,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69,
+     65,
+     80
+    ],
+    "skip": false
+   },
+   {
+    "name": "S1",
+    "index": 1,
+    "p": 0.5,
+    "sharpe": null,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S2",
+    "index": 2,
+    "p": 0.25,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S3",
+    "index": 3,
+    "p": 0.75,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S4",
+    "index": 4,
+    "p": 0.5,
+    "sharpe": 1.5,
+    "tails": "normal",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   }
+  ],
+  "n_markets": 2000,
+  "n_reps": 1000,
+  "root_seed": 20261221,
+  "reference": [
+   "S0",
+   69
+  ],
+  "group": 3000
+ },
+ "environment": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1"
+ },
+ "platform": "Windows-11-10.0.26300-SP0",
+ "launches_utc": [
+  "2026-12-21T21:08:55Z"
+ ]
+}
