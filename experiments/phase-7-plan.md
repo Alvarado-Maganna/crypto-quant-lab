@@ -1,6 +1,6 @@
 # Phase 7 plan — Crypto season
 
-> Version 1.1, 2026-12-21 (1.0 was the text reviewed by R1; section 9 says what changed). Written without data. It is committed in the same pull request as protocol v1.3 and `experiments/phase-7-sealed-list.md`, after the independent review R1, **before the power map runs and before any real data is loaded for this phase.** Once merged it is not edited: any change is a numbered amendment, written before the step it affects.
+> Version 1.2, 2026-12-21 (1.0 was the text reviewed by R1, section 9 says what changed; 1.2 only clarifies three wordings of 1.1). Written without data. It is committed in the same pull request as protocol v1.3 and `experiments/phase-7-sealed-list.md`, after the independent review R1, **before the power map runs and before any real data is loaded for this phase.** Once merged it is not edited: any change is a numbered amendment, written before the step it affects.
 > Sources: `experiments/phase-6-summary.md` §5 (blocks 0–7), protocol v1.3, `experiments/phase-5-plan.md` D10, `experiments/phase-6-plan.md` D5 and D13 (not edited).
 
 ## 1. Question
@@ -23,7 +23,7 @@ What was already known when this plan was written:
   - Cards 27, 33 and 36 (F4.3, Donchian channels) use past highs and lows as levels, but buy when the price breaks above the channel. Counts seen: 30 and 16 round trips on 1d (card 27), 172 and 82 on 4h (card 33), 33 and 18 effective with ETH (card 36). Result seen: card 33.
   - Two features of F8.1 (cards 26, 32 and 35) measure the distance to past highs: `x3 drawdown200` and `x4 dist_high20`. Their Sharpe as single-feature benchmarks was seen.
   - Notebook 16 measured a variance ratio of 0.881, a hint of reversal inside the day.
-- Volatility targeting on random entries (notebook 11), with shuffled real returns and a target that used the full-sample median. It adds 0 trials here: the entries were random, so no rule on BTC was graded, and this phase does not take the idea to real data. If a later list does, that look is counted then.
+- Volatility targeting on random entries (notebook 11), with resampled real returns and a target that used the full-sample median. It adds 0 trials here: the entries were random, so no rule on BTC was graded, and this phase does not take the idea to real data. If a later list does, that look is counted then.
 
 Two changes from the owner's original blocks:
 
@@ -42,11 +42,11 @@ Two changes from the owner's original blocks:
 | TC6 | Bars | **4h**, built from the audited 1h klines. Reason: more bars give more round trips for N5, and the 1d counts already seen for channel rules were near or below 30. It is chosen knowing that card 33 (4h) was the best rule of Phase 6. No 1d version and no 1h |
 | TC7 | Gates | (a) the card uses the BTCUSDT 1h klines audited in Phase 6 M1, checked by sha256; another file → the card is not run; (b) every variant ≥ 730 days and ≥ 30 round trips; (c) annual cost ≤ 25 % at costs ×2, per variant, formula of Phase 6 D5. One variant that fails → the card is not run. **No redesign** |
 | TC8 | Round trips | Counted from the signal whenever possible. If they must be estimated, gate (b) uses the estimate divided by 5 (the worst overestimate seen was 4.4 times, card 32) and gate (c) uses the full estimate. New cards only |
-| TC9 | Label | `phase_label()` with the rules and thresholds of `phase-5-plan.md` D10, unchanged. N of the DSR and N_final = the directional BTC counter after the card. **"Mixed" is measured against buy and hold**, never against another benchmark. A range rule that spends little time in the market can therefore end in "nothing" even with an edge; the card says so before the run |
+| TC9 | Label | `phase_label()` with the rules and thresholds of `phase-5-plan.md` D10, unchanged. N of the DSR and N_final = the directional BTC counter after the card. **"Mixed" is measured against buy and hold**, never against another benchmark: the card names buy and hold as the benchmark of protocol 8.4.b. A range rule that spends little time in the market can therefore end in "nothing" even with an edge; the card says so before the run |
 | TC10 | Hedge | None: long or flat. Section 5 |
 | TC11 | Synthetic work | M1, M2 and M4 use synthetic data only and add 0 trials (protocol 5.1). No parameter is calibrated by loading price files in this phase; any figure taken from earlier work in this repository is cited |
 | TC12 | Volatility targeting | M4: synthetic data, exposure capped at 1x, target without future information; window and target written before the run. A resize is not a round trip but pays costs (protocol, section 2) |
-| TC13 | Freezing card 33 | M5: rule, parameters, code commit and hashes. Freezing is not opening. Its label is "nothing", so the holdout stays closed to it. The owner may write an exception only in the same M5 commit, with its window (protocol, section 10, rule 8); without it, the card is frozen as a record. Nobody looks at how it did after 2025-11-30 |
+| TC13 | Freezing card 33 | M5: rule, parameters, code commit and hashes. Freezing is not opening. Its label is "nothing", so the holdout stays closed to it. The owner may write an exception only in the same M5 commit, with its window (protocol, section 10, rule 8); without it, the card is frozen as a record and no holdout window is fixed, because the holdout stays closed to it. Nobody looks at how it did after 2025-11-30 |
 | TC14 | Runs | Sealing, pre-run commit without outputs, single run, code pin and failure rules as in Phase 6 (T and W decisions, amendments 3–4), rewritten for one card in the M3 decisions file |
 | TC15 | End of the season | When the list or the budget runs out, whichever comes first. Unused attempts are lost |
 | TC16 | Version in code and template | The M1 pull request moves `PROTOCOL_VERSION` to "1.3" before any report is generated, adds a test that compares it with the version written in the protocol, and updates `experiments/TEMPLATE.md` to v1.3. The M3 card is written from the updated template |
