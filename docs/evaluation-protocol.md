@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Version 1.2 — 2026-12-11** (version 1.1: 2026-12-10; version 1.0: 2026-12-06)
+**Version 1.3 — 2026-12-21** (version 1.2: 2026-12-11; version 1.1: 2026-12-10; version 1.0: 2026-12-06)
 
 This document says what every experiment MUST report before its result counts. It is normative: it does not
 compute anything new, and every number in it comes from a notebook that already ran.
@@ -18,6 +18,8 @@ How to read it:
   (B1–B9, used by `src/report.py` and the cards of experiments 22–24) adopted as a rule. Every v1.1 change is listed
   in [Changes from v1.0](#changes-from-v10).
 - **[v1.2]**: added or changed in version 1.2 (section 12 and the lines that point to it).
+- **[v1.3]**: added or changed in version 1.3. Each change sits in the rule it changes;
+  row V3 of the table below lists them.
 
 Code is cited by its real name in `src/`. Where a rule has no helper yet, the text says **"no function yet"**:
 the rule still applies, and the notebook computes it inline.
@@ -69,9 +71,14 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 | X1 | 0, 2.2.b | Wording: "Scope of v1.1"; "an experiment with leverage needs a later version". 5.3.g unchanged | v1.1 still has no rules for leverage | — |
 | D1 | 2.3.a, 4.3.a, 5.4.a, 6 (benchmarks 3 and 4) | "No function yet" replaced by the function that now exists (`backtest.run(..., cost_scale=2)`, `report.walk_forward_optimism`, `report.dsr_usdt_decomposition`, `report.shuffle_blocks`, `report.random_sharpes` + `report.max_of_n`) | the functions were added in Phase 4 (M2–M3) | `experiments/review-m8-f4.md`, finding 15 |
 | V2 | 0, 1, 2, 3, 4, 5.3.h, 6, 11, new 12 | Version 1.2: rules for intraday bars (I1–I10), pooled coins (PC1–PC4), kill switch (KS1), text fixes (TX1 5.3.h `ValueError`, TX2 known-answer tests, TX3 `upper_bound_only`), pointers and checklist items. Meta-rule: the protocol changed after seeing Phase 5 results → +1 trial to the Binance BTCUSDT spot directional counter (≥ 32 → ≥ 33), once; Binance ETHUSDT spot directional counter opened at ≥ 1; carry counter unchanged (pooling rules apply to directional experiments only). Written and committed before any 4h, 1h or ETH prices or returns were loaded for research. | Phase 6 needs intraday and pooling rules | experiments/phase-6-plan.md |
+| V3 | 0, 2, 2.2.d, 3.2, 4.3.b, 5.1, 5.2, 5.2.e, 5.2.f (new), 5.5, 10 (rule 8, new), 11, 12 (I9) | Version 1.3: scope extended to Phase 7; a resize is not a round trip; synthetic-only studies add 0 trials; refitted benchmarks add 1 each; old counter values replaced by a pointer to the running record; how a new counter opens; the same coin on another exchange uses the same counter; holdout closed by default for a rule without the label "indications" or "pass", with its window fixed when the rule is frozen. No threshold changes and no card is re-graded. Meta-rule: written after seeing Phase 6 results → +1 trial to each open counter (directional BTC ≥ 64 → ≥ 65; directional ETH ≥ 12 → ≥ 13; delta-neutral carry ≥ 1 → ≥ 2). Written before any Phase 7 run and before any real data is loaded for Phase 7. | Phase 7 needs its scope and these definitions fixed before its first run | `experiments/phase-7-plan.md`; `experiments/phase-6-summary.md`, section 5 |
 
 **Files touched by v1.1** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`,
 `docs/model-catalog.md` (dated notes only), `docs/backtester.md` (new), `README.md`, `src/report.py` (docstrings only).
+
+**Files touched by v1.3** (besides this protocol): `experiments/trial-counter.md`, `experiments/holdout-log.md`,
+`docs/model-catalog.md` (dated note only), `README.md`. The code constant `PROTOCOL_VERSION` (`src/report.py`) and its
+tests move to "1.3" in a later pull request, before any report is generated under v1.3.
 
 ---
 
@@ -83,16 +90,18 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 
 - **Strategy**: a rule that decides, from past data only, how much to hold at each bar.
 - **Benchmark**: a simple reference strategy that the strategy must beat (section 6).
-- This protocol applies to every **strategy experiment of Phases 4–6** (see the roadmap in the
-  [README](../README.md)).
+- This protocol applies to every **strategy experiment of Phases 4–7** (see the roadmap in the
+  [README](../README.md)). [v1.3] (v1.2: Phases 4–6.)
 - An experiment **passes** this protocol when:
   1. it meets every MUST rule below, **and**
   2. it gives a verdict on its main hypothesis (section 8).
 - Passing is about **process**, not profit. A strategy whose hypothesis is refuted can pass; a profitable one that
   skipped a MUST rule does not.
+  [v1.3] This "pass" is not the phase label "pass" (`phase_label()`, `experiments/phase-5-plan.md`, D10). Whether a
+  rule may open the holdout depends on its label (section 10, rule 8).
 - Phase 2 builds the tools (metrics, costs, validation). **No strategy has been approved by this protocol.**
   The SMA rules of notebooks 17–19 are teaching examples, not candidates *[post-inspection]*.
-- [v1.1] **Scope of v1.2** *[owner]*: spot, and perpetuals **at 1x without leverage** only (section 2.2), as in
+- [v1.1, v1.3] **Scope of v1.3** *[owner]*: spot, and perpetuals **at 1x without leverage** only (section 2.2), as in
   v1.0. An experiment with leverage needs a later version.
 - Each write-up in `experiments/` starts from [`experiments/TEMPLATE.md`](../experiments/TEMPLATE.md) and completes
   the checklist of section 11.
@@ -177,6 +186,13 @@ All constants below are in [`src/costs.py`](../src/costs.py).
   an order is large enough to use several levels of the order book. **Slippage** here = spread + impact (the
   `spread_impact` part of `per_side_parts`).
 - **Round trip**: one entry plus one exit, so two sides of costs.
+  [v1.3] An **entry** takes the position from zero to non-zero; an **exit** takes it back to zero. A direct change from
+  long to short is one exit and one entry. A **resize** changes the size without reaching zero or changing sign: it is
+  **not** a round trip, it pays costs on the part that changes (as in 12, I8), and the number of resizes is reported
+  apart (no function yet: the engine has no fractional size). A position below 0.1% of the account counts as zero. The
+  net return of a round trip (hit rate, 3.2) runs from its entry to its exit, resizes included. An annual cost computed
+  before a run includes the resizes, not only the round trips.
+  Why: otherwise a rule that is always in the market could reach the minimum sample of 4.3.b just by changing its size.
 - **Perpetual**: a futures contract with no expiry date, kept close to the spot price by funding.
 - **Funding**: a payment between longs and shorts on a perpetual, every few hours (positive rate: longs pay).
 - **Mark price**: the exchange's reference price for a perpetual, used for funding and liquidations. **Last price**:
@@ -222,7 +238,8 @@ All constants below are in [`src/costs.py`](../src/costs.py).
   constant. Why: an assumed constant hides the periods when funding changes size or sign.
 - **2.2.d** Prices: the **funding** notional uses the **mark price** (the `mark_price` column of `src/data/funding.py`,
   passed as `price_at_funding`); **execution** uses the **last price** (the candles). Label: **ASSUMED**, to be checked
-  against the exchange's account statements in Phase 6. Where `mark_price` is missing, the last price is used and the
+  against the exchange's account statements before any live operation ([v1.3]; v1.0 said
+  "in Phase 6"). Where `mark_price` is missing, the last price is used and the
   share of such funding times is reported *[post-inspection]*.
   Why: this is how Binance states it computes funding (note in `funding_events`), but the lab has not checked it
   against a real account.
@@ -291,7 +308,7 @@ Every strategy and every benchmark MUST get one row with all these columns, on t
 | Sharpe ± SE | Annual Sharpe (daily mean / daily σ × √365) ± annual SE (section 3.3) | `sharpe`, `sharpe_standard_error`, `annualize_sharpe` |
 | Sortino | Like Sharpe, but only losses count as risk: each day's shortfall below 0 is squared (0 on up days), averaged over **all** days, then square-rooted | `sortino`, `downside_deviation` |
 | Calmar | CAGR / \|max drawdown\|, both over the **full window** | `calmar` |
-| Round trips | Entries with their exits; the forced exit at the end counts | `round_trips` (`long_flat.py`) |
+| Round trips | Entries with their exits; the forced exit at the end counts; [v1.3] a resize does not (section 2) | `round_trips` (`long_flat.py`) |
 | Costs (USDT) | Fees + slippage; funding in a separate column | `run.costs`, `run.funding` (`long_flat.py`) |
 | Hit rate | [v1.1, was draft B1] Share of round trips with a net return **strictly** > 0, per round trip; the forced exit counts (v1.0: "net return > 0" *[post-inspection]*) | `report.hit_rate` [v1.1] (v1.0: no function yet, from `round_trips(run)["net_ret"]`) |
 | Exposure | Share of the time in the market | `metrics(run)["time in market (%)"]` (`long_flat.py`) |
@@ -399,7 +416,8 @@ neighbouring days: the variant is chosen with data from after the test period.
   parameter changed after the estimate is a new variant (+1, 5.1). If the estimate is below 30, the card says so and
   the owner gives the go-ahead before the run. If the run gets fewer than 30, the verdict is "inconclusive", as above.
   A **two-leg round trip** = opening and closing both legs (catalog, "Interpretation rules v2", rule 1). Pooling coins
-  to reach 30: not defined in v1.1 (5.2.e (d)).
+  to reach 30: not defined in v1.1 (5.2.e (d)); [v1.3] defined since v1.2 (12, PC2).
+  [v1.3] Resizes never count towards the 30 (section 2).
   Why: with few trades or few years, the result depends on luck more than on the rule. The carry row of the
   catalog's Phase 5 shortlist assumed ≈ 34 round trips pooled, "little margin" (`docs/model-catalog.md`).
 
@@ -415,15 +433,29 @@ neighbouring days: the variant is chosen with data from after the test period.
 - **Trial**: any variant whose result on development data was seen. That includes **meta-rules** (rules for choosing
   rules, e.g. the validation scheme itself).
 - A re-run that **only fixes a bug** without changing the rule is **not** a trial.
+- [v1.3] **Synthetic data.** A study that uses only synthetic data adds **0 trials**, whether or not it is a
+  known-answer test (12, TX2), because no result on development data is seen.
+  - Synthetic = simulated by a formula with a declared seed. No price, return or funding series of a real market is
+    loaded. Real returns that are shuffled or resampled are **not** synthetic. Parameters may be assumed, or
+    taken from a few whole-window summary figures (for example, volatility or kurtosis) already committed in this
+    repository before the study is written, cited. They are never the result of a strategy (buy & hold is allowed) and
+    never a series by period (for example, yearly returns).
+  - The study gets no verdict and no phase label, and it is not evidence of an edge in any market. Simulated strategies
+    may go through `verdict()` and `phase_label()` to measure how the bar behaves.
+  - The idea gets no credit: the same idea on real data is a new variant and pays its trial.
+- [v1.3] **Refitted benchmark**: a benchmark whose parameters are estimated or chosen on the training folds of the
+  experiment. It adds **1 trial** each, because its result on development data is seen (the practice of experiments 26,
+  32 and 35). The four benchmarks of section 6 are not refitted and add 0.
 
 Why: every result seen can steer the next choice, even when the variant is discarded.
 
 ### 5.2 The cumulative counter
 
-- **Dataset**: exchange + symbol + instrument (spot / perpetual) + bar frequency + block *[post-inspection]*.
-  **1d** = daily bars. A new dataset starts its own counter; trials on a related dataset (same coin) SHOULD be listed
-  in the Trials table for information. [v1.1] A dataset still defines the data; **which counter** an experiment on a
-  dataset uses is set by 5.2.e (the return stream being graded).
+- **Dataset**: exchange + symbol + instrument (spot / perpetual) + block *[post-inspection]*. [v1.3] The bar frequency is
+  stated but is not part of it (12, I9; v1.0 included it). **1d** = daily bars. Trials on a related dataset (same coin)
+  SHOULD be listed in the Trials table for information. [v1.1] A dataset still defines the data; **which counter** an
+  experiment on a dataset uses is set by 5.2.e (the return stream being graded). [v1.3] A new dataset does **not** open
+  a counter by itself (v1.0 said it did); a counter opens only under 5.2.f.
 
   *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
 
@@ -431,9 +463,10 @@ Why: every result seen can steer the next choice, even when the variant is disca
   N for this experiment, the **counter before**, and the **counter after = before + N** *[owner]*.
 - **5.2.b** [v1.1] The counter is **cumulative per counter** (5.2.e; v1.0: "per dataset") and never goes down.
 - **5.2.c** Every opening of the holdout adds to the counter (section 10, rule 4).
-- [v1.1] **Current value for BTCUSDT spot, 1d, development block: ≥ 21** (v1.0: ≥ 18). It is a floor because
-  Phase 1 is "N unknown", counted here as 1 *[post-inspection]*. The running record is
-  [`experiments/trial-counter.md`](../experiments/trial-counter.md).
+- [v1.3] **Current values** are written only in the running record,
+  [`experiments/trial-counter.md`](../experiments/trial-counter.md), never here. Every counter is a floor ("≥"); the BTC
+  one because Phase 1 is "N unknown", counted as 1 *[post-inspection]*. The table below is **history**: how the
+  directional BTC counter went from ≥ 18 (v1.0) to ≥ 21 (v1.1).
 
   | Source | Trials |
   |---|---|
@@ -445,7 +478,7 @@ Why: every result seen can steer the next choice, even when the variant is disca
   | [v1.1] Experiment 23 (F4.2 TSMOM(20)) | +1 |
   | [v1.1] Experiment 24 (F4.4 z-score −2/0) | +1 |
   | [v1.1] Protocol v1.1 (meta-rule, 5.5) | +1 |
-  | **Total** | **≥ 21** |
+  | **Total at v1.1 (2026-12-10)** | **≥ 21** |
 
   Reference (DERIVED by hand, with an annual SE of 0.412 and `metrics.expected_max_sharpe`): the SR0 bar moves from
   **0.783** (N = 20; card 24, section 7: 0.783092) to **0.792** (N = 21).
@@ -456,16 +489,21 @@ Why: the best of 18 tries looks better than a single try by luck alone (section 
   stream. (It settles the catalog's open question "does the perp counter start at 1 or inherit 18?",
   [`docs/model-catalog.md`](model-catalog.md), "Carry-forward issues".)
   - **(a)** **Directional exposure to BTC** (long/flat or long/short, on spot or on the perpetual, whose P&L comes from
-    the BTC price) uses the **BTCUSDT spot 1d development** counter (today ≥ 21), **whatever the signal reads** (price,
+    the BTC price) uses the **directional BTC** counter (v1.1 called it
+    "BTCUSDT spot 1d development"), **whatever the signal reads** (price,
     funding, basis, open interest, volume, mark price). The perpetual's price is nearly the same series as spot.
+    [v1.3] The same holds on any exchange, in any quote currency and through any instrument (futures, a fund, …) whose P&L
+    comes from the BTC price: same counter, never a new one. A position that mixes several assets uses the **highest** of
+    their counters.
   - **(b)** A **delta-neutral spot + perpetual position** (carry: long spot and short perpetual of equal notional;
     P&L = funding + basis change − costs) uses its own counter, **"BTCUSDT delta-neutral carry, development"**.
-    Counter before its first experiment = **≥ 1** (a floor: funding was looked at descriptively in notebooks 05, 13, 20
-    and 21); counter after = before + the variants.
+    Counter opened at **≥ 1** in v1.1 (a floor: funding was looked at descriptively in notebooks 05, 13, 20
+    and 21); counter after = before + the variants. [v1.3] Current value: `experiments/trial-counter.md`.
   - **(c)** A **partially hedged or mixed** position uses the **higher** of the two counters.
-  - **(d)** **Another coin is another dataset** (5.2) with its own counter; trials on BTC are listed for information.
+  - **(d)** **Another coin is another dataset** (5.2) with its own counter ([v1.3] opened under 5.2.f);
+    trials on BTC are listed for information.
     An experiment that pools several coins uses the **highest** counter among them. Pooling coins to reach the minimum
-    sample (4.3.b) is **not defined in v1.1**.
+    sample (4.3.b) is **not defined in v1.1**. [v1.3] Defined since v1.2 (12, PC2).
 
     *[v1.2] For bars other than 1d, or for experiments that pool coins, section 12 governs where it differs from this paragraph.*
 
@@ -473,7 +511,20 @@ Why: the best of 18 tries looks better than a single try by luck alone (section 
   basis cannot lower its counter. A delta-neutral carry is graded on a different stream. This keeps catalog
   interpretation rule 3 (a signal traded on spot uses the spot counter) and adds the delta-neutral case. Reference,
   DERIVED by hand (annual SE ≈ 0.49 for ~4.2 years of perpetual data, as in the catalog; `metrics.expected_max_sharpe`):
-  a carry with 4 variants, N = 5 → SR0 ≈ 0.58; the same carry on the directional counter, N = 25 → ≈ 0.98.
+  a carry with 4 variants, N = 5 → SR0 ≈ 0.58; the same carry on the directional counter, N = 25 → ≈ 0.98. [v1.3] (Example with
+  the v1.1 counters.)
+
+- **5.2.f** [v1.3] **Opening a counter.** A return stream that no existing counter covers (for example, a new coin) opens
+  its own counter, written in `experiments/trial-counter.md` **before** any experiment on it. Starting value:
+  - **1**, as a floor;
+  - **+ 1** if the lab had already looked at that stream descriptively (a plot, a table or a statistic);
+  - **+ 1 for each variant** whose result on that stream had already been seen.
+
+  It applies to counters opened after v1.3; existing counters are not recomputed. Meta-rule
+  trials of earlier protocol versions are not inherited: there were no results on that stream to react to. Another
+  exchange, quote currency, bar size, or instrument with the same exposure does not open a counter (5.2.e, 12 I9).
+  Why: a first look already steers later choices. The ETH counter reached ≥ 2 before its first experiment in this way
+  (`experiments/phase-6-amendment-2.md`, AM13).
 
 ### 5.3 Deflated Sharpe Ratio
 
@@ -528,6 +579,11 @@ V (b) the 95% range of the rest (**−29 to 577 USDT**) includes 0, so the part 
 - A change made **before running** does not count as a trial.
 - [v1.1] Applied: version 1.1 was written after seeing the results of experiments 22–24, so it raised the version and
   added 1 trial to the BTCUSDT spot 1d development counter (≥ 20 → ≥ 21; table in 5.2). It does not re-grade 22–24.
+- [v1.3] "The counter" in the first bullet = every open counter whose experiments the change applies to.
+- [v1.3] Applied: version 1.3 was written after seeing the results of Phase 6. Its rules apply to every experiment, so it
+  adds 1 trial to **each** open counter: directional BTC ≥ 64 → ≥ 65, directional ETH ≥ 12 → ≥ 13, delta-neutral carry
+  ≥ 1 → ≥ 2. Versions 1.1 and 1.2 added it only to the directional BTC counter; they are not recomputed. It changes no
+  threshold and does not re-grade experiments 22–36.
 
 Why: changing the rules after seeing a result is one more try at making it pass.
 
@@ -710,8 +766,8 @@ Sharpe alone hides the size of the money gap.
 - **Frozen rule**: a rule whose every parameter is fixed; nothing can change any more.
 - **Card**: a short sheet, written before opening, with the exact rule, its metrics and what counts as a "disaster".
 
-These are the 7 rules of [`experiments/holdout-log.md`](../experiments/holdout-log.md) (fixed 2026-12-06,
-notebook 19). That file is the record of every opening.
+These are the rules of [`experiments/holdout-log.md`](../experiments/holdout-log.md) (1–7 fixed
+2026-12-06, notebook 19; [v1.3] 8 added 2026-12-21). That file is the record of every opening.
 
 1. The holdout is opened only for a **frozen rule** that passed this protocol on the development block, with a card
    **pre-registered before opening**.
@@ -723,6 +779,19 @@ notebook 19). That file is the record of every opening.
 6. **Every notebook calls `assert_no_holdout`.**
 7. A holdout of 1–2 years answers **"did it collapse?"**, not **"does it have an edge?"**
    (SE of Sharpe ≈ 1/√years).
+8. [v1.3] **Closed by default.** Following the process (rule 1, "passed this protocol") is not enough. Only a frozen rule
+   whose phase label is **"indications"** or **"pass"** (`phase_label()`) may open the holdout.
+   - **What is frozen:** one variant, chosen mechanically as the card says before its run; if the card does not say it,
+     the variant chosen in the last expanding walk-forward fold. It takes the card's label as it was given; the label is
+     not recomputed at the opening.
+   - **Window:** the commit that freezes the rule also fixes the first and last day of its holdout window (rule 2 still
+     applies). They never change, whenever the opening is run.
+   - **Exception:** a rule with another label ("nothing" or "not evaluable"), or with no label, stays closed, unless the
+     owner writes an **exception for that one rule**, with its reason, in `experiments/holdout-log.md`, **in the same
+     commit that freezes it** and before it is run on any data after 2025-11-30. No later exception is possible. Its
+     window starts the day after that commit and lasts at least 12 months.
+   - An exception changes nothing else: rules 1–7 still apply and the label stays the same. The seen block is not a way
+     around this rule: 1.1.b still forbids choosing or grading a rule on it.
 
 Why: the holdout is the only data that no choice has seen, and each opening uses it up.
 
@@ -785,6 +854,9 @@ Copy this list into the experiment write-up and tick every box. An unticked box 
 - [ ] Limitations section.
 - [ ] **[v1.2]** Bars other than 1d: every metric computed on daily returns valued at 00:00 UTC (12, I3).
 - [ ] **[v1.2]** Pooled coins: N5 uses effective round trips (12, PC2).
+- [ ] **[v1.3]** The card states the protocol version it follows.
+- [ ] **[v1.3]** Resizes are not counted as round trips and are reported apart (2, 4.3.b).
+- [ ] **[v1.3]** Synthetic-only study: no real series loaded, seed declared, 0 trials, no label (5.1).
 
 ---
 
@@ -812,7 +884,7 @@ Sections 0–11 are unchanged for 1d single-coin experiments, except I9, KS1, TX
 
 **I8. Costs.** Unchanged: charged per position change (|Δexposure| × notional × per-side cost). Evaluation at costs ×2. For bars below 1d, costs ×3 is also reported as an informative sensitivity; it never changes the label.
 
-**I9. One counter per exchange and asset, not per bar size.** For the trial counter, a dataset is exchange + asset + market type (spot or perpetual) + block (development); the bar size is not part of it. Every Binance BTCUSDT spot directional experiment, at 1d, 4h or 1h, adds to the same directional counter. Changing the bar size never opens a new counter.
+**I9. One counter per asset, not per exchange or bar size.** [v1.3] For the trial counter, what counts is the asset and the kind of exposure (directional or delta-neutral, 5.2.e). The exchange, the quote currency, the instrument (spot or perpetual) and the bar size are not part of it (v1.2 kept the exchange and the market type). Every directional BTC experiment on development data, at 1d, 4h or 1h and on any exchange, adds to the same counter. Changing the exchange or the bar size never opens a new counter. Older names in this repository ("BTCUSDT spot 1d development", "Binance ETHUSDT spot directional", "BTCUSDT delta-neutral carry") are the directional BTC, directional ETH and delta-neutral BTC carry counters.
 
 **I10. Causality checks.** The `assert_causal` check dates of each fold MUST include, besides first / middle / last, at least one decision point of every decision cadence the rule uses (for example a Sunday for a weekly rule) and, for intraday bars, at least one bar that does not open at 00:00 UTC.
 

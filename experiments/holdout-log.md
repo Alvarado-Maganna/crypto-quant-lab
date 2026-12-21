@@ -22,6 +22,25 @@ rule, card), and its result is added right after. An opening that is not logged 
 5. What has been opened becomes **"seen"**; the new holdout starts the next day.
 6. **Every notebook calls `assert_no_holdout`.**
 7. A holdout of 1–2 years answers **"did it collapse?"**, not **"does it have an edge?"** (SE of Sharpe ≈ 1/√years).
+8. *(Added 2026-12-21, protocol v1.3.)*
+   **Closed by default.** Following the process (rule 1, "passed this protocol") is not enough. Only a frozen rule
+   whose phase label is **"indications"** or **"pass"** (`phase_label()`) may open the holdout.
+   - **What is frozen:** one variant, chosen mechanically as the card says before its run; if the card does not say it,
+     the variant chosen in the last expanding walk-forward fold. It takes the card's label as it was given; the label is
+     not recomputed at the opening.
+   - **Window:** the commit that freezes the rule also fixes the first and last day of its holdout window (rule 2 still
+     applies). They never change, whenever the opening is run.
+   - **Exception:** a rule with another label ("nothing" or "not evaluable"), or with no label, stays closed, unless the
+     owner writes an **exception for that one rule**, with its reason, in the table below, **in the same
+     commit that freezes it** and before it is run on any data after 2025-11-30. No later exception is possible. Its
+     window starts the day after that commit and lasts at least 12 months.
+   - An exception changes nothing else: rules 1–7 still apply and the label stays the same. The seen block is not a way
+     around this rule: protocol 1.1.b still forbids choosing or grading a rule on it.
+
+## Exceptions (rule 8)
+
+| Date (UTC) | Rule | Label | Reason | Commit |
+|---|---|---|---|---|
 
 ## Openings
 
