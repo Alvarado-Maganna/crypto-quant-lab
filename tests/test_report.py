@@ -3,7 +3,9 @@
 Values marked HAND were computed outside the repo: they are fixed, with fixed tolerances.
 """
 
+import re
 from functools import partial
+from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -22,6 +24,7 @@ from src.sizing import max_drawdown as sizing_max_drawdown              # noqa: 
 from src.validation import HoldoutViolation                             # noqa: E402
 
 FRAC, USDT = 1e-9, 1e-6
+REPO = Path(__file__).resolve().parents[1]
 
 
 # --- synthetic data ---------------------------------------------------------------------------
@@ -515,9 +518,25 @@ def test_build_report_points_to_search_report():
 
 def test_report_protocol_stamp(full_report):
     md = full_report.to_markdown()
-    assert report.PROTOCOL_VERSION == "1.2"                       # C18: every new report (Phase 6, M2)
-    assert "protocol v1.2" in md and "protocol v1.1" not in md and "protocol v1.0" not in md
-    assert full_report.settings["protocol version"] == "1.2" and full_report.search is None
+    assert report.PROTOCOL_VERSION == "1.3"                       # C18: every new report (Phase 6, M2)
+    assert "protocol v1.3" in md and "protocol v1.1" not in md and "protocol v1.0" not in md
+    assert full_report.settings["protocol version"] == "1.3" and full_report.search is None
+
+
+def test_protocol_version_matches_protocol_and_template():
+    """TC16 (phase 7 plan): the code stamp, the protocol header and the card template name one version.
+
+    The protocol has exactly one line starting with "**Version x.y"; x.y must equal ``report.PROTOCOL_VERSION``.
+    The first line of experiments/TEMPLATE.md and its "Protocol version" field must both say "v" + that version."""
+    v = report.PROTOCOL_VERSION
+    proto = (REPO / "docs" / "evaluation-protocol.md").read_text(encoding="utf-8").splitlines()
+    found = [m.group(1) for line in proto if (m := re.match(r"\*\*Version (\d+\.\d+)\b", line))]
+    assert found == [v]
+    template = (REPO / "experiments" / "TEMPLATE.md").read_text(encoding="utf-8").splitlines()
+    first = re.fullmatch(r"Follows docs/evaluation-protocol\.md v(\d+\.\d+) — complete its checklist\.", template[0])
+    assert first is not None and first.group(1) == v
+    field = [m.group(1) for line in template if (m := re.match(r"- \*\*Protocol version:\*\* v(\d+\.\d+)\b", line))]
+    assert field == [v]
 
 
 def test_drawdown_and_n5_with_missing_days():

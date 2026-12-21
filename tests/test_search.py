@@ -215,11 +215,11 @@ def test_identical_variants_max_of_n_and_markdown(same_three):
     assert set(rnd["max of N, main (N = variants)"]["by_seed"]) == {11, 12}
     assert rnd["max of N, sensitivity (N = counter after)"]["N"] == 7
     md = rep.to_markdown()
-    assert "Search (4.3.a, 5.3)" in md and "protocol v1.2" in md and "protocol v1.0" not in md   # T12; C18
+    assert "Search (4.3.a, 5.3)" in md and "protocol v1.3" in md and "protocol v1.0" not in md   # T12; C18
     assert report.EFFECTIVE_N_NOTE in md
     for k in report.SEARCH_NOT_APPLICABLE_REMOVED:
         assert k not in rep.not_applicable
-    assert rep.settings["protocol version"] == "1.2"
+    assert rep.settings["protocol version"] == "1.3"
 
 
 def test_x2_block_recomputes_v_a_at_costs_x2():

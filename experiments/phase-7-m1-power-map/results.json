@@ -1,0 +1,421 @@
+{
+ "summary": {
+  "P": 0.375,
+  "P_wilson_95": [
+   0.3540413907371333,
+   0.3964378710907262
+  ],
+  "budget": 2,
+  "reference": [
+   "S0",
+   69
+  ],
+  "wilson_z": 1.959964,
+  "by_scenario": {
+   "S0 N=69": {
+    "scenario": "S0",
+    "n_trials": 69,
+    "markets": 2000,
+    "accepted": 750,
+    "share": 0.375,
+    "wilson_95": [
+     0.3540413907371333,
+     0.3964378710907262
+    ],
+    "near_ties": 0,
+    "skipped": 0,
+    "labels": {
+     "nothing": 1250,
+     "indications": 750
+    },
+    "floored_days": 0,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1317,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 899,
+      "of": 2000
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 1998,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1629,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1995,
+      "of": 2000
+     }
+    }
+   },
+   "S0 N=65": {
+    "scenario": "S0",
+    "n_trials": 65,
+    "markets": 2000,
+    "accepted": 764,
+    "share": 0.382,
+    "wilson_95": [
+     0.36095134301029635,
+     0.403501080155203
+    ],
+    "near_ties": 0,
+    "skipped": 0,
+    "labels": {
+     "nothing": 1236,
+     "indications": 764
+    },
+    "floored_days": 0,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1335,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 916,
+      "of": 2000
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 1998,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1629,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1995,
+      "of": 2000
+     }
+    }
+   },
+   "S0 N=80": {
+    "scenario": "S0",
+    "n_trials": 80,
+    "markets": 2000,
+    "accepted": 705,
+    "share": 0.3525,
+    "wilson_95": [
+     0.3318630602969662,
+     0.37370246865990786
+    ],
+    "near_ties": 0,
+    "skipped": 0,
+    "labels": {
+     "nothing": 1295,
+     "indications": 705
+    },
+    "floored_days": 0,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1277,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 854,
+      "of": 2000
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 1998,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1629,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1995,
+      "of": 2000
+     }
+    }
+   },
+   "S1 N=69": {
+    "scenario": "S1",
+    "n_trials": 69,
+    "markets": 2000,
+    "accepted": 0,
+    "share": 0.0,
+    "wilson_95": [
+     0.0,
+     0.0019170473114378062
+    ],
+    "near_ties": 0,
+    "skipped": 1916,
+    "labels": {
+     "nothing": 2000
+    },
+    "floored_days": 1,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 111,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 0,
+      "of": 84
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 1875,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1850,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1675,
+      "of": 2000
+     }
+    }
+   },
+   "S2 N=69": {
+    "scenario": "S2",
+    "n_trials": 69,
+    "markets": 2000,
+    "accepted": 604,
+    "share": 0.302,
+    "wilson_95": [
+     0.28227360653943906,
+     0.3224855441958903
+    ],
+    "near_ties": 0,
+    "skipped": 1271,
+    "labels": {
+     "nothing": 1396,
+     "indications": 604
+    },
+    "floored_days": 0,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1335,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 604,
+      "of": 729
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 1999,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1177,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1993,
+      "of": 2000
+     }
+    }
+   },
+   "S3 N=69": {
+    "scenario": "S3",
+    "n_trials": 69,
+    "markets": 2000,
+    "accepted": 933,
+    "share": 0.4665,
+    "wilson_95": [
+     0.4447212692271384,
+     0.48840717294272795
+    ],
+    "near_ties": 0,
+    "skipped": 738,
+    "labels": {
+     "nothing": 1067,
+     "indications": 933
+    },
+    "floored_days": 1,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1311,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 933,
+      "of": 1262
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1940,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1997,
+      "of": 2000
+     }
+    }
+   },
+   "S4 N=69": {
+    "scenario": "S4",
+    "n_trials": 69,
+    "markets": 2000,
+    "accepted": 782,
+    "share": 0.391,
+    "wilson_95": [
+     0.3698424176727314,
+     0.41257549864116205
+    ],
+    "near_ties": 0,
+    "skipped": 952,
+    "labels": {
+     "nothing": 1218,
+     "indications": 782
+    },
+    "floored_days": 0,
+    "conditions": {
+     "n5_met": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "dsr_min \u2265 0.80": {
+      "pass": 1330,
+      "of": 2000
+     },
+     "pct_max_N \u2265 90": {
+      "pass": 782,
+      "of": 1048
+     },
+     "sharpe_costs_x2 > 0": {
+      "pass": 2000,
+      "of": 2000
+     },
+     "not mixed": {
+      "pass": 1646,
+      "of": 2000
+     },
+     "sharpe_ex_best_year > 0": {
+      "pass": 1998,
+      "of": 2000
+     }
+    }
+   }
+  },
+  "limits": "One rule without a search; daily positions, while the range card uses 4h bars; constant volatility, no skew, no memory in the returns. P describes this invented market, not BTC."
+ },
+ "commit": "7dcfb0d78dc494f15a61a3f0fe8dccf06874b90f",
+ "spec": {
+  "market": {
+   "start": "2020-01-01",
+   "end": "2025-11-30",
+   "bh_sharpe": 1.007,
+   "vol": 0.61,
+   "round_trips": 60,
+   "cost": 0.001,
+   "initial_price": 100.0,
+   "history_days": 1
+  },
+  "scenarios": [
+   {
+    "name": "S0",
+    "index": 0,
+    "p": 0.5,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69,
+     65,
+     80
+    ],
+    "skip": false
+   },
+   {
+    "name": "S1",
+    "index": 1,
+    "p": 0.5,
+    "sharpe": null,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S2",
+    "index": 2,
+    "p": 0.25,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S3",
+    "index": 3,
+    "p": 0.75,
+    "sharpe": 1.5,
+    "tails": "t5",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   },
+   {
+    "name": "S4",
+    "index": 4,
+    "p": 0.5,
+    "sharpe": 1.5,
+    "tails": "normal",
+    "n_trials": [
+     69
+    ],
+    "skip": true
+   }
+  ],
+  "n_markets": 2000,
+  "n_reps": 1000,
+  "root_seed": 20261221,
+  "reference": [
+   "S0",
+   69
+  ],
+  "group": 3000
+ },
+ "versions": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1",
+  "platform": "Windows-11-10.0.26300-SP0"
+ },
+ "environment": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1"
+ },
+ "launches_utc": [
+  "2026-12-21T21:08:55Z"
+ ],
+ "finished_utc": "2026-12-21T22:37:09Z",
+ "markets_csv": "markets.csv"
+}

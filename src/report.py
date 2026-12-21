@@ -37,7 +37,7 @@ and, for ``"4h"`` / ``"1h"``, the audited native 1d bars ``daily_bars`` for benc
 Sharpe, SE, CI, DSR, ``n_obs``, bootstrap, best year and in-sample selection reads the calendar-day rows of
 the run (I3, ``backtest.daily_returns``); exposure, round trips and the spells of benchmarks 3-4 read the
 per-bar table (``result.bars``; C8). Intraday reports add costs × 3 (C15, informative) and the fall inside
-the day (C19, informative). ``PROTOCOL_VERSION`` is "1.2" for every new report (C18).
+the day (C19, informative). ``PROTOCOL_VERSION`` is "1.3" for every new report (1.2 in Phase 6, C18).
 
 No real data: the functions take bars and rules; tests use synthetic prices only. Money in USDT,
 times in UTC.
@@ -69,7 +69,7 @@ MIN_TEST_DAYS = MIN_TEST_YEARS * DAYS_PER_YEAR     # 730 calendar days (3.1.e; B
 RANDOM_BLOCK = 20                    # protocol 6, benchmark 3, non-binary position
 
 MEASURED, ASSUMED, DERIVED = "MEASURED", "ASSUMED", "DERIVED"     # protocol 9.b, verbatim
-PROTOCOL_VERSION = "1.2"             # docs/evaluation-protocol.md version these rules implement (5.5; C18)
+PROTOCOL_VERSION = "1.3"             # docs/evaluation-protocol.md version these rules implement (5.5; C18)
 X3_LABEL = "informative (protocol I8, C15): never an input of the label"
 FALL_LABEL = "informative (C19, not requested by the plan): never changes the label"
 AGREEMENT_NOT_APPLICABLE = ("not applicable (the strategy runs on {bar_size} bars and the SMA(20) on 1d bars, "
