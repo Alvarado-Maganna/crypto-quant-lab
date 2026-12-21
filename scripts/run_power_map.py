@@ -6,11 +6,14 @@ Two modes:
   market (1 process and ``--workers`` processes), the estimated total for S0-S4 without skipping work (S0 with
   N = 65, 69 and 80) and the peak memory. No label, percentile or acceptance is printed.
 - ``--run --expected-head <hash> --out <folder outside the repo>`` (MP17): checks a clean tree and the expected
-  commit, runs S0-S4 (S0 first) and prints only how many markets are done. Each market is saved as one part file
-  as soon as it is graded; if the run stops, launching it again with the same ``--out`` continues with the
-  missing markets (every market has its own seed, MP14, so the result is the same). A folder started at another
-  commit or with another specification is refused. At the end it writes ``results.json`` (summary of MP18,
-  versions, commit, UTC times) and ``markets.csv`` (one row per scenario, N and market) and prints only the path.
+  commit, and that the installed numpy and pandas are the versions pinned in ``requirements.txt``; runs S0-S4
+  (S0 first) and prints only how many markets are done. Each market is saved as one part file as soon as it is
+  graded; if the run stops, launching it again with the same ``--out`` continues with the missing markets (every
+  market has its own seed, MP14, so the result is the same). A folder started at another commit, with another
+  specification or with another Python, numpy or pandas is refused, and so is a part that is missing, extra, or
+  does not match its file name. ``run.json`` logs the UTC time of every launch. At the end it writes
+  ``results.json`` (summary of MP18 with the limits of MP19, versions, commit, UTC times) and ``markets.csv`` (one
+  row per scenario, N and market) and prints only the path.
 
 ``--workers`` (default 4) processes. Windows: the work runs under ``if __name__ == "__main__"``.
 
@@ -44,7 +47,12 @@ import pandas as pd  # noqa: E402
 from src import power_map as pm  # noqa: E402
 
 DEFAULT_WORKERS = 4
-TOY_ROOT = 4242                                           # MP16: another root seed
+REQUIREMENTS = REPO_ROOT / "requirements.txt"
+PINNED = ("numpy", "pandas")                              # MP17: must match requirements.txt
+ENVIRONMENT = ("python", "numpy", "pandas")               # MP17: must not change during a run
+START_MESSAGE = ("Power map run (MP17): keep the laptop plugged in, do not let it sleep, and do not touch the "
+                 "repository until it ends. Prints only how many markets are done.")
+TOY_ROOT = 4242                                          # MP16: another root seed
 TOY_MARKET = pm.MarketSpec(bh_sharpe=0.4, vol=0.30)        # MP16: other parameters
 TOY_TIME = pm.RunSpec(
     market=TOY_MARKET,
@@ -55,7 +63,8 @@ TIME_MARKETS_1, TIME_MARKETS_N = 2, 8                     # markets timed with 1
 
 
 class RunRefused(Exception):
-    """The run cannot start or continue (dirty tree, other commit, folder of another run)."""
+    """The run cannot start, continue or finish (dirty tree, other commit, other environment, folder of another
+    run, a part missing, extra or not matching its name)."""
 
 
 # --- checks -----------------------------------------------------------------------------------------
@@ -116,6 +125,30 @@ def versions() -> dict:
             "platform": platform.platform()}
 
 
+def environment(v: dict) -> dict:
+    """The part of ``versions()`` that must not change during a run (MP17): Python, numpy and pandas."""
+    return {k: v[k] for k in ENVIRONMENT}
+
+
+def pinned_versions(path: Path | None = None) -> dict:
+    """``{"numpy": ..., "pandas": ...}`` as pinned (``name==version``) in ``requirements.txt``."""
+    text = Path(path or REQUIREMENTS).read_text(encoding="utf-8")
+    out = {}
+    for line in text.splitlines():
+        m = re.match(r"\s*([A-Za-z0-9_.-]+)\s*==\s*([^\s#;]+)", line)
+        if m and m.group(1).lower() in PINNED:
+            out[m.group(1).lower()] = m.group(2)
+    return out
+
+
+def check_requirements(v: dict, path: Path | None = None) -> None:
+    """MP17: the installed numpy and pandas are the versions pinned in ``requirements.txt``."""
+    pins = pinned_versions(path)
+    for name in PINNED:
+        if pins.get(name) != v[name]:
+            raise RunRefused(f"{name} {v[name]} is installed, requirements.txt pins {pins.get(name)}")
+
+
 def utc_now() -> str:
     return pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -126,23 +159,31 @@ def run_map(out: Path, spec: pm.RunSpec, *, commit: str, workers: int = DEFAULT_
             stop_after=None) -> Path | None:
     """Grade every (scenario, market) of ``spec`` that has no part file in ``out`` yet, then write the results.
 
-    ``commit``: the commit of the code (checked by the caller); the folder's ``run.json`` keeps it, and a folder
-    started with another commit or specification raises ``RunRefused``. Scenarios in their order (the reference
+    ``commit``: the commit of the code (checked by the caller). Before anything, the installed numpy and pandas
+    must be the pins of ``requirements.txt``. The folder's ``run.json`` keeps the commit, the specification, the
+    environment (Python, numpy, pandas) and the UTC time of every launch (``launches_utc``); a folder started with
+    another commit, specification or environment raises ``RunRefused``. Scenarios in their order (the reference
     first), markets in order. ``progress`` receives only "markets done: k / total". ``stop_after`` (tests only):
     stop after that many new markets, as a cut would. An error in any market stops the run (MP11): nothing is
     written for it. Returns the path of ``results.json``, or None if stopped."""
+    v = versions()
+    check_requirements(v)
+    env = environment(v)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / "run.json"
-    want = {"commit": commit, "spec": spec_dict(spec)}
+    want = {"commit": commit, "spec": spec_dict(spec), "environment": env}
     if manifest.exists():
         have = json.loads(manifest.read_text(encoding="utf-8"))
         if have.get("commit") != commit:
             raise RunRefused(f"{out} was started at commit {have.get('commit')}, not {commit}")
         if have.get("spec") != want["spec"]:
             raise RunRefused(f"{out} was started with another specification")
+        if have.get("environment") != env:
+            raise RunRefused(f"{out} was started with {have.get('environment')}, this is {env}")
+        write_json(manifest, {**have, "launches_utc": [*have.get("launches_utc", []), utc_now()]})
     else:
-        write_json(manifest, {**want, "started_utc": utc_now()})
+        write_json(manifest, {**want, "platform": v["platform"], "launches_utc": [utc_now()]})
     all_tasks = [(sc.name, i) for sc in spec.scenarios for i in range(spec.n_markets)]
     todo = [t for t in all_tasks if not part_path(out, *t).exists()]
     total, done = len(all_tasks), len(all_tasks) - len(todo)
@@ -152,7 +193,8 @@ def run_map(out: Path, spec: pm.RunSpec, *, commit: str, workers: int = DEFAULT_
 
     def save(task, rows):
         nonlocal done, new
-        write_json(part_path(out, *task), {"commit": commit, "scenario": task[0], "market": task[1], "rows": rows})
+        write_json(part_path(out, *task), {"commit": commit, "environment": env, "scenario": task[0],
+                                           "market": task[1], "rows": rows})
         done += 1
         new += 1
         if done % every == 0 or done == total:
@@ -182,20 +224,45 @@ def run_map(out: Path, spec: pm.RunSpec, *, commit: str, workers: int = DEFAULT_
 
 
 def finish(out: Path, spec: pm.RunSpec, *, commit: str) -> Path:
-    """Read every part (each must carry ``commit``), write ``markets.csv`` and ``results.json``; return the path."""
+    """Read every part, write ``markets.csv`` and ``results.json``; return the path.
+
+    Refused (``RunRefused``) if this process's environment is not the one of ``run.json``, if a part file is
+    missing or is not one of the specification (an extra scenario or market), or if a part was made at another
+    commit or environment, or its scenario, market, rows or set of N do not match its file name and the
+    specification."""
+    manifest = json.loads((out / "run.json").read_text(encoding="utf-8"))
+    v = versions()
+    env = environment(v)
+    if manifest.get("environment") != env:
+        raise RunRefused(f"{out} was started with {manifest.get('environment')}, this is {env}")
+    expected = {part_path(out, sc.name, i).resolve() for sc in spec.scenarios for i in range(spec.n_markets)}
+    found = {p.resolve() for p in (out / "parts").rglob("*")} if (out / "parts").exists() else set()
+    extra = sorted(str(p) for p in found - expected if not p.is_dir())
+    if extra:
+        raise RunRefused(f"part files that are not in the specification: {extra[:5]}")
     rows = []
     for sc in spec.scenarios:
+        n_set = sorted(int(n) for n in sc.n_trials)
         for i in range(spec.n_markets):
-            part = json.loads(part_path(out, sc.name, i).read_text(encoding="utf-8"))
+            path = part_path(out, sc.name, i)
+            if not path.exists():
+                raise RunRefused(f"part {sc.name}/{i} is missing")
+            part = json.loads(path.read_text(encoding="utf-8"))
             if part.get("commit") != commit:
                 raise RunRefused(f"part {sc.name}/{i} was made at commit {part.get('commit')}, not {commit}")
-            rows.extend(part["rows"])
+            if part.get("environment") != env:
+                raise RunRefused(f"part {sc.name}/{i} was made with {part.get('environment')}, this is {env}")
+            prs = part.get("rows", [])
+            if (part.get("scenario") != sc.name or part.get("market") != i
+                    or any(r.get("scenario") != sc.name or r.get("market") != i for r in prs)
+                    or sorted(int(r.get("n_trials", -1)) for r in prs) != n_set):
+                raise RunRefused(f"part {path.name} in {sc.name} does not match its name or the specification")
+            rows.extend(prs)
     df = pd.DataFrame(rows)
     df.to_csv(out / "markets.csv", index=False, lineterminator="\n")
-    manifest = json.loads((out / "run.json").read_text(encoding="utf-8"))
     results = {"summary": pm.summarize(rows, spec), "commit": commit, "spec": spec_dict(spec),
-               "versions": versions(), "started_utc": manifest.get("started_utc"), "finished_utc": utc_now(),
-               "markets_csv": "markets.csv"}
+               "versions": v, "environment": env, "launches_utc": manifest.get("launches_utc"),
+               "finished_utc": utc_now(), "markets_csv": "markets.csv"}
     path = out / "results.json"
     write_json(path, results)
     return path
@@ -262,6 +329,7 @@ def main(argv=None):
         ap.error("--run needs --expected-head and --out")
     commit = check_repo(REPO_ROOT, args.expected_head)
     out = check_out_dir(Path(args.out))
+    print(START_MESSAGE)
     path = run_map(out, pm.REFERENCE, commit=commit, workers=args.workers)
     print(f"written: {path}")
     return 0

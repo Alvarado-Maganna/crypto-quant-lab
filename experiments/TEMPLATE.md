@@ -45,7 +45,8 @@ them only outputs, execution counts and metadata may change.
 - **Frequency and window (UTC):**
 - **Known data issues** *(gaps, timestamp units, delistings / survivorship):*
 - **In-sample:** YYYY-MM-DD → YYYY-MM-DD
-- **Out-of-sample (final test = the holdout, protocol section 10):** YYYY-MM-DD → YYYY-MM-DD — *touched exactly once, at the end.*
+- **Out-of-sample (test days inside the development block, protocol section 4):** YYYY-MM-DD → YYYY-MM-DD
+- **Holdout (protocol section 10):** *not touched. Closed by default: only a frozen rule labelled "indications" or "pass", or one with an exception written in the commit that freezes it, may open it, once, inside the window fixed in that commit (rule 8).*
 - **Validation inside in-sample** *(if anything is fitted: walk-forward / purged CV; label horizon in bars and embargo length):*
 
 ### 3b. Exact dates *(added in Phase 4)*

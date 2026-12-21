@@ -12,8 +12,8 @@ What lives here (each docstring names its decision):
 - **Fast random strategies** (MP8): ``draw_lengths``, ``fast_accounts``, ``fast_random_sharpes``. The only part
   not computed by the engine; tests compare it with ``report.random_sharpes`` and ``backtest.run_positions``.
 - **Grading one market** (MP7, MP9-MP11, MP15): ``grade_market``, with the engine (``src/backtest.py``,
-  ``src/report.py``) and ``verdict.phase_label`` itself.
-- **Summary** (MP18): ``wilson``, ``budget``, ``summarize``.
+  ``src/report.py``) and ``verdict.phase_label`` itself; a near tie is decided by the engine (MP9).
+- **Summary** (MP18, MP19): ``wilson``, ``budget``, ``summarize``, ``LIMITS``.
 - **Timing helpers** of ``scripts/run_power_map.py --time``: ``peak_memory_mb``, ``grade_task_timed``.
 - **Run specification**: ``MarketSpec``, ``Scenario``, ``RunSpec``, ``REFERENCE`` (S0-S4) and ``grade_task``
   (one scenario and one market, the unit of work of ``scripts/run_power_map.py``).
@@ -48,6 +48,8 @@ CALIBRATION_TOL = 1e-12              # the three equations of MP2 hold to this (
 PLACEHOLDER = "placeholder (MP10): always fails"
 CONDITIONS = ("n5_met", "dsr_min ≥ 0.80", "pct_max_N ≥ 90", "sharpe_costs_x2 > 0", "not mixed",
               "sharpe_ex_best_year > 0")   # rule 3 of D10, the names of verdict.phase_label
+LIMITS = ("One rule without a search; daily positions, while the range card uses 4h bars; constant volatility, "
+          "no skew, no memory in the returns. P describes this invented market, not BTC.")   # MP19, as written
 
 
 # --- 1. Run specification --------------------------------------------------------------------------
@@ -343,9 +345,12 @@ def fast_accounts(price, lengths, states, *, cost_scale=1.0, initial=INITIAL) ->
     mean / std (ddof 1) × √365 over the T days.
 
     Days inside a spell (not the day of the buy, not the last day of a forced exit) are summed with cumulative sums.
-    Their exact return is r_j / (1 + u_j), u_j = h / p_j, h = cash / quantity (the cash left after the buy); it is
-    expanded to second order in u (u is below 1e-6 here: the cash left is a difference of two costs), so the error
-    is O(u³) and below double precision. The reference kernel of the prompt used r_j (u = 0)."""
+    Their exact return is r_j / (1 + u_j), u_j = h / p_j, h = cash / quantity (the cash left after the buy, fixed
+    for the spell); it is expanded to second order in u, so the error is O(u³). u is small because the cash left is
+    a difference of two costs, but it grows as 1 / price inside a spell (h is fixed, p_j moves). Dropping the u
+    terms (u = 0) leaves a gap of about 1e-8 in Sharpe when the balance is between 10,000 and 1,000,000 USDT; the
+    first-order term closes it. The u² terms are below double precision on every case tried, so no test can check
+    them."""
     price = np.asarray(price, dtype=float)
     lengths = np.asarray(lengths, dtype=np.int64)
     states = np.asarray(states, dtype=float)
@@ -461,9 +466,12 @@ def grade_market(mk: Market, *, n_trials, n_reps, skip=False, market: MarketSpec
     the report's rule), on the same window; annual Sharpe (``report.annual_sharpe``), "mixed" against buy and hold
     (``report.is_mixed``, plan TC9), Sharpe without the best year (``report.sharpe_ex_best_year``), N5
     (``report.min_sample_check``) and the DSR (``report.dsr_block``, N = each N, a floor counter). The only fast
-    part is the maximum of N random (``fast_random_sharpes``, seed ``mk.strategy_seed``). Accepted = the label of
-    ``label_of`` is "indications" and there is no near tie (MP9). ``skip`` (MP15): when even a percentile of 100
-    does not give "indications", the random strategies are not simulated and the market is not accepted."""
+    part is the maximum of N random (``fast_random_sharpes``, seed ``mk.strategy_seed``, costs × 1). Near tie
+    (MP9): the maxima of that N are computed again by the engine (``report.random_sharpes`` on the same candles,
+    executed position, window, N, repetitions and seed, costs × 1: the same paths), and that percentile decides.
+    The row keeps ``near_tie``, the fast percentile (``pct_fast``) and the deciding one (``pct``). Accepted = the
+    label of ``label_of`` is "indications" (MP10). ``skip`` (MP15): when even a percentile of 100 does not give
+    "indications", the random strategies are not simulated and the market is not accepted."""
     start, end = market.start_ts, market.end_ts
     target = {"spot": mk.target}
     strat = backtest.run_positions(mk.bars, target, start, end, initial=INITIAL)
@@ -495,16 +503,26 @@ def grade_market(mk: Market, *, n_trials, n_reps, skip=False, market: MarketSpec
                "n5_met": not n5["inconclusive_forced"], "dsr_min": dsr, "time_in_market": float(mk.position.mean()),
                "n_floored": mk.n_floored}
         if skip and best != "indications":
-            row.update(skipped=True, pct=None, pct_maxima_up=None, pct_maxima_down=None, near_tie=False,
-                       label=best, accepted=False)
+            row.update(skipped=True, pct=None, pct_fast=None, pct_maxima_up=None, pct_maxima_down=None,
+                       near_tie=False, label=best, accepted=False)
         else:
-            sims, _ = fast_random_sharpes(price, mk.position, n_strategies=int(n), n_reps=n_reps,
-                                          seed=mk.strategy_seed, group=group)
+            seed = mk.strategy_seed
+            sims, _ = fast_random_sharpes(price, mk.position, n_strategies=int(n), n_reps=n_reps, seed=seed,
+                                          cost_scale=1.0, group=group)
             maxima = report.max_of_n(sims)
             _finite("maxima of N random", maxima)
             dec = percentile_decision(sr, maxima)
-            label = label_of(pct_max_n=dec["pct"], **common)["label"]
-            row.update(skipped=False, **dec, label=label, accepted=bool(label == "indications" and not dec["near_tie"]))
+            pct = dec["pct"]
+            if dec["near_tie"]:                                         # MP9: the engine decides
+                engine = report.random_sharpes(mk.bars, strat.bars["executed_position"], start, end,
+                                               n_strategies=int(n), n_reps=n_reps, seed=seed, cost_scale=1.0)
+                engine_maxima = report.max_of_n(engine)
+                _finite("maxima of N random (engine)", engine_maxima)
+                pct = report.percentile_below(sr, engine_maxima)
+            label = label_of(pct_max_n=pct, **common)["label"]
+            row.update(skipped=False, strategy_seed=seed, pct=pct, pct_fast=dec["pct"],
+                       pct_maxima_up=dec["pct_maxima_up"], pct_maxima_down=dec["pct_maxima_down"],
+                       near_tie=dec["near_tie"], label=label, accepted=bool(label == "indications"))
         row.update(conditions(row))
         rows.append(row)
     return rows
@@ -595,8 +613,19 @@ def budget(p, low, high) -> int:
 def summarize(rows, spec: RunSpec) -> dict:
     """The summary of MP18 from the rows of every market: per scenario and N, the accepted share with its Wilson
     interval, near ties (MP9), skipped markets (MP15), floored days (MP4) and the pass rate of each condition of
-    rule 3; for the reference (scenario, N), P, its interval and the budget."""
+    rule 3; for the reference (scenario, N), P, its interval and the budget; and the limits of MP19.
+
+    Every (scenario, N) of ``spec`` must have exactly ``spec.n_markets`` rows, for the distinct markets
+    0 … n_markets - 1, and there must be no other (scenario, N): a missing, repeated or unknown market raises
+    ``ValueError``."""
     df = pd.DataFrame(rows)
+    want = {(sc.name, int(n)) for sc in spec.scenarios for n in sc.n_trials}
+    have = set(zip(df["scenario"], df["n_trials"].astype(int))) if len(df) else set()
+    if have != want:
+        raise ValueError(f"(scenario, N) groups {sorted(have)} are not those of the specification {sorted(want)}")
+    for (name, n), g in df.groupby(["scenario", "n_trials"], sort=False):
+        if len(g) != spec.n_markets or sorted(g["market"].astype(int)) != list(range(spec.n_markets)):
+            raise ValueError(f"{name} N={int(n)}: the markets are not exactly 0 … {spec.n_markets - 1}")
     out = {}
     for (name, n), g in df.groupby(["scenario", "n_trials"], sort=False):
         k, m = int(g["accepted"].sum()), len(g)
@@ -613,4 +642,4 @@ def summarize(rows, spec: RunSpec) -> dict:
     ref = out[f"{spec.reference[0]} N={spec.reference[1]}"]
     p, (lo, hi) = ref["share"], ref["wilson_95"]
     return {"P": p, "P_wilson_95": [lo, hi], "budget": budget(p, lo, hi), "reference": list(spec.reference),
-            "wilson_z": WILSON_Z, "by_scenario": out}
+            "wilson_z": WILSON_Z, "by_scenario": out, "limits": LIMITS}

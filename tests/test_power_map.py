@@ -2,9 +2,10 @@
 
 Toy markets only (MP16): other parameters (buy and hold Sharpe 0.4, volatility 30 %, rule Sharpe 0.6 or 3.0, 40 % of
 the time in the market, or hand-made paths) and other root seeds (777, 4242, ...). No market of S0-S4 is drawn or
-graded here. The only test that uses the reference inputs (``test_calibration_long_series``) checks the calibration
-of MP2 / MP5 on long series with another root seed: Sharpe, volatility, time in the market and round trips only,
-never a DSR, a percentile or a label. No file in data/ is read.
+graded here. The exception of MP16: ``test_calibration_equations`` and ``test_calibration_long_series`` use the
+reference inputs to check the calibration of MP2 / MP5 (the equations, and long series with another root seed:
+Sharpe, volatility, time in the market and round trips only), never a DSR, a percentile or a label. No file in
+data/ is read.
 
 Values marked HAND were computed outside the repo.
 """
@@ -140,6 +141,17 @@ def test_fast_matches_engine_full_window_toy_market():
         assert d_sr <= SHARPE_TOL and d_bal <= BALANCE_TOL
 
 
+@pytest.mark.parametrize("scale", [1.0, 2.0])
+def test_fast_matches_engine_long_high_volatility_large_balances(scale):
+    """A toy series of the full window (2,160 days), annual volatility about 114 %, and final balances above
+    1,000,000 USDT on every path, at costs × 1 and × 2."""
+    r = toy_returns(TOY, 10, drift=0.012, vol=0.06)
+    assert r.std() * np.sqrt(365) > 1.0
+    d_sr, d_bal, bal = compare(r, blocks(TOY.n_days, VARIED), TOY, n_strategies=3, n_reps=2, seed=13,
+                               cost_scale=scale)
+    assert d_sr <= SHARPE_TOL and d_bal <= BALANCE_TOL and bal.min() > 1_000_000
+
+
 def test_leftover_cash_is_what_the_reference_kernel_missed():
     """With balances between 10,000 and 1,000,000 USDT the spread term makes the cash left after a buy > 0; the
     corrected kernel stays at the engine's numbers (here below 1e-12), far inside the 1e-6 of MP8."""
@@ -175,16 +187,28 @@ def test_fast_refuses_bad_inputs():
 
 # --- end to end against build_report + phase_label_inputs + phase_label ------------------------------
 
-E2E_CASES = [(pm.Scenario("edge", 50, 0.4, 3.0, "t5", (4,), skip=False), 0, E2E, "indications"),
-             (pm.Scenario("edge", 50, 0.4, 3.0, "t5", (4,), skip=False), 1, E2E, "indications"),
-             (pm.Scenario("none", 51, 0.4, None, "normal", (4,), skip=False), 0, E2E, "nothing"),
+def _mid(sharpe):
+    return pm.Scenario("mid", 53, 0.4, sharpe, "t5", (4,), skip=False)
+
+
+# (scenario, market, market spec, expected label, property of the case written as an assert below)
+E2E_CASES = [(pm.Scenario("edge", 50, 0.4, 3.0, "t5", (4,), skip=False), 0, E2E, "indications", None),
+             (pm.Scenario("edge", 50, 0.4, 3.0, "t5", (4,), skip=False), 1, E2E, "indications", None),
+             (pm.Scenario("none", 51, 0.4, None, "normal", (4,), skip=False), 0, E2E, "nothing", None),
              (pm.Scenario("few", 52, 0.4, 3.0, "t5", (4,), skip=False), 0,
-              pm.MarketSpec(bh_sharpe=0.4, vol=0.30, history_days=25, round_trips=12), "not evaluable")]
+              pm.MarketSpec(bh_sharpe=0.4, vol=0.30, history_days=25, round_trips=12), "not evaluable", None),
+             (_mid(0.6), 0, E2E, "nothing", "percentile strictly between 0 and 100"),
+             (_mid(0.6), 5, E2E, "nothing", "percentile strictly between 0 and 100"),
+             (_mid(0.9), 0, E2E, "nothing", "percentile strictly between 0 and 100"),
+             (_mid(0.6), 2, E2E, "nothing", "mixed"),
+             (_mid(0.6), 4, E2E, "indications", None),
+             (_mid(0.6), 16, E2E, "nothing", "buy and hold between the Sharpe x1 and x2"),
+             (_mid(0.6), 10, E2E, "nothing", "buy and hold between the Sharpe x1 and x2")]
 
 
 @pytest.mark.parametrize("case", range(len(E2E_CASES)))
 def test_end_to_end_matches_build_report(case):
-    sc, i, market, expected = E2E_CASES[case]
+    sc, i, market, expected, prop = E2E_CASES[case]
     n, reps = sc.n_trials[0], 40
     mk = pm.draw_market(sc, i, market=market, root=TOY_ROOT)
     with warnings.catch_warnings():
@@ -194,9 +218,15 @@ def test_end_to_end_matches_build_report(case):
     inp = vd.phase_label_inputs(rep, mk.bars, n_final=n)
     lab = vd.phase_label(run_status=vd.RUN, verdict=pm.placeholder_verdict(rep.n5, rep.base["mixed"]["mixed"]), **inp)
     row = pm.grade_market(mk, n_trials=(n,), n_reps=reps, market=market)[0]
+    if prop == "percentile strictly between 0 and 100":
+        assert 0 < inp["pct_max_n"] < 100
+    elif prop == "mixed":
+        assert bool(rep.base["mixed"]["mixed"])
+    elif prop == "buy and hold between the Sharpe x1 and x2":                # "mixed" must use the Sharpe x1
+        assert (row["sharpe"] - row["sharpe_bh"]) * (inp["sharpe_costs_x2"] - row["sharpe_bh"]) < 0
     assert row["label"] == lab["label"] == expected
     assert row["accepted"] == (expected == "indications")
-    assert row["pct"] == inp["pct_max_n"]
+    assert row["pct"] == inp["pct_max_n"] and not row["near_tie"] and row["pct_fast"] == row["pct"]
     for mine, theirs in ((row["dsr_min"], inp["dsr_min"]), (row["sharpe_costs_x2"], inp["sharpe_costs_x2"]),
                          (row["sharpe_ex_best_year"], inp["sharpe_ex_best_year"]),
                          (row["sharpe"], rep.base["rows"]["strategy"]["sharpe"])):
@@ -243,15 +273,66 @@ def test_near_tie():
     assert far["pct"] == 90.0 and not far["near_tie"]
 
 
-def test_near_tie_is_not_accepted(monkeypatch):
-    sc, i, market, _ = E2E_CASES[0]
+def test_near_tie_is_decided_by_the_engine_both_ways(monkeypatch):
+    """MP9: a forced near tie calls ``report.random_sharpes`` (same seed, N, repetitions, costs × 1) and its
+    percentile decides: the engine can turn "indications" into "nothing" and "nothing" into "indications"."""
+    sc, i, market, *_ = E2E_CASES[0]
     mk = pm.draw_market(sc, i, market=market, root=TOY_ROOT)
+    base = pm.grade_market(mk, n_trials=(4,), n_reps=40, market=market)[0]
+    assert base["accepted"] and base["pct"] == base["pct_fast"] == 100.0 and not base["near_tie"]
+    real_decision, real_engine = pm.percentile_decision, report.random_sharpes
+    monkeypatch.setattr(pm, "percentile_decision", lambda s, m: {**real_decision(s, m), "near_tie": True})
+    calls = []
+
+    def spy(*a, **k):
+        calls.append(k)
+        return real_engine(*a, **k)
+    monkeypatch.setattr(report, "random_sharpes", spy)
     row = pm.grade_market(mk, n_trials=(4,), n_reps=40, market=market)[0]
-    assert row["accepted"]
-    real = pm.percentile_decision
-    monkeypatch.setattr(pm, "percentile_decision", lambda s, m: {**real(s, m), "near_tie": True})
+    assert len(calls) == 1 and calls[0]["seed"] == mk.strategy_seed and calls[0]["n_strategies"] == 4
+    assert calls[0]["n_reps"] == 40 and calls[0].get("cost_scale", 1.0) == 1.0
+    assert row["near_tie"] and row["pct"] == 100.0 and row["label"] == "indications" and row["accepted"]
+    # the engine says no: its maxima beat the strategy
+    monkeypatch.setattr(report, "random_sharpes", lambda *a, **k: np.full((40, 4), 1e9))
     row = pm.grade_market(mk, n_trials=(4,), n_reps=40, market=market)[0]
-    assert row["label"] == "indications" and row["near_tie"] and not row["accepted"]
+    assert row["pct_fast"] == 100.0 and row["pct"] == 0.0 and row["label"] == "nothing" and not row["accepted"]
+    # the engine says yes: the fast maxima beat the strategy, the engine's do not
+    monkeypatch.setattr(report, "random_sharpes", real_engine)
+    monkeypatch.setattr(pm, "fast_random_sharpes",
+                        lambda *a, **k: (np.full((40, 4), 1e9), np.full((40, 4), 1e9)))
+    row = pm.grade_market(mk, n_trials=(4,), n_reps=40, market=market)[0]
+    assert row["pct_fast"] == 0.0 and row["pct"] == 100.0 and row["label"] == "indications" and row["accepted"]
+
+
+def test_maxima_come_from_the_strategy_seed_for_each_n(monkeypatch):
+    """MP14: for N = 3, 4 and 6 the random strategies use the same integer seed ``strategy_seed``, that N, those
+    repetitions and costs × 1; the fast percentile of each row is the one of those maxima."""
+    sc, i = _mid(0.6), 0
+    mk = pm.draw_market(sc, i, market=E2E, root=TOY_ROOT)
+    real_fast, calls = pm.fast_random_sharpes, []
+
+    def spy(*a, **k):
+        calls.append(k)
+        return real_fast(*a, **k)
+    monkeypatch.setattr(pm, "fast_random_sharpes", spy)
+    rows = pm.grade_market(mk, n_trials=(3, 4, 6), n_reps=30, market=E2E)
+    assert [c["n_strategies"] for c in calls] == [3, 4, 6]
+    for c in calls:
+        assert c["seed"] == mk.strategy_seed and c["n_reps"] == 30 and c.get("cost_scale", 1.0) == 1.0
+    price = mk.bars.loc[E2E.start_ts:E2E.end_ts, "open"].to_numpy()
+    for row, n in zip(rows, (3, 4, 6)):
+        assert row["n_trials"] == n and row["strategy_seed"] == mk.strategy_seed
+        sims, _ = real_fast(price, mk.position, n_strategies=n, n_reps=30, seed=mk.strategy_seed)
+        assert row["pct_fast"] == report.percentile_below(row["sharpe"], report.max_of_n(sims))
+    assert any(0 < row["pct_fast"] < 100 for row in rows)                # the percentile is not at an end
+
+
+@pytest.mark.parametrize("p", [0.25, 0.75])
+def test_first_day_is_in_the_market_with_probability_p(p):
+    """MP5: over 4,000 toy markets the share that start in the market is p (within 4 standard errors)."""
+    cal = pm.calibrate(p, 0.6, TOY)
+    first = np.array([pm.draw_position(pm.market_seeds(9, i, TOY_ROOT)[0], cal, TOY.n_days)[0] for i in range(4_000)])
+    assert abs(first.mean() - p) < 4 * np.sqrt(p * (1 - p) / len(first))
 
 
 def test_skipping_work_does_not_change_the_answer():
@@ -277,7 +358,7 @@ def test_errors_and_nan_stop(monkeypatch):
         pm.label_of(n5=N5_OK, mixed=False, **{**GOOD, "dsr_min": float("nan")})
     with pytest.raises(FloatingPointError):
         pm._finite("x", [1.0, np.nan])
-    sc, i, market, _ = E2E_CASES[0]
+    sc, i, market, *_ = E2E_CASES[0]
     mk = pm.draw_market(sc, i, market=market, root=TOY_ROOT)
     monkeypatch.setattr(report, "dsr_block", lambda *a, **k: {"dsr_min": float("nan")})
     with pytest.raises(FloatingPointError):
@@ -400,13 +481,24 @@ def test_summarize_counts():
     base = {"scenario": "A", "n_trials": 3, "n5_met": True, "dsr_min": 0.9, "sharpe_costs_x2": 1.0, "mixed": False,
             "sharpe_ex_best_year": 1.0, "skipped": False, "n_floored": 0}
     rows = [{**base, "market": 0, "pct": 95.0, "near_tie": False, "label": "indications", "accepted": True},
-            {**base, "market": 1, "pct": 95.0, "near_tie": True, "label": "indications", "accepted": False},
+            {**base, "market": 1, "pct": 95.0, "near_tie": True, "label": "nothing", "accepted": False},
             {**base, "market": 2, "pct": 50.0, "near_tie": False, "label": "nothing", "accepted": False, "n_floored": 2}]
     rows = [{**r, **pm.conditions(r)} for r in rows]
     s = pm.summarize(rows, spec)
     a = s["by_scenario"]["A N=3"]
     assert s["P"] == pytest.approx(1 / 3) and a["accepted"] == 1 and a["near_ties"] == 1 and a["floored_days"] == 2
     assert a["conditions"]["pct_max_N ≥ 90"] == {"pass": 2, "of": 3} and s["budget"] == 1
+    assert s["limits"] == pm.LIMITS and "not BTC" in s["limits"]                       # MP19
+    with pytest.raises(ValueError):
+        pm.summarize(rows[:2], spec)                                                  # a market missing
+    with pytest.raises(ValueError):
+        pm.summarize([rows[0], rows[0], rows[2]], spec)                               # a market repeated
+    with pytest.raises(ValueError):
+        pm.summarize(rows + [rows[0]], spec)                                          # one too many
+    with pytest.raises(ValueError):
+        pm.summarize(rows + [{**rows[0], "scenario": "B"}], spec)                     # a group not in the spec
+    with pytest.raises(ValueError):
+        pm.summarize([{**r, "n_trials": 4} for r in rows], spec)                      # the N of the spec missing
 
 
 def test_peak_memory_is_measured():
@@ -456,7 +548,13 @@ def test_run_continues_after_a_cut_and_matches_one_and_several_processes(tmp_pat
         assert ra["summary"] == rb["summary"]
     assert len(a) == 3 * 2 + 3 and list(a["scenario"].unique()) == ["T0", "T1"]
     assert ra["commit"] == COMMIT and set(ra["versions"]) >= {"python", "numpy", "pandas"}
-    assert ra["started_utc"] and ra["finished_utc"] and ra["summary"]["reference"] == ["T0", 3]
+    assert ra["environment"] == LAUNCHER.environment(LAUNCHER.versions())
+    assert ra["finished_utc"] and ra["summary"]["reference"] == ["T0", 3] and ra["summary"]["limits"] == pm.LIMITS
+    assert len(ra["launches_utc"]) == 1 and len(rb["launches_utc"]) == 1                # "many": one launch
+    manifest = json.loads((cut / "run.json").read_text(encoding="utf-8"))
+    assert len(manifest["launches_utc"]) == 2 and manifest["environment"] == ra["environment"]
+    part = json.loads(next((cut / "parts").rglob("*.json")).read_text(encoding="utf-8"))
+    assert part["environment"] == ra["environment"]
 
 
 def test_run_refuses_another_commit_or_specification(tmp_path):
@@ -472,6 +570,86 @@ def test_run_refuses_another_commit_or_specification(tmp_path):
     part.write_text(json.dumps({**data, "commit": "c" * 40}), encoding="utf-8")
     with pytest.raises(LAUNCHER.RunRefused):
         LAUNCHER.run_map(out, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None)
+
+
+def _fake_requirements(tmp_path, numpy, pandas):
+    path = tmp_path / "requirements.txt"
+    path.write_text(f"pandas=={pandas}   # x\nnumpy=={numpy}      # y\npytest==1.0\n", encoding="utf-8")
+    return path
+
+
+def test_requirements_are_checked_before_anything(tmp_path, monkeypatch):
+    real = LAUNCHER.versions()
+    assert LAUNCHER.pinned_versions(_fake_requirements(tmp_path, "1.2.3", "4.5.6")) == {"numpy": "1.2.3",
+                                                                                         "pandas": "4.5.6"}
+    monkeypatch.setattr(LAUNCHER, "REQUIREMENTS", _fake_requirements(tmp_path, "0.0.0", real["pandas"]))
+    out = tmp_path / "never"
+    with pytest.raises(LAUNCHER.RunRefused):
+        LAUNCHER.run_map(out, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None)
+    assert not out.exists()
+    monkeypatch.setattr(LAUNCHER, "REQUIREMENTS", _fake_requirements(tmp_path, real["numpy"], "0.0.0"))
+    with pytest.raises(LAUNCHER.RunRefused):
+        LAUNCHER.check_requirements(real)
+
+
+@pytest.mark.parametrize("changed", ["python", "numpy", "pandas"])
+def test_run_refuses_to_continue_or_finish_with_another_environment(tmp_path, monkeypatch, changed):
+    real = LAUNCHER.versions()
+    cut, done = tmp_path / "cut", tmp_path / "done"
+    LAUNCHER.run_map(cut, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None, stop_after=1)
+    LAUNCHER.run_map(done, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None)
+    other = {**real, changed: "0.0.0"}
+    monkeypatch.setattr(LAUNCHER, "versions", lambda: other)
+    monkeypatch.setattr(LAUNCHER, "REQUIREMENTS", _fake_requirements(tmp_path, other["numpy"], other["pandas"]))
+    with pytest.raises(LAUNCHER.RunRefused):                                      # continue
+        LAUNCHER.run_map(cut, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None)
+    with pytest.raises(LAUNCHER.RunRefused):                                      # finish
+        LAUNCHER.finish(done, TOY_RUN, commit=COMMIT)
+    monkeypatch.setattr(LAUNCHER, "versions", lambda: real)                       # a part of another environment
+    part = done / "parts" / "T1" / "00001.json"
+    part.write_text(json.dumps({**json.loads(part.read_text(encoding="utf-8")),
+                                "environment": LAUNCHER.environment(other)}), encoding="utf-8")
+    with pytest.raises(LAUNCHER.RunRefused):
+        LAUNCHER.finish(done, TOY_RUN, commit=COMMIT)
+
+
+def test_finish_refuses_a_part_missing_extra_repeated_or_renamed(tmp_path):
+    out = tmp_path / "r"
+    LAUNCHER.run_map(out, TOY_RUN, commit=COMMIT, workers=1, progress=lambda m: None)
+    parts = out / "parts"
+    original = {p: p.read_bytes() for p in parts.rglob("*.json")}
+
+    def restore():
+        for p in list(parts.rglob("*.json")):
+            if p not in original:
+                p.unlink()
+        for p, b in original.items():
+            p.write_bytes(b)
+        LAUNCHER.finish(out, TOY_RUN, commit=COMMIT)                              # the folder is good again
+
+    def refused():
+        with pytest.raises(LAUNCHER.RunRefused):
+            LAUNCHER.finish(out, TOY_RUN, commit=COMMIT)
+        restore()
+
+    (parts / "T0" / "00001.json").write_bytes(original[parts / "T0" / "00000.json"])   # copied with another name
+    refused()
+    (parts / "T1" / "00000.json").write_bytes(original[parts / "T0" / "00000.json"])   # into another scenario
+    refused()
+    (parts / "T0" / "00003.json").write_bytes(original[parts / "T0" / "00000.json"])   # repeated, an extra market
+    refused()
+    (parts / "T9").mkdir()
+    (parts / "T9" / "00000.json").write_bytes(original[parts / "T0" / "00000.json"])   # a scenario not in the spec
+    refused()
+    (parts / "T9").rmdir()
+    (parts / "T1" / "00002.json").unlink()                                             # missing
+    refused()
+    data = json.loads(original[parts / "T0" / "00002.json"])
+    (parts / "T0" / "00002.json").write_text(json.dumps({**data, "rows": data["rows"][:1]}), encoding="utf-8")
+    refused()                                                                          # an N missing
+    (parts / "T0" / "00002.json").write_text(json.dumps({**data, "rows": data["rows"] + data["rows"][:1]}),
+                                             encoding="utf-8")
+    refused()                                                                          # an N repeated
 
 
 def test_run_stops_on_an_error_and_writes_nothing_for_it(tmp_path, monkeypatch):
