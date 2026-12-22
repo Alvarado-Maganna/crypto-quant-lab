@@ -87,7 +87,7 @@ STAMP_LINE = re.compile(r"(?P<time>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC) \| HEAD (
                         r"attempt (?P<attempt>\S+) \| card 38: main computation starts \(report\.build_search_report\)")
 safe_print = m4.safe_print
 # RB28 d: sha256 of the notebook's cells at HEAD (``cells_sha256``), written once the notebook no longer changes
-CELLS_SHA256 = "a4bb8364ecb4c2930c01c7aab28ec569c8639db78443b0d78e9532d3e10bd2f6"
+CELLS_SHA256 = "bdbcce701da316ceeade8f605c60f64d2074eb3abd506458ab4be709518da07b"
 COPY_NAME = re.compile(r"fase7-M3-38_range_4h-(?:attempt(?P<after>[1-9][0-9]*)-(?P<status>finished|failed)"
                        r"|before-attempt(?P<before>[1-9][0-9]*)-\d{8}T\d{6}Z)\.ipynb")       # RB29
 
