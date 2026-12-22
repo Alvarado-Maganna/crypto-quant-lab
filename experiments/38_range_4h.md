@@ -27,14 +27,14 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 | `experiments/phase-7-amendment-1.md` | `cc55ea147c5af4ecec31d4043801f27ab5ca8f4c0bc570dad2e6ec01e1684ec0` |
 | `experiments/phase-7-sealed-list.md` | `7ed76f03e53ca88e1b719eec4a9a09acd65eca3be17af922c126dadc1b42dee4` |
 | `experiments/phase-5-plan.md` | `1998308758d0df911cb4df93bdfad6b4748d1ad7f8268bfc955e91c7b2fb8084` |
-| `experiments/phase-7-m3-decisions.md` | `db5fcfe4ccbada432fcd80d1e4284c2b95f20ead70a0d491a592a3d773b94a7d` |
+| `experiments/phase-7-m3-decisions.md` | `99a3be78d79438cadcd49b3e4d3fd41d902f11300270ef18cd2a7caa01135145` |
 
 ## 1. Hypothesis and economic rationale
 
 > *Blocks HARKing (Hypothesizing After the Results are Known): the claim is fixed before the data speaks.*
 
-- **Claim:** when BTC moves between a support and a resistance defined only with past bars, buying near a support that
-  has already been tested and exiting near the resistance, or on a break of the support, earns more after costs than
+- **Claim:** when BTC moves between a support and a resistance defined only with past bars, buying near the bottom
+  of a range whose lower zone was already tested and exiting near the resistance, or on a break of the support, earns more after costs than
   chance would explain. Testable form: section 5.
 - **Why the edge would exist:** buyers and sellers place orders around prices everyone watches; whoever sells in a hurry
   near the support pays for liquidity. This is an assumption, not a finding.
@@ -54,11 +54,13 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
   - The myth kitchen (M2, invented data), where some rules that buy falls won in the market with rebound that we built.
     It was not used to choose anything here.
   - Synthetic counts of 14 entry filters (decisions file, section 2): round trips and time in the market only. The
-    filter was chosen after them. 0 trials.
+    filter was chosen after them, so not blind to them. 0 trials.
+  - **Reading of the sealed list:** its "before any count" is read as a count on **market data**. The synthetic counts
+    were made before R3.
 - **How H1 differs from its relatives:**
   - **Card 24** (z-score −2 / 0): same economic reason. It buys at a distance from a 20-day mean measured in standard
-    deviations and exits at the mean. H1 buys near a past low that was already tested, exits near the past high or on a
-    break, and never holds below the support. H1 may still be one more version of that family.
+    deviations and exits at the mean. H1 buys near the bottom of a recent range that was already tested, and exits near
+    the past high or at the first open after a close below the support. H1 may still be one more version of that family.
   - **Cards 27, 33 and 36** (Donchian): same kind of levels, opposite entry. They buy when the price breaks above the
     channel; H1 buys near the bottom. The exit on a break of the support resembles their exit channel.
   - **Features `x3 drawdown200` and `x4 dist_high20`** (cards 26, 32, 35): distances to past highs inside a regression, not
@@ -85,7 +87,8 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 - **Out-of-sample:** 2020-01-01 → 2025-11-30, inside the development block.
 - **Holdout (protocol section 10):** not touched. Closed by default (rule 8).
 - **Validation inside in-sample:** expanding walk-forward from `train_start`, annual folds (main); rolling 2 years
-  (sensitivity). Nothing is fitted, so no label horizon and no embargo.
+  (sensitivity). Nothing is fitted, so no label horizon and no embargo; the purge of 21 days in section 5c is the
+  minimum of protocol 12, I5, and fixed rules do not use it.
 
 ### 3b. Exact dates *(added in Phase 4)*
 
@@ -106,18 +109,18 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 
 > *Blocks tuning after the fact: every parameter is written down before the first run.*
 
-- **Rule:** buy near a tested support; exit near the resistance or on a break of the support. Long or flat, 0 or 1.
+- **Rule:** buy near the support if the lower zone was already tested; exit near the resistance or on a break of the support. Long or flat, 0 or 1.
 - **Exact variant:** `h1_range.h1_signal(bars, n_bars=L)`. For the decision bar t:
   - S = min(low_{t−L … t−1}), R = max(high_{t−L … t−1}), z(x) = (x − S) / (R − S). Bar t is excluded.
   - **Exit** if long: close_t < S, or z(close_t) ≥ 0.80.
-  - **Entry** if flat: 0 ≤ z(close_t) ≤ 0.20, **and** the support was tested: some bar i of the window has
+  - **Entry** if flat: 0 ≤ z(close_t) ≤ 0.20, **and** the lower zone was tested: some bar i of the window has
     z(low_i) ≤ 0.20 and a later bar j of the window has z(close_j) ≥ 0.50; **and** the rule is not waiting.
   - **Waiting:** starts at any close_t < S, long or flat; ends at a bar with z(close_t) > 0.20.
   - Otherwise the previous state.
 - **Variants (declared order):** V1 `range_90` (L = 90 bars, 15 days), V2 `range_180` (L = 180 bars, 30 days). Any other
   definition is another trial, and this season has no more.
 - **Rules with memory / state:** flat and not waiting at bar index L (0-based), where the rule already applies; NaN
-  before. R = S: no entry, the waiting does not end; close < S still exits and waits. No tolerance in comparisons.
+  before. An undefined price raises an error. R = S: no entry, the waiting does not end; close < S still exits and waits. No tolerance in comparisons.
 - **Decision points:** every bar (`intraday.EVERY_BAR`).
 - **Timing:** signal at the close of bar t; executed at the open of the next existing bar (protocol 2.1.e).
 - **Execution convention:** the engine of card 33 on 4h bars: trade and value open to open, costs only when the exposure
@@ -142,8 +145,9 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 
 - **"nothing" says little.** In the invented market of the power map, a rule with a true net Sharpe of 1.5 was labelled
   "nothing" 62.5 % of the time (amendment 1), and that rule was in the market 50 % of the time.
-- **This rule is expected to be in the market much less**, about 15 % of the time in a random walk (DERIVED, synthetic).
-  At 15 %, avoiding "mixed" against buy and hold needs a Sharpe of about 1.9 (DERIVED, decisions file, RB9). So the card
+- **This rule is expected to be in the market much less**, about 15 % of the time in a random walk (measured on synthetic
+  data). At 15 %, avoiding "mixed" against buy and hold needs a Sharpe of about 1.93 (DERIVED; costs ignored, constant
+  volatility, exposure independent of returns; decisions file, RB9). The power of the bar at 15 % was never measured. So the card
   can end in "nothing" even with an edge, and "indications" is unlikely. The rule was not loosened for this reason.
 
 ### Gates before any run (plan TC7; decisions file RB11–RB13)
@@ -156,10 +160,12 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 
 **Expected round trips (protocol 4.3.b), counted once from the signal alone; filled after the seal:**
 
-| Variant | Out-of-sample days | Active bars | Undefined bars | Round trips | Position changes | Annual cost (%) | (b) | (c) |
+| Variant | Out-of-sample days | Bars in window | Undefined bars | Round trips | Position changes | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
 | V1 `range_90` | | | | | | | | |
 | V2 `range_180` | | | | | | | | |
+
+"Bars in window" are all the 4h bars of the window, not the time in the market.
 
 - **Run status:**
 - **Preflight stamps:** start: · end:
@@ -288,6 +294,21 @@ rep = report.build_search_report(
 - [ ] Variants counted; Deflated Sharpe (always; N = cumulative counter after)
 
 ## 8. Deviations (post-inspection)
+
+### 8.0 Corrections before the seal (reviewer R3, 2026-12-22; 0 trials)
+
+Sections 0–5 changed after R3 (`experiments/review-card-38-f7.md`) and before the seal and any count on market data.
+No rule, window, variant, threshold, gate or seed changed.
+
+| Where | What changed | Finding |
+|---|---|---|
+| §0 | sha256 of the decisions file (version 1.1) | process |
+| §1, §2, §4 | "tested support" → the lower zone was tested; the reading of "before any count"; the difference with card 24 | 1, 5, 7 |
+| §3 | why the purge is 21 days | 16 |
+| §4 | an undefined price raises an error | 11 |
+| §5 | labels and assumptions of the 15 % and the 1.93; the power at 15 % was never measured; "Bars in window" | 13, 14, answer 11 |
+
+### 8.1 After the seal
 
 > *Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.
 > The pre-specified version remains the primary result.*

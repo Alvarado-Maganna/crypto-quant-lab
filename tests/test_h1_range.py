@@ -181,9 +181,40 @@ def test_a_rule_that_reads_the_next_bar_is_caught():
         moved = b.copy()
         moved[["high", "low", "close"]] = b[["high", "low", "close"]].shift(-1).ffill()
         return h1_signal(moved, n_bars=20)
-    with pytest.raises((AssertionError, ValueError)):
+    with pytest.raises(AssertionError):
         backtest.assert_causal(cheat, bars, list(bars.index[100:690:7]), bar_size="4h",
                                decision_points=intraday.EVERY_BAR)
+
+
+def test_an_undefined_z_does_not_end_the_waiting():
+    rows = [(101, 100, 100.5)] * 3 + [
+        (100, 95, 95),                         # break: wait
+        (95, 95, 95), (95, 95, 95), (95, 95, 95),
+        (100, 95, 100),                        # window flat (S = R = 95): z undefined, still waiting
+        (100, 95, 95.5)]                       # near and tested (closed at R one bar before), but still waiting
+    s = sig(rows, 3)
+    assert s[3:].tolist() == [0.0] * 6
+
+
+@pytest.mark.parametrize("close, expected", [(120, 1.0), (115, 1.0), (114, 0.0)])
+def test_long_in_a_flat_window_exits_only_on_a_break(close, expected):
+    rows = TESTED + [(130, 110, 115)] + [(115, 115, 115)] * 4 + [(max(close, 115), min(close, 115), close)]
+    s = sig(rows)
+    assert (s[L:L + 5] == 1).all() and s[L + 5] == expected
+
+
+def test_the_break_has_no_tolerance():
+    rows = TESTED + [(130, 110, 115), (116, 109, 110 - 1e-12)]
+    assert sig(rows)[L:].tolist() == [1.0, 0.0]
+
+
+@pytest.mark.parametrize("column", ["high", "low", "close"])
+@pytest.mark.parametrize("value", [np.nan, np.inf])
+def test_undefined_prices_are_refused(column, value):
+    bars = random_bars(0, 50)
+    bars.iloc[30, bars.columns.get_loc(column)] = value
+    with pytest.raises(ValueError, match="finite"):
+        h1_signal(bars, n_bars=5)
 
 
 @pytest.mark.parametrize("bad", [0, -1, 2.5])

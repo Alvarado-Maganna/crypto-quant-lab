@@ -26,10 +26,13 @@ def h1_signal(bars, *, n_bars) -> pd.Series:
     - R = S: z is undefined, so there is no entry and the waiting does not end; close_t < S still exits and waits.
 
     The state starts flat and not waiting at bar index ``n_bars`` (0-based), where the rule already applies. It is
-    carried from the first bar received, so the first bar passed is part of the rule.
+    carried from the first bar received, so the first bar passed is part of the rule. A NaN or infinite price raises
+    ``ValueError``: it would otherwise keep the previous state in silence.
     """
     _check_bars(bars, ["high", "low", "close"])
     n_bars = _check_int(n_bars, "n_bars")
+    if not np.isfinite(bars[["high", "low", "close"]].to_numpy(dtype=float)).all():
+        raise ValueError("high, low and close must be finite numbers")
     high = bars["high"].astype(float)
     low = bars["low"].astype(float)
     support = low.shift(1).rolling(n_bars, min_periods=n_bars).min().to_numpy()
@@ -55,6 +58,6 @@ def h1_signal(bars, *, n_bars) -> pd.Series:
 
 
 def _tested(low, close, s, width) -> bool:
-    """RB2: some bar touched the lower zone and a LATER bar closed in the upper half."""
+    """RB2: some bar touched the lower zone and a LATER bar closed in the upper half (S may be newer than the touch)."""
     touches = np.flatnonzero((low - s) / width <= NEAR)        # never empty: S is one of these lows
     return bool(((close[touches[0] + 1:] - s) / width >= MIDDLE).any())
