@@ -1,0 +1,53 @@
+{
+ "commit": "eff753eae1f937535e133b39aa6118f586a50b31",
+ "spec": {
+  "root": 20261222,
+  "n_markets": 2000,
+  "block": 100,
+  "n_steps": 12960,
+  "kinds": [
+   "fair",
+   "rebound",
+   "streaks"
+  ],
+  "accounts": [
+   "buy_hold",
+   "long_short_0.25",
+   "long_short_0.25_twin",
+   "long_short_0.50",
+   "long_short_0.50_twin",
+   "long_short_0.75",
+   "long_short_0.75_twin",
+   "long_short_1.00",
+   "long_short_1.00_twin",
+   "grid",
+   "grid_twin",
+   "martingale_1x",
+   "martingale_1x_twin",
+   "martingale_10x",
+   "martingale_10x_twin",
+   "average_down",
+   "average_down_twin",
+   "rescue",
+   "rescue_twin",
+   "stop_run",
+   "stop_run_twin",
+   "press",
+   "press_twin"
+  ],
+  "cost_scales": [
+   0.0,
+   1.0,
+   2.0
+  ]
+ },
+ "environment": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1"
+ },
+ "platform": "Windows-11-10.0.26300-SP0",
+ "launches_utc": [
+  "2026-12-22T18:06:49Z"
+ ]
+}
