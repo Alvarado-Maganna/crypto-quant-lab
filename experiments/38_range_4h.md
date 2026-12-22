@@ -15,8 +15,8 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 - **Title:** H1 · Range on BTC, long/flat spot, 4h bars
 - **Date created:** 2026-12-22
 - **Status:** sealed 2026-12-22 (seal 1)
-- **Related notebook(s):** `notebooks/38_range_preflight.ipynb` (preflight, counts only); `notebooks/38_range_4h.ipynb`
-  (run, only if the gates pass)
+- **Related notebook(s):** `notebooks/38_range_preflight.ipynb` (preflight, counts only; run once on 2026-12-22, run
+  commit `41ff17bf84e46933fa22d063559281d7e6afb3bf`); `notebooks/38_range_4h.ipynb` (run, only if the gates pass)
 - **Branch / PR:** `feat/phase-7-m3-range`
 - **Governed by** (sha256 of the Git blob, `git show HEAD:<file> | sha256sum`). If this card differs from them, they win:
 
@@ -162,14 +162,14 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 
 | Variant | Out-of-sample days | Bars in window | Undefined bars | Round trips | Position changes | Annual cost (%) | (b) | (c) |
 |---|---|---|---|---|---|---|---|---|
-| V1 `range_90` | | | | | | | | |
-| V2 `range_180` | | | | | | | | |
+| V1 `range_90` | 2160 | 12940 | 0 | 74 | 148 | 5.0019 | True | True |
+| V2 `range_180` | 2160 | 12940 | 0 | 42 | 84 | 2.8389 | True | True |
 
 "Bars in window" are all the 4h bars of the window, not the time in the market.
 
-- **Run status:**
-- **Preflight stamps:** start: · end:
-- **Pre-run commit and run commit of the preflight:**
+- **Run status:** `run_status: 'run' | (b) fails: none | (c) fails: none`
+- **Preflight stamps:** start: 2026-12-22 20:28:28 UTC · end: 2026-12-22 20:28:30 UTC
+- **Pre-run commit and run commit of the preflight:** pre-run (seal 1) `6ca9107457b425477af39c6c15c2da2dc4ec60d2`; run `41ff17bf84e46933fa22d063559281d7e6afb3bf`
 
 ### Decision table (only if the card runs)
 
@@ -315,7 +315,12 @@ No rule, window, variant, threshold, gate or seed changed.
 
 | Change (post-inspection) | Reason | Effect on result |
 |---|---|---|
-| | | |
+| §0 Related notebook(s): date and run commit of the preflight (`41ff17b`) | fill commit, RB13 paragraph | none: line foreseen before the seal |
+| §5 count table, row V1 `range_90`: copied from the preflight output | fill commit, RB13 paragraph | none: line foreseen before the seal |
+| §5 count table, row V2 `range_180`: copied from the preflight output | fill commit, RB13 paragraph | none: line foreseen before the seal |
+| §5 Run status: copied from the preflight output | fill commit, RB13 paragraph | none: line foreseen before the seal |
+| §5 Preflight stamps: copied from the preflight output | fill commit, RB13 paragraph | none: line foreseen before the seal |
+| §5 Pre-run commit (`6ca9107`, seal 1) and run commit (`41ff17b`) of the preflight | fill commit, RB13 paragraph | none: line foreseen before the seal |
 
 ## 9. Conclusion
 
