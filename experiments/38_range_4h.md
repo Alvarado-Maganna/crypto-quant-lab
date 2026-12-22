@@ -14,7 +14,7 @@ change in sections 0-5 (decisions file, section 4), each logged in section 8. Se
 - **Protocol version:** v1.3
 - **Title:** H1 · Range on BTC, long/flat spot, 4h bars
 - **Date created:** 2026-12-22
-- **Status:** draft
+- **Status:** sealed 2026-12-22 (seal 1)
 - **Related notebook(s):** `notebooks/38_range_preflight.ipynb` (preflight, counts only); `notebooks/38_range_4h.ipynb`
   (run, only if the gates pass)
 - **Branch / PR:** `feat/phase-7-m3-range`
