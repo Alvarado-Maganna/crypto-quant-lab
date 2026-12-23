@@ -16,12 +16,22 @@
     "experiments/phase-6-plan.md": "61a5706bb7d11e88e7ed588eb04b8fe56d07d681085942fe00e41e9fbb6a7149",
     "experiments/phase-7-amendment-1.md": "cc55ea147c5af4ecec31d4043801f27ab5ca8f4c0bc570dad2e6ec01e1684ec0",
     "experiments/phase-7-m1-decisions.md": "dfb2b96efbcafbd06b7acc714ee4673aaf0bc1ea799def24adcff41a35692000",
+    "experiments/phase-7-m1-power-map/markets.csv": "af9cbffdb10a9551ad19abe7eac8984e55d184fc30f1ca55205c74e70d2b4bbf",
+    "experiments/phase-7-m1-power-map/results.json": "2de40228082a4fcdb3b62989cb1363d02de9c653ca6049cc93e6cc3ecc5adc66",
+    "experiments/phase-7-m1-power-map/run.json": "e931b72458ea1ee54eaa79ddeff013c757749c19ac2dfc47ce7921c75e4d495c",
     "experiments/phase-7-m2-decisions.md": "448ff5792d30e574baf9199a188cf5c77346b033d136519c6bced9eb0ac5f358",
+    "experiments/phase-7-m2-myths/results.json": "e5f8c91ec59f0c57b7e6c31d69ab0127a874d7ab174bfebe83114e339ae46aad",
+    "experiments/phase-7-m2-myths/run.json": "adf09e0a8009df7f5d52a9e0dd4494913fd9ebe024a607c28c4ac3f7fbe8622f",
     "experiments/phase-7-m3-decisions-2.md": "ee73cce01cb29f62be811c3c261e85798a803d99ab5ce2dbf8ab0854bbe09105",
     "experiments/phase-7-m3-decisions.md": "99a3be78d79438cadcd49b3e4d3fd41d902f11300270ef18cd2a7caa01135145",
     "experiments/phase-7-m3-synthetic/counts.md": "57f5c6c2fcb2e6218c49ba0442c8cc8ed7095edc70e81f9791a87d8a5abb2095",
     "experiments/phase-7-m3-synthetic/counts.py": "33542fcc775b897935a5ff605209f54f90ca6862a587d7fee1d275e2a1a94dd9",
     "experiments/phase-7-m4-decisions.md": "2ef5deef20edd8728e400dd07cb3ba64983f81f156565dbbe256e6bca8d4c45e",
+    "experiments/phase-7-m4-vol-target/example_market.csv": "8a948440ef028cff10ae6508cc53614dfd5bf80f6b44323465cc26be658cef71",
+    "experiments/phase-7-m4-vol-target/results.json": "92484096872d9a381120ad61f5879c3f8e88354748f7c60fd14b1a70b0989ff7",
+    "experiments/phase-7-m4-vol-target/run.json": "be3bc8cc293c15dae11472d37e5c605fbc387a694c3e2ac8791747b734bbeb8b",
+    "experiments/phase-7-m6-hit-rate/hit_rate.md": "e7dd4196a1f6309038f818db4b9a9d4ecc60ea76e359716a1bf755cf8355da81",
+    "experiments/phase-7-m6-hit-rate/hit_rate.py": "1834a50a3c6cfbd070ae1ab1997259a784e258c9046c75a2321ba238ece6dd23",
     "experiments/phase-7-plan.md": "b5c6c552f65bf84e67d00954d43c86e30ca56b72510240f4b242c39ee1d6b440",
     "experiments/phase-7-sealed-list.md": "7ed76f03e53ca88e1b719eec4a9a09acd65eca3be17af922c126dadc1b42dee4",
     "experiments/pooling-decisions-f6.md": "eb188e46b282f0b9c342dea7c3549b46b5535eccc25b8f83bf9e2fe527775e6a",
@@ -67,6 +77,8 @@
   },
   "append_only": {
     "experiments/holdout-log.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
+    "experiments/phase-7-m2-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
+    "experiments/phase-7-m4-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/trial-counter.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c"
   }
 }
