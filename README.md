@@ -34,7 +34,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 4 | Simple models | Own backtesting engine + first experiments | ✅ done (2026-12-10) |
 | 5 | Intermediate and advanced models | Documented experiments | ✅ done (2026-12-11): 4/4 not evaluable; F8.1 not evaluable (DSR ≤ 0.779, N = 32). [Phase 5 summary](experiments/phase-5-summary.md) |
 | 6 | Finer data (4h first), then pooling BTC + ETH | Documented experiments | ✅ done (2026-12-20): 31–33 (4h) nothing (best DSR ≤ 0.690, N = 54); 34 and 36 not run (N5); 35 (BTC + ETH) not evaluable (DSR ≤ 0.362, N = 64). [Phase 6 summary](experiments/phase-6-summary.md) |
-| 7 | Crypto season | Power map of the bar, myth kitchen and volatility targeting (synthetic data), range on BTC (real data), frozen card 33, lab polish | in progress: [plan](experiments/phase-7-plan.md) and [sealed list](experiments/phase-7-sealed-list.md) |
+| 7 | Crypto season | Power map of the bar, myth kitchen and volatility targeting (synthetic data), range on BTC (real data), frozen card 33, lab polish | ✅ done (2026-12-23): 38 (range on BTC, 4h) nothing (DSR ≤ 0.002, N = 67); no myth passed its filter; card 33 frozen without a holdout exception. [Phase 7 summary](experiments/phase-7-summary.md), [plan](experiments/phase-7-plan.md) and [sealed list](experiments/phase-7-sealed-list.md) |
 | 8 | Other markets | A new season, started clean | later |
 | later | Production | Automation, paper trading, monitoring | later |
 
@@ -104,6 +104,19 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   bars), BTC/USDT spot 4h, same window as 32, one run. Key numbers: Sharpe 1.131 vs buy & hold 1.007, but 7,514.67 vs
   12,594.54 USDT; 82 round trips; DSR ≤ 0.690 (N = 54). Verdict: refuted, at threshold, mixed; phase label "nothing
   (DSR ≤ 0.690, N = 54)" — not evidence of edge ([card](experiments/33_f43_breakouts_4h.md)).
+- [35 · F8.1 pooled, BTC + ETH](notebooks/35_f81_regression_pooled.ipynb): the ridge regression of card 26 on two coins,
+  500 + 500 USDT, daily candles, 2020-01-01 → 2025-11-30, one run. Key numbers: 27 effective round trips < 30 →
+  "inconclusive (N5)", phase label "not evaluable (DSR ≤ 0.362, N = 64)", criterion (iv) fails. Informative, not
+  evidence of edge: Sharpe 0.856 vs buy & hold 1.038; 6,383 vs 17,846 USDT ([card](experiments/35_f81_regression_pooled.md)).
+- [37 · Myth kitchen](notebooks/37_myth_kitchen.ipynb): eight popular tricks (hedges, grid, martingale, averaging down, tight
+  stops, pressing winners) on invented prices only, each against a twin without the trick; 2,000 markets of each of
+  three kinds. Key number: 0 of 8 pass the filter fixed before the run. It adds 0 trials and grades nothing
+  ([note](experiments/phase-7-m2-results.md)).
+- [38 · Range on BTC, 4h](notebooks/38_range_4h.ipynb): buy near a support and sell near a resistance, both defined
+  with past bars only, long/flat, 2020-01-01 → 2025-11-30 (2,160 days), one run. Key numbers: Sharpe −0.213 vs buy &
+  hold 1.007; 628.82 vs 12,594.54 USDT, and 1,355.19 for the median of random entries with the same exposure; 67
+  round trips. Verdict: refuted, firm; phase label "nothing (DSR ≤ 0.002, N = 67)" — not evidence of edge
+  ([card](experiments/38_range_4h.md)).
 
 ## Evaluation protocol
 
@@ -121,11 +134,13 @@ asks for (metrics table, Sharpe uncertainty, DSR, four benchmarks, costs × 2). 
 one account row per day (Phase 6); one coin (BTC/USDT) or two coins pooled 500 + 500 without rebalancing (BTC/USDT +
 ETH/USDT, daily candles, `src/pooled.py`, Phase 6); one fixed variant or a walk-forward search over several
 variants (with refit and purge). Two legs (spot + perpetual) with funding is not supported (postponed).
+Phase 7 added modules that work on invented prices only and grade no card: `src/power_map.py`, `src/myths.py` and
+`src/vol_target.py`.
 
 Verification (a verdict on the engine, not on strategies):
 
 - Reproduces known answers: yes (experiment 22, 17 of 17 criteria; Phase 4).
-- Tests pass: yes, 1,196 at the Phase 6 close (synthetic data only; 819 at the Phase 5 close).
+- Tests pass: yes, 1,523 at the Phase 7 close (synthetic data only; 1,196 at the Phase 6 close).
 - Report complete: yes, for one fixed variant and, since Phase 5 code A, for a search over several variants (V (a),
   effective N, walk-forward optimism); run on real data in card 26 (5 variants with refit, 18.6 min).
 - "Inconclusive": shown on synthetic data and, in Phase 5, on real data: card 26 was "inconclusive (N5)" (22 round
