@@ -21,9 +21,9 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 
 ## What rules an experiment
 
-- `docs/evaluation-protocol.md` says what every experiment must report. The plan of the current phase, its amendments and its sealed list say what may run. If this file differs from them, they win.
-- **Holdout and seen block:** never load, print or plot them unless the protocol (section 10) allows it. Policy and log: `experiments/holdout-log.md`.
-- **Trials:** current counters are only in `experiments/trial-counter.md`. Every variant that runs with real data adds to them. Nothing goes to real data "just to see".
+- `docs/evaluation-protocol.md` says what every experiment must report. The plan of the current phase, its amendments and its sealed list say what may run. If the rest of this file differs from them, they win. The lab rules above are the exception: if a plan seems to go against one of them, stop and ask the owner.
+- **Holdout and seen block:** never load, print or plot them unless the protocol (1.1.b and section 10) allows it **and** the owner's prompt asks for it. Policy and log: `experiments/holdout-log.md`.
+- **Trials:** current counters are only in `experiments/trial-counter.md`. A variant whose result on real data is seen adds to them; protocol 5.1 has the exact count. Nothing goes to real data "just to see".
 - **A result never changes a rule.** No threshold, window, variant or label changes after seeing results, and no finished card is re-graded.
 - If a method decision is missing, or a prompt contradicts the code or a sealed file, **stop that step and report it.** Do not improvise.
 
@@ -32,9 +32,9 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 - `experiments/sealed-files.json` lists them; `python -X utf8 scripts/check_seals.py` tells whether one changed, and the test suite runs the same check. `.claude/settings.json` also stops the editing tools on them.
 - Never get around that block (for example, editing a sealed file from a script) unless the owner's prompt names the file and says why it changes.
 - When the owner's prompt does change one, its sha256 in the list changes in the same commit, and the commit message says why.
-- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only sections 6-9 are free, for dated notes.
-- `trial-counter.md` and `holdout-log.md`: old lines are never rewritten or removed.
-- A notebook that already ran is not edited or run again. It reproduces from its run commit, not from HEAD (`docs/backtester.md`, section 11).
+- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only what follows section 5 is free, for dated notes. Card 33 is the exception: it is frozen and nothing in it changes.
+- `trial-counter.md`, `holdout-log.md` and the results notes in the `append_only` group: old lines are never rewritten or removed; corrections are dated notes.
+- A notebook that already ran is not edited or run again. It reproduces from its run commit, not from HEAD (`docs/backtester.md`, section 11). The list covers experiment 22 onward; this rule covers all of them.
 
 ## Data conventions
 
@@ -66,7 +66,7 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 ## Running things on this machine
 
 - Windows. Use the Python of `.venv`. Run scripts with `python -X utf8`: the console cannot print some characters (for example a Unicode minus sign), and new scripts print only ASCII.
-- A long run is launched by the owner from PowerShell with the launcher. Prepare it; do not start it.
+- The run of a card with real data, and any run of more than about 10 minutes, is launched by the owner from PowerShell with the launcher. Prepare it; do not start it. The test suite is not one of them: run it, wait for it, and read its result before any push.
 - Do not schedule a shutdown of the computer unless the owner asks for it at that moment. Even then: only at the end, with everything saved and pushed, and never while a run is alive.
 
 ## Notebook cycle
@@ -74,10 +74,10 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 Every notebook follows these steps, in order. A card with real data also follows its phase plan: review, seal, count, pre-run commit without outputs, single run.
 
 1. **Implement:** the code in `src/` with tests in `tests/`, and the notebook in `notebooks/`, starting from `notebooks/TEMPLATE.ipynb` (it has the plots that protocol section 11 asks for).
-2. **Run:** the notebook top to bottom on a clean kernel; sanity-check the outputs (orders of magnitude, dates, units).
+2. **Run** (or prepare the run, see above): the notebook top to bottom on a clean kernel; sanity-check the outputs (orders of magnitude, dates, units).
 3. **Guided reading of outputs (in Spanish):** go section by section. After each table or plot, explain what it shows (how to read it: axes, units, each line or column), why it comes out that way (the mechanism), and which concept of the current module it connects to. At the end, ask the owner: "What surprised you?" If the prompt says to save the run without interpreting it, skip this step.
 4. **Reviewer:** see Review below.
-5. **PR:** clear commits in English, push the branch, open the PR with `gh`.
+5. **PR:** clear commits in English, push the branch, and open the PR with `gh` when the owner's prompt asks for it.
 6. **The owner approves and merges.**
 
 Each notebook ends with a **"Key takeaways"** section: 3–5 conclusions, each backed by a number in the notebook.
@@ -85,7 +85,8 @@ Each notebook ends with a **"Key takeaways"** section: 3–5 conclusions, each b
 ## Review
 
 - **Check your own work first:** read the full diff and look for what could be wrong. This never replaces the reviewer.
-- The `reviewer` subagent (`.claude/agents/reviewer.md`) checks code quality **and** financial mistakes: look-ahead, missing costs, overfitting, data leakage, timezone/unit errors. Run it when the owner's prompt asks for it; if a PR is ready and it has not run, say so.
+- The `reviewer` subagent (`.claude/agents/reviewer.md`) checks code quality **and** financial mistakes: look-ahead, missing costs, overfitting, data leakage, timezone/unit errors. Every PR with code, a card or a rule needs it before the owner merges. The owner's prompt says when to launch it, because it uses many tokens; if a PR is ready and it has not run, say so in the first line of the report.
+- After a card run, the comparison of the pre-run and run commits that protocol 8.1.b asks of the reviewer is always part of the review.
 - Save its findings word for word. Do not fix them in the same prompt unless the prompt says so.
 - A control or test is only trusted after it catches errors planted on purpose, in a temporary copy.
 
