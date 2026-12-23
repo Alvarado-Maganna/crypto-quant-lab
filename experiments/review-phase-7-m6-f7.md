@@ -97,3 +97,8 @@ Decided by the owner in the M6 prompt 4 (2026-12-23). None of these changes a nu
 | 5.2: who runs a notebook | Accepted. A card run with real data, and any run of more than about 10 minutes, is launched by the owner; the test suite is run and read before any push | `CLAUDE.md` |
 | 5.3: when the PR is opened | Accepted. The PR is opened with `gh` when the owner's prompt asks for it | `CLAUDE.md`, `.claude/skills/lab-close/SKILL.md` |
 | 5.4: "Read only" in `/lab-start` | Accepted. Step 1 moves the working folder to an up-to-date `main`; the rest only reads | `.claude/skills/lab-start/SKILL.md` |
+
+Note (2026-12-23, Phase 7 close): row 5.3 names `.claude/skills/lab-close/SKILL.md` as a place where the finding was
+attended. That file already said "Open a pull request only if the owner asked for it." when it was created (`26267ab`);
+the change for this finding is only in `CLAUDE.md`. Review 2 (`experiments/review-phase-7-m6-2-f7.md`) says it too. The
+row is not rewritten.
