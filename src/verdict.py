@@ -1,4 +1,4 @@
-"""Mechanical verdict of ``docs/evaluation-protocol.md`` v1.1 (8.2, 8.3.c, 8.4.b, 4.3.b) and the phase
+"""Mechanical verdict of ``docs/evaluation-protocol.md`` (8.2, 8.3.c, 8.4.b, 4.3.b) and the phase
 label of ``experiments/phase-5-plan.md`` (``c2110b0``, D10).
 
 Design decisions: ``experiments/code-b-decisions-f5.md`` (B1-B10). The engine's verdict never changes
@@ -181,7 +181,7 @@ def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False)
     Known-answer tests (B4): no N5 because protocol 4.3.b applies "for strategies (not benchmarks)" and §6
     says the minimum sample of 4.3.b does not apply to the benchmarks (card 22 reproduces benchmarks 1
     and 2); no "mixed" because 8.4.b compares "the strategy" with a benchmark. Only the firmness "not
-    applicable (known-answer test)" is an *[owner]* gap of protocol v1.1 8.3.c, pending for v1.2.
+    applicable (known-answer test)" was an *[owner]* gap of protocol v1.1 8.3.c; protocol v1.2 (TX2) now defines it.
     """
     known_answer = bool(known_answer)
     cs = _check_criteria(criteria, known_answer)
