@@ -3,15 +3,16 @@
 Synthetic data only. Two modes:
 
 - ``--smoke``: root seed 1, 50 worlds of each kind, P11 at full size with root seed 1. Writes to a new temporary
-  folder outside the repository and prints only the times, the estimated time of the full run, the peak memory
-  and the folder. A smoke run is never reported as a result (P10).
+  folder outside the repository, deletes that folder when it ends, and prints only the times and the estimated
+  time of the full run. A smoke run is never reported as a result (P10).
 - full run: ``--expected-head <40-character hash>``. Needs a clean tree at that commit and no output folder yet.
   10,000 worlds of each N kind and 4,000 of each S kind (P10), then P11, then ``results.json`` and ``tables.md`` in
   ``experiments/phase-8-m0a-portfolio-bar/`` and the times in ``run.json`` next to them. Prints only the progress
   by blocks and the folder.
 
 ``--workers`` (default 4) processes. Every world has its own stream (P10) and the blocks are put back in order, so
-``results.json`` does not depend on the number of processes. Memory: each process holds one block; P11 runs in
+``results.json`` does not depend on the number of processes. The JSON files are strict (``allow_nan=False``): an
+undefined value is written as ``null``. Memory: each process holds one block; P11 runs in
 the main process after the pool is closed (about 1.3 GB at most).
 
 Usage (repo root)::
@@ -24,6 +25,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import os
+import shutil
 import sys
 import tempfile
 import time
@@ -39,7 +43,6 @@ import numpy as np  # noqa: E402
 
 import run_power_map as rpm  # noqa: E402  (repository and file helpers)
 from src import portfolio_bar as pb  # noqa: E402
-from src.power_map import peak_memory_mb  # noqa: E402
 
 RunRefused = rpm.RunRefused
 OUT = REPO_ROOT / "experiments" / "phase-8-m0a-portfolio-bar"
@@ -49,6 +52,32 @@ BLOCK = 250
 SMOKE_ROOT = 1
 SMOKE_WORLDS = 50
 SMOKE_BLOCK = 25
+
+
+def strict(x):
+    """A copy of ``x`` for strict JSON: every float or numpy number that is NaN or infinite becomes ``None``."""
+    if isinstance(x, dict):
+        return {k: strict(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [strict(v) for v in x]
+    if isinstance(x, np.ndarray):
+        return [strict(v) for v in x.tolist()]
+    if isinstance(x, np.bool_):
+        return bool(x)
+    if isinstance(x, np.integer):
+        return int(x)
+    if isinstance(x, (float, np.floating)):
+        return float(x) if math.isfinite(x) else None
+    return x
+
+
+def write_strict_json(path: Path, obj) -> None:
+    """Strict JSON (``allow_nan=False``) through a temporary file and a rename, so a cut never leaves half a file."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(strict(obj), indent=1, allow_nan=False), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def full_spec() -> dict:
@@ -110,7 +139,7 @@ def run_study(spec: dict, out: Path, workers: int = DEFAULT_WORKERS, progress=pr
     doc = {"summary": summary, "alarm_p11": alarm, "spec": spec, "open_points": pb.OPEN_POINTS,
            "decisions": "experiments/phase-8-m0a-decisions.md",
            "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge (decisions, intro)."}
-    rpm.write_json(out / "results.json", doc)
+    write_strict_json(out / "results.json", doc)
     (out / "tables.md").write_text(pb.tables_markdown(summary, alarm) + "\n", encoding="utf-8", newline="\n")
     return {"worlds_s": t1 - t0, "alarm_s": t2 - t1, "n_worlds": sum(spec["n_worlds"].values())}
 
@@ -123,25 +152,25 @@ def main(argv=None) -> int:
     ap.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     args = ap.parse_args(argv)
     if args.smoke:
-        out = Path(tempfile.mkdtemp(prefix="portfolio_bar_smoke_")) / "out"
-        rpm.check_out_dir(out)
-        t = run_study(smoke_spec(), out, args.workers, progress=lambda s: None)
+        tmp = Path(tempfile.mkdtemp(prefix="portfolio_bar_smoke_"))
+        try:
+            out = rpm.check_out_dir(tmp / "out")
+            t = run_study(smoke_spec(), out, args.workers, progress=lambda s: None)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)      # the smoke's outputs are never kept (P10)
         full_worlds = sum(pb.N_WORLDS.values())
         est = t["worlds_s"] * full_worlds / t["n_worlds"] + t["alarm_s"]
-        peak = peak_memory_mb()
         print(f"Smoke (root {SMOKE_ROOT}, {SMOKE_WORLDS} worlds per kind, {args.workers} processes): "
               f"worlds {t['worlds_s']:.1f} s, P11 {t['alarm_s']:.1f} s")
         print(f"Estimated full run ({full_worlds:,} worlds): {est / 60:.0f} min with {args.workers} processes")
-        print(f"Peak memory of the main process: {peak:.0f} MB" if peak else "Peak memory: not measurable")
-        print(f"Smoke output (not a result): {out}")
         return 0
     commit = rpm.check_repo(REPO_ROOT, args.expected_head)
     if OUT.exists():
         raise RunRefused(f"{OUT} exists: the study runs only once")
     start = rpm.utc_now()
     t = run_study(full_spec(), OUT, args.workers)
-    rpm.write_json(OUT / "run.json", {"commit": commit, "started_utc": start, "finished_utc": rpm.utc_now(),
-                                      "workers": args.workers, "seconds": t, "versions": rpm.versions()})
+    write_strict_json(OUT / "run.json", {"commit": commit, "started_utc": start, "finished_utc": rpm.utc_now(),
+                                         "workers": args.workers, "seconds": t, "versions": rpm.versions()})
     print(f"written: {OUT}")
     return 0
 

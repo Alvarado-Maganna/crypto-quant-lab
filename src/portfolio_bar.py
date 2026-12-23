@@ -5,7 +5,8 @@ Synthetic data only: invented markets of 7 assets, no real price, return or fund
 What is here, item by item:
 
 - P1 ``draw_world``: daily excess returns (cash earns 0), 238 months of 21 days, Student t(5) noise scaled to
-  variance 1 and multiplied by the Cholesky factor of ``CORR``.
+  variance 1 and multiplied by the Cholesky factor of ``CORR``; every return below -99 % is set to -99 % right
+  after it is drawn (addendum 1, A3, ``floor_returns``).
 - P2 ``WORLDS`` and ``monthly_sharpe`` / ``regime_multiplier``: the 8 kinds of world, numbered 0-7 in that order.
 - P3 ``rule_weights``: 12-month log-sum signal at each month end, base weight 1/7, volatility cap at 10 %.
 - P4 ``monthly_costs`` / ``daily_returns``: 0.29 % of every absolute change of weight, on the month's first day.
@@ -13,13 +14,13 @@ What is here, item by item:
 - P6 ``switch_months``: months in which the set of held assets changes.
 - P7 ``evaluate_world``: the five common conditions (sample, DSR, circular shifts, costs x 2, best year).
 - P8 ``evaluate_world``: form (a), form (b) (circular block bootstrap of months), and the two informative forms.
-- P9 ``choose_form``: the mechanical choice.
+- P9 ``choose_form``: the mechanical choice, in whole worlds (addendum 1, A1).
 - P10 ``world_rng`` / ``N_WORLDS``: sizes and seeds.
 - P11 ``alarm_table``.
 - P12 ``summarize``.
 
-Readings of the decisions that the text does not fix by itself are listed in ``OPEN_POINTS``. They are reported
-to the owner before any full run; none of them was chosen after seeing a result (no result exists).
+Readings of the decisions that the text does not fix by itself are listed in ``OPEN_POINTS``. All of them are
+confirmed by addendum 1 (A4); none of them was chosen after seeing a result (no result exists).
 """
 
 from __future__ import annotations
@@ -111,8 +112,8 @@ CONDITIONS = ("p6", "dsr", "percentile", "costs_x2", "ex_best_year")
 
 # --- P9, P10 ---------------------------------------------------------------------------------------------
 
-FALSE_PASS_MAX = 0.05
-TIE_MARGIN = 0.01                                 # 1 percentage point
+FALSE_PASS_MAX_PCT = 5                            # 100 * k <= 5 * n (addendum 1, A1)
+TIE_MARGIN_PCT = 1                                # tie if 100 * |k_a - k_b| < 1 * n (addendum 1, A1)
 ROOT_SEED = 20261224
 N_WORLDS = {"N1": 10_000, "N2": 10_000, "N3": 10_000, "N4": 10_000,
             "S1": 4_000, "S2": 4_000, "S3": 4_000, "S4": 4_000}
@@ -127,31 +128,41 @@ ALARM_DAYS = 10 * DAYS_PER_YEAR
 ALARM_DRAWDOWN = 0.30
 ALARM_SEED_TAG = 100
 
-OPEN_POINTS = {
-    "O1": "P7.3 direction of the shift: the weights of month m are applied at month (m + s) mod T "
-          "(np.roll by +s). The set 12..T-13 is not symmetric, so the other direction is a different set.",
-    "O2": "P7.3 'every shift pays the total cost of the original table': each month's cost moves with its "
-          "weights (the cost vector is rolled by the same s). The total is the original one.",
-    "O3": "P7.5 'best year': the block of 12 months with the highest compounded return (prod(1 + r) - 1), as "
-          "report.sharpe_ex_best_year does; a tie goes to the earliest block.",
-    "O4": "P6 the first graded month is compared with an all-cash month before it (as P4's 'first purchase "
-          "included'), so holding any asset in it counts as a change.",
-    "O5": "P7.2 sharpe_variance of the DSR: V (b) = (daily SE of the strategy's Sharpe)^2, the protocol's rule "
-          "for a single variant (5.3.e); skewness and RAW kurtosis of metrics.moments.",
-    "O6": "P8 'not mixed' (informative): opposite signs of (Sharpe strategy - Sharpe basket) and of (final "
-          "balance strategy - final balance basket), balances compounded from the excess returns, basket not "
-          "mixed with cash. A zero difference is not a sign.",
-    "O7": "P12 'share of time in the market': share of graded months with at least one asset held.",
-    "O8": "P4 no cost is charged for leaving at the end of the graded period; the cost is subtracted from the "
-          "first day's return of the month.",
-    "O9": "P10 order of draws in a world's stream: the sign or regime path (S worlds, N4), then the noise "
-          "(Student t, shape days x assets), then the 500 bootstrap samples (metrics.resample_indices).",
-    "O10": "P2 S worlds: the signs of month 1 are drawn at random; the redraw with probability 1/18 is "
-           "checked from month 2 on. N4: the first month is turbulent with probability 1/4, then transitions.",
-    "O11": "P8 (b): a bootstrap sample in which the strategy or the basket has sigma 0 counts as 'difference not "
-           "> 0'. P7: a strategy with sigma 0 fails every condition that needs its Sharpe.",
-    "O12": "P11: 'touch' is drawdown <= -30 %; noise types numbered 0 normal, 1 t5; equity compounds "
-           "simple daily returns from 1.",
+RETURN_FLOOR = -0.99                              # addendum 1, A3
+
+OPEN_POINTS = {                                   # every entry: confirmed, addendum 1 (A4)
+    "O1": "Confirmed, addendum 1. P7.3 direction of the shift: the weights of month m are applied at month (m + s) "
+          "mod T (np.roll by +s). The set 12..T-13 is not symmetric, so the other direction is a different set.",
+    "O2": "Confirmed, addendum 1. P7.3 'every shift pays the total cost of the original table': each month's cost "
+          "moves with its weights (the cost vector is rolled by the same s). The total is the original one.",
+    "O3": "Confirmed, addendum 1. P7.5 'best year': the block of 12 months with the highest compounded return "
+          "(prod(1 + r) - 1), as report.sharpe_ex_best_year does; a tie goes to the earliest block.",
+    "O4": "Confirmed, addendum 1. P6 the first graded month is compared with an all-cash month before it (as P4's "
+          "'first purchase included'), so holding any asset in it counts as a change.",
+    "O5": "Confirmed, addendum 1. P7.2 sharpe_variance of the DSR: V (b) = (daily SE of the strategy's Sharpe)^2, "
+          "the protocol's rule for a single variant (5.3.e); skewness and RAW kurtosis of metrics.moments.",
+    "O6": "Confirmed, addendum 1. P8 'not mixed' (informative): opposite signs of (Sharpe strategy - Sharpe basket) "
+          "and of (final balance strategy - final balance basket), balances compounded from the excess returns, "
+          "basket not mixed with cash. A zero difference is not a sign.",
+    "O7": "Confirmed, addendum 1. P12 'share of time in the market': share of graded months with at least one asset "
+          "held; the mean total weight (mean over graded months of the sum of the 7 weights) is reported next to it.",
+    "O8": "Confirmed, addendum 1. P4 no cost is charged for leaving at the end of the graded period; the cost is "
+          "subtracted from the first day's return of the month.",
+    "O9": "Confirmed, addendum 1. P10 order of draws in a world's stream: the sign or regime path (S worlds, N4), "
+          "then the noise (Student t, shape days x assets), then the 500 bootstrap samples "
+          "(metrics.resample_indices).",
+    "O10": "Confirmed, addendum 1. P2 S worlds: the signs of month 1 are drawn at random; the redraw with "
+           "probability 1/18 is checked from month 2 on. N4: the first month is turbulent with probability 1/4, then"
+           " transitions.",
+    "O11": "Confirmed, addendum 1. P8 (b): a bootstrap sample in which the strategy or the basket has sigma 0 counts"
+           " as 'difference not > 0'. P7: a strategy with an undefined Sharpe (sigma 0) is not accepted: it fails "
+           "every condition that needs its Sharpe. An undefined shift Sharpe counts as 'not below' the strategy and "
+           "stays in the denominator. The number of undefined Sharpe values, of the strategy and of the shifts, is "
+           "reported per world type.",
+    "O12": "Confirmed, addendum 1. P11: 'touch' is drawdown <= -30 %; noise types numbered 0 normal, 1 t5; equity "
+           "compounds simple daily returns from 1.",
+    "percentile": "Confirmed, addendum 1. P7.3 percentile: share of shift Sharpes strictly below the strategy's "
+                  "(protocol, section 6; report.percentile_below).",
 }
 
 
@@ -191,11 +202,19 @@ def regime_multiplier(kind: str, rng: np.random.Generator, n_months: int = N_MON
     return np.where(turb, TURBULENT, CALM) / REGIME_NORM
 
 
-def draw_world(kind: str, rng: np.random.Generator, n_months: int = N_MONTHS) -> np.ndarray:
-    """P1: daily excess returns, shape ``(n_months * 21, 7)``.
+def floor_returns(r: np.ndarray) -> tuple[np.ndarray, int]:
+    """Addendum 1, A3: every daily asset return below -99 % set to -99 %; returns ``(floored, number changed)``."""
+    r = np.asarray(r, dtype=float)
+    low = r < RETURN_FLOOR
+    return np.where(low, RETURN_FLOOR, r), int(low.sum())
+
+
+def draw_world(kind: str, rng: np.random.Generator, n_months: int = N_MONTHS) -> tuple[np.ndarray, int]:
+    """P1: ``(daily excess returns, number of asset-days floored)``, returns of shape ``(n_months * 21, 7)``.
 
     drift of asset k in month m = Sharpe[m, k] x vol[k] / 252 per day; noise = t(5) x sqrt(3/5) (variance 1),
-    correlated with the Cholesky factor, x vol[k] / sqrt(252), x the month's regime multiplier."""
+    correlated with the Cholesky factor, x vol[k] / sqrt(252), x the month's regime multiplier. Right after the
+    draw, before any other use, returns below -99 % are set to -99 % (addendum 1, A3)."""
     sr = monthly_sharpe(kind, rng, n_months)
     mult = regime_multiplier(kind, rng, n_months)
     n_days = n_months * DAYS_PER_MONTH
@@ -203,7 +222,7 @@ def draw_world(kind: str, rng: np.random.Generator, n_months: int = N_MONTHS) ->
     noise = z @ CHOL.T
     drift = np.repeat(sr * VOLS / DAYS_PER_YEAR, DAYS_PER_MONTH, axis=0)
     scale = np.repeat(mult, DAYS_PER_MONTH)[:, None] * (VOLS / math.sqrt(DAYS_PER_YEAR))
-    return drift + noise * scale
+    return floor_returns(drift + noise * scale)
 
 
 # =========================================================================================================
@@ -372,6 +391,7 @@ def evaluate_returns(r_daily: np.ndarray, rng: np.random.Generator) -> dict:
     sums = MonthSums(r_graded)
     ws, cs = shifted_tables(w_s, c_s)
     sh = sharpe_from_sums(*[x.sum(axis=-1) for x in sums.month_stats(ws, cs)], n_months * DAYS_PER_MONTH)
+    undefined_shifts = int(np.isnan(sh).sum())            # O11: counted as "not below", reported
     pct = percentile_below(sr_s, sh) if not np.isnan(sr_s) else float("nan")
     switches = switch_months(held)
     dsr = safe_dsr(r_s)
@@ -400,6 +420,8 @@ def evaluate_returns(r_daily: np.ndarray, rng: np.random.Generator) -> dict:
         "mdd_s": max_drawdown(np.concatenate([[1.0], np.cumprod(1 + r_s)])),
         "mdd_b": max_drawdown(np.concatenate([[1.0], np.cumprod(1 + r_b)])),
         "time_in_market": float(held.any(axis=1).mean()),
+        "mean_total_weight": float(w_s.sum(axis=1).mean()),          # O7
+        "undefined_shift_sharpes": undefined_shifts,                 # O11
         **{f"cond_{k}": v for k, v in cond.items()},
         **{f"form_{k}": v for k, v in form.items()},
         **{f"label_{k}": v for k, v in label.items()},
@@ -408,6 +430,7 @@ def evaluate_returns(r_daily: np.ndarray, rng: np.random.Generator) -> dict:
 
 FIELDS = ("sharpe_s", "sharpe_b", "sharpe_s_x2", "dsr", "percentile", "switch_months", "years", "mean_ex_best",
           "boot_share", "final_s", "final_b", "mixed", "vol_s", "vol_b", "mdd_s", "mdd_b", "time_in_market",
+          "mean_total_weight", "undefined_shift_sharpes", "floored_asset_days",
           *(f"cond_{k}" for k in CONDITIONS), *(f"form_{k}" for k in FORMS),
           *(f"label_{k}" for k in (*FORMS, *INFO_FORMS)))
 
@@ -415,8 +438,8 @@ FIELDS = ("sharpe_s", "sharpe_b", "sharpe_s_x2", "dsr", "percentile", "switch_mo
 def evaluate_world(kind: str, world_index: int, root: int = ROOT_SEED) -> dict:
     """P10: draw world ``world_index`` of ``kind`` from its own stream and evaluate it."""
     rng = world_rng(WORLD_TYPES.index(kind), world_index, root)
-    r = draw_world(kind, rng)
-    return evaluate_returns(r, rng)
+    r, floored = draw_world(kind, rng)
+    return evaluate_returns(r, rng) | {"floored_asset_days": floored}       # A3
 
 
 def run_block(kind: str, indices, root: int = ROOT_SEED) -> dict:
@@ -429,22 +452,37 @@ def run_block(kind: str, indices, root: int = ROOT_SEED) -> dict:
 # P9, P11, P12
 # =========================================================================================================
 
+def _counts(x) -> tuple[int, int]:
+    k, n = x["k"], x["n"]
+    if not (isinstance(k, (int, np.integer)) and isinstance(n, (int, np.integer))) or n < 1 or not 0 <= k <= n:
+        raise ValueError("P9 needs whole counts 0 <= k <= n, n >= 1")
+    return int(k), int(n)
+
+
 def choose_form(acceptance: dict) -> dict:
-    """P9, mechanical. ``acceptance[form][world]`` = share of worlds labelled "indications" (0 to 1), for forms
-    "a" and "b" and worlds N1-N4 and S3."""
-    false_pass = {f: {w: float(acceptance[f][w]) for w in NO_SKILL} for f in FORMS}
-    qualify = [f for f in FORMS if all(v <= FALSE_PASS_MAX for v in false_pass[f].values())]
-    s3 = {f: float(acceptance[f][REFERENCE]) for f in FORMS}
+    """P9, mechanical, in whole worlds (addendum 1, A1). ``acceptance[form][world]`` = ``{"k": worlds labelled
+    "indications", "n": worlds}``, for forms "a" and "b" and worlds N1-N4 and S3. A form qualifies if
+    ``100 * k <= 5 * n`` in all four N worlds; the forms are tied if ``100 * |k_a - k_b| < n`` in S3."""
+    counts = {f: {w: _counts(acceptance[f][w]) for w in (*NO_SKILL, REFERENCE)} for f in FORMS}
+    false_pass = {f: {w: counts[f][w][0] / counts[f][w][1] for w in NO_SKILL} for f in FORMS}
+    qualify = [f for f in FORMS if all(100 * k <= FALSE_PASS_MAX_PCT * n
+                                       for k, n in (counts[f][w] for w in NO_SKILL))]
+    s3 = {f: counts[f][REFERENCE][0] / counts[f][REFERENCE][1] for f in FORMS}
+    (k_a, n_a), (k_b, n_b) = counts["a"][REFERENCE], counts["b"][REFERENCE]
+    if n_a != n_b:
+        raise ValueError("P9: both forms are graded on the same S3 worlds")
     if not qualify:
         chosen, reason = None, "neither form has a false-pass rate <= 5 % in all four N worlds: the owner decides"
     elif len(qualify) == 1:
         chosen, reason = qualify[0], f"only form ({qualify[0]}) qualifies"
-    elif abs(s3["a"] - s3["b"]) < TIE_MARGIN:
+    elif 100 * abs(k_a - k_b) < TIE_MARGIN_PCT * n_a:
         chosen, reason = "b", "both qualify and their S3 acceptance differs by less than 1 percentage point"
     else:
-        chosen = max(FORMS, key=lambda f: s3[f])
+        chosen = "a" if k_a > k_b else "b"
         reason = f"both qualify and form ({chosen}) accepts more worlds of S3"
-    return {"false_pass": false_pass, "qualify": qualify, "s3_acceptance": s3, "chosen": chosen, "reason": reason}
+    return {"false_pass": false_pass, "qualify": qualify, "s3_acceptance": s3,
+            "counts": {f: {w: {"k": k, "n": n} for w, (k, n) in counts[f].items()} for f in FORMS},
+            "chosen": chosen, "reason": reason}
 
 
 def alarm_noise(noise: str, root: int = ROOT_SEED, n_accounts: int = ALARM_ACCOUNTS,
@@ -504,11 +542,15 @@ def summarize(results: dict) -> dict:
             "median_worst_dd_strategy": float(np.median(r["mdd_s"])),
             "median_worst_dd_basket": float(np.median(r["mdd_b"])),
             "mean_time_in_market": float(np.mean(r["time_in_market"])),
-            "undefined_sharpe_strategy": int(np.isnan(r["sharpe_s"]).sum()),
+            "mean_total_weight": float(np.mean(r["mean_total_weight"])),              # O7
+            "undefined_sharpe_strategy": int(np.isnan(r["sharpe_s"]).sum()),          # O11
+            "undefined_shift_sharpes": int(np.sum(r["undefined_shift_sharpes"])),     # O11
+            "floored_asset_days": int(np.sum(r["floored_asset_days"])),               # A3
         }
     choice = None
     if all(k in per_world for k in (*NO_SKILL, REFERENCE)):
-        choice = choose_form({f: {k: per_world[k]["acceptance"][f]["share"] for k in per_world} for f in FORMS})
+        acc = {f: {k: {x: per_world[k]["acceptance"][f][x] for x in ("k", "n")} for k in per_world} for f in FORMS}
+        choice = choose_form(acc)
     return {"per_world": per_world, "p9": choice}
 
 
@@ -532,13 +574,19 @@ def tables_markdown(summary: dict, alarm: dict) -> str:
     lines += ["", "## Strategy and basket", "",
               "| World | mean Sharpe strategy | mean Sharpe basket | P6 months median | P6 months p5 | mean vol "
               "strategy | mean vol basket | median worst DD strategy | median worst DD basket | mean time in "
-              "market |", "|---|---|---|---|---|---|---|---|---|---|"]
+              "market | mean total weight |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for k, v in pw.items():
         lines.append(f"| {k} | {v['mean_sharpe_strategy']:.3f} | {v['mean_sharpe_basket']:.3f} | "
                      f"{v['switch_months_median']:.1f} | {v['switch_months_p5']:.1f} | "
                      f"{100 * v['mean_vol_strategy']:.2f} % | {100 * v['mean_vol_basket']:.2f} % | "
                      f"{100 * v['median_worst_dd_strategy']:.2f} % | {100 * v['median_worst_dd_basket']:.2f} % | "
-                     f"{100 * v['mean_time_in_market']:.2f} % |")
+                     f"{100 * v['mean_time_in_market']:.2f} % | {100 * v['mean_total_weight']:.2f} % |")
+    lines += ["", "## Counts (addendum 1: A3, O11)", "",
+              "| World | asset-days floored at -99 % | undefined Sharpe, strategy | undefined Sharpe, shifts |",
+              "|---|---|---|---|"]
+    for k, v in pw.items():
+        lines.append(f"| {k} | {v['floored_asset_days']} | {v['undefined_sharpe_strategy']} | "
+                     f"{v['undefined_shift_sharpes']} |")
     p9 = summary["p9"]
     lines += ["", "## P9 (mechanical)", ""]
     if p9 is None:

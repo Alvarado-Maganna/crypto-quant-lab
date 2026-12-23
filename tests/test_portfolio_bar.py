@@ -23,7 +23,8 @@ TOY = 1
 
 def toy_world(kind="S3", idx=0):
     rng = pb.world_rng(pb.WORLD_TYPES.index(kind), idx, TOY)
-    return pb.draw_world(kind, rng), rng
+    r, _ = pb.draw_world(kind, rng)
+    return r, rng
 
 
 # --- P1, P2, P10: the worlds --------------------------------------------------------------------------------
@@ -66,18 +67,90 @@ def test_skill_worlds_take_two_values():
 def test_moments_of_the_noise_match_p1():
     """Long sample of N1 (Sharpe 0): annual vols and correlations close to the assumed ones."""
     rng = np.random.default_rng(5)
-    r = np.vstack([pb.draw_world("N1", rng) for _ in range(6)])
+    r = np.vstack([pb.draw_world("N1", rng)[0] for _ in range(6)])
     vol = r.std(axis=0) * math.sqrt(252)
     assert np.allclose(vol, pb.VOLS, rtol=0.03)
     assert np.allclose(np.corrcoef(r.T), pb.CORR, atol=0.03)
 
 
-def test_drift_matches_p1():
-    """N3, noise switched off: daily drift = 0.6 x vol / 252."""
-    rng = np.random.default_rng(1)
-    sr = pb.monthly_sharpe("N3", rng)
-    drift = np.repeat(sr * pb.VOLS / 252, D, axis=0)
-    assert np.allclose(drift[0], 0.6 * pb.VOLS / 252)
+def test_drift_matches_p1(monkeypatch):
+    """draw_world with the noise switched off returns the drift alone: Sharpe x vol / 252 per day, the same on
+    every day of a month (N3: 0.6 x vol / 252 every day; S3: the month's +-0.7 around 0.3)."""
+    monkeypatch.setattr(pb, "T_SCALE", 0.0)
+    r, floored = pb.draw_world("N3", np.random.default_rng(1))
+    assert floored == 0 and r.shape == (238 * D, 7)
+    assert np.allclose(r, np.tile(0.6 * pb.VOLS / 252, (238 * D, 1)), rtol=1e-12, atol=0)
+    r, _ = pb.draw_world("S3", np.random.default_rng(2))
+    sr = pb.monthly_sharpe("S3", np.random.default_rng(2))       # the same first draws of the stream (O9)
+    assert np.allclose(r, np.repeat(sr * pb.VOLS / 252, D, axis=0), rtol=1e-12, atol=0)
+    assert set(np.unique(np.round(r / (pb.VOLS / 252), 12))) == {-0.4, 1.0}
+
+
+def test_floor_at_minus_99_percent():
+    """Addendum 1, A3: a return of -120 % becomes -99 %, is counted, and gives no NaN downstream."""
+    r = np.zeros((238 * D, 7))
+    r[:, 0] = 0.001
+    r[5 * D + 3, 0] = -1.20                          # warm-up day: would make log1p NaN
+    r[100 * D + 7, 2] = -1.20                        # graded day
+    r[100 * D + 8, 2] = -0.99                        # exactly the floor: not changed, not counted
+    f, n = pb.floor_returns(r)
+    assert n == 2 and f[5 * D + 3, 0] == -0.99 and f[100 * D + 7, 2] == -0.99 and f[100 * D + 8, 2] == -0.99
+    assert np.array_equal(np.delete(f.ravel(), [(5 * D + 3) * 7, (100 * D + 7) * 7 + 2]),
+                          np.delete(r.ravel(), [(5 * D + 3) * 7, (100 * D + 7) * 7 + 2]))
+    with np.errstate(invalid="ignore"):
+        assert np.isnan(np.log1p(r)).any()
+    assert not np.isnan(np.log1p(f)).any()
+    res = pb.evaluate_returns(f, np.random.default_rng(0))
+    for k in ("sharpe_s", "sharpe_b", "dsr", "percentile", "final_s", "final_b", "mdd_s", "mdd_b"):
+        assert np.isfinite(res[k]), k
+
+
+def test_draw_world_applies_the_floor_and_counts_it(monkeypatch):
+    """A3 inside draw_world: with a huge noise many returns fall below -99 %; all are floored and counted."""
+    monkeypatch.setattr(pb, "T_SCALE", 50.0)
+    r, n = pb.draw_world("N1", np.random.default_rng(4))
+    monkeypatch.setattr(pb, "RETURN_FLOOR", -np.inf)
+    raw, n0 = pb.draw_world("N1", np.random.default_rng(4))
+    assert n0 == 0 and n == int((raw < -0.99).sum()) > 0
+    assert r.min() == -0.99 and np.array_equal(r, np.maximum(raw, -0.99))
+    monkeypatch.undo()                                    # back to the real noise and floor
+    res = pb.evaluate_world("N1", 0, TOY)
+    assert res["floored_asset_days"] == pb.draw_world("N1", pb.world_rng(0, 0, TOY))[1]
+
+
+def test_order_of_the_draws_o9():
+    """O9 pinned: signs (S) or regime path (N4), then the t(5) noise (days x assets), then the bootstrap."""
+    for kind, idx in [("S3", 2), ("N4", 1), ("N2", 0)]:
+        t = pb.WORLD_TYPES.index(kind)
+        g = np.random.default_rng(np.random.SeedSequence([TOY, t, idx]))
+        if kind == "S3":
+            first, redraw, new = g.random(7), g.random((237, 7)), g.random((237, 7))
+            sign = np.empty((238, 7))
+            sign[0] = np.where(first < 0.5, 1.0, -1.0)
+            for m in range(1, 238):
+                sign[m] = np.where(redraw[m - 1] < 1 / 18, np.where(new[m - 1] < 0.5, 1.0, -1.0), sign[m - 1])
+            sr, mult = 0.3 + 0.7 * sign, np.ones(238)
+        else:
+            sr = np.full((238, 7), 0.3)
+            mult = np.ones(238)
+            if kind == "N4":
+                u = g.random(238)
+                turb = np.empty(238, dtype=bool)
+                turb[0] = u[0] < 1 / 4
+                for m in range(1, 238):
+                    turb[m] = (u[m] >= 1 / 6) if turb[m - 1] else (u[m] < 1 / 18)
+                mult = np.where(turb, 1.6, 0.7) / pb.REGIME_NORM
+        z = g.standard_t(5, size=(238 * D, 7)) * math.sqrt(3 / 5)
+        want = (np.repeat(sr * pb.VOLS / 252, D, axis=0)
+                + (z @ pb.CHOL.T) * np.repeat(mult, D)[:, None] * pb.VOLS / math.sqrt(252))
+        want = np.maximum(want, -0.99)
+        rng = pb.world_rng(t, idx, TOY)
+        got, _ = pb.draw_world(kind, rng)
+        assert np.allclose(got, want, rtol=1e-12, atol=1e-15)
+        assert rng.random() == g.random()                       # the bootstrap starts where the returns end
+        res = pb.evaluate_world(kind, idx, TOY)
+        r2, rng2 = toy_world(kind, idx)
+        assert res["boot_share"] == pb.evaluate_returns(r2, rng2)["boot_share"]
 
 
 def test_regimes_n4():
@@ -193,13 +266,20 @@ def test_switch_months_counts_once_per_month_and_ignores_the_cap():
 
 
 def test_cap_change_alone_is_not_a_switch():
-    """Same held set, different weights (the cap moved): P6 reads the held set, so it counts 0."""
-    r, _ = toy_world("N2", 2)
+    """Same markets every month, weights that differ only because of the cap: 0 changes after the entry.
+
+    Asset 0 is always held (+2 % a day plus a swing that changes size each month, so the cap factor moves);
+    the others always lose. The only change P6 may count is the first month's entry from cash (O4)."""
+    n = 238 * D
+    r = np.full((n, 7), -0.001)
+    swing = np.repeat(0.05 + 0.05 * (np.arange(238) % 5) / 4, D)          # 5 % to 10 % a day, by month
+    r[:, 0] = 0.02 + swing * np.where(np.arange(n) % 2 == 0, 1.0, -1.0)
     w, h = pb.rule_weights(r)
-    same = np.repeat(h[:1], 5, axis=0)
-    assert pb.switch_months(same) == (1 if same[0].any() else 0)
+    assert np.all(h[:, 0]) and not h[:, 1:].any()                         # the same markets every month
+    assert np.any(np.diff(w[:, 0]) != 0) and np.all(w[:, 0] < 1 / 7)       # weights differ: the cap moved
     res = pb.evaluate_returns(r, np.random.default_rng(0))
-    assert res["switch_months"] == pb.switch_months(h)
+    assert res["switch_months"] == 1                                       # the entry only; cap changes count 0
+    assert pb.switch_months(h[1:]) - 1 == 0                                # without the entry: 0 changes
 
 
 # --- P7.3: circular shifts -----------------------------------------------------------------------------------
@@ -316,33 +396,74 @@ def test_never_invested_fails_every_condition():
 
 # --- P9 ------------------------------------------------------------------------------------------------------
 
-def table(a_n, b_n, a_s3, b_s3):
-    return {"a": {**dict.fromkeys(pb.NO_SKILL, a_n), "S3": a_s3}, "b": {**dict.fromkeys(pb.NO_SKILL, b_n), "S3": b_s3}}
+N_N, N_S3 = 10_000, 4_000
+
+
+def table(a_n, b_n, a_s3, b_s3, n_n=N_N, n_s3=N_S3):
+    """Whole counts of accepted worlds: a_n / b_n in each N world (of n_n), a_s3 / b_s3 in S3 (of n_s3)."""
+    def c(k, n):
+        return {"k": k, "n": n}
+    return {"a": {**{w: c(a_n, n_n) for w in pb.NO_SKILL}, "S3": c(a_s3, n_s3)},
+            "b": {**{w: c(b_n, n_n) for w in pb.NO_SKILL}, "S3": c(b_s3, n_s3)}}
 
 
 def test_p9_a_wins():
-    out = pb.choose_form(table(0.03, 0.02, 0.40, 0.30))
+    out = pb.choose_form(table(300, 200, 1600, 1200))
     assert out["qualify"] == ["a", "b"] and out["chosen"] == "a"
+    assert out["false_pass"]["a"]["N1"] == 0.03 and out["s3_acceptance"]["a"] == 0.4
 
 
 def test_p9_b_wins():
-    assert pb.choose_form(table(0.03, 0.02, 0.30, 0.40))["chosen"] == "b"
-    assert pb.choose_form(table(0.06, 0.02, 0.90, 0.10))["chosen"] == "b"          # only (b) qualifies
+    assert pb.choose_form(table(300, 200, 1200, 1600))["chosen"] == "b"
+    assert pb.choose_form(table(600, 200, 3600, 400))["chosen"] == "b"            # only (b) qualifies
 
 
 def test_p9_tie_goes_to_b():
-    out = pb.choose_form(table(0.03, 0.02, 0.405, 0.400))
+    out = pb.choose_form(table(300, 200, 1620, 1600))
     assert out["chosen"] == "b" and "less than 1 percentage point" in out["reason"]
-    assert pb.choose_form(table(0.03, 0.02, 0.411, 0.400))["chosen"] == "a"
+    assert pb.choose_form(table(300, 200, 1644, 1600))["chosen"] == "a"
+
+
+def test_p9_tie_in_whole_worlds():
+    """A1: 43 against 3 worlds of 4,000 is a gap of exactly 1 point, not a tie; 42 against 3 is a tie."""
+    out = pb.choose_form(table(0, 0, 43, 3))
+    assert out["chosen"] == "a" and "accepts more worlds" in out["reason"]
+    out = pb.choose_form(table(0, 0, 42, 3))
+    assert out["chosen"] == "b" and "less than 1 percentage point" in out["reason"]
+
+
+def test_p9_every_pair_with_a_gap_of_40_is_not_a_tie():
+    """A1: every pair of S3 counts 40 worlds apart (of 4,000) goes to the form with more, never to the tie."""
+    for k in range(0, N_S3 - 40 + 1):
+        up = pb.choose_form(table(0, 0, k + 40, k))
+        assert up["chosen"] == "a" and "accepts more worlds" in up["reason"], k
+        down = pb.choose_form(table(0, 0, k, k + 40))
+        assert down["chosen"] == "b" and "accepts more worlds" in down["reason"], k
+        tie = pb.choose_form(table(0, 0, k + 39, k))
+        assert tie["chosen"] == "b" and "less than 1 percentage point" in tie["reason"], k
+
+
+def test_p9_five_percent_limit_in_whole_worlds():
+    """A1: 500 of 10,000 qualifies, 501 does not."""
+    assert pb.choose_form(table(500, 501, 100, 3000))["qualify"] == ["a"]
+    assert pb.choose_form(table(501, 500, 3000, 100))["qualify"] == ["b"]
+    assert pb.choose_form(table(500, 500, 100, 3000))["qualify"] == ["a", "b"]
 
 
 def test_p9_none_qualifies_and_one_world_is_enough_to_fail():
-    out = pb.choose_form(table(0.051, 0.06, 0.9, 0.9))
+    out = pb.choose_form(table(510, 600, 3600, 3600))
     assert out["chosen"] is None and out["qualify"] == []
-    t = table(0.01, 0.01, 0.5, 0.2)
-    t["a"]["N4"] = 0.0501                            # fails in one of the four only
+    t = table(100, 100, 2000, 800)
+    t["a"]["N4"] = {"k": 501, "n": N_N}             # fails in one of the four only
     assert pb.choose_form(t)["chosen"] == "b"
-    assert pb.choose_form(table(0.05, 0.05, 0.5, 0.2))["chosen"] == "a"          # 5 % exactly qualifies
+    assert pb.choose_form(table(500, 500, 2000, 800))["chosen"] == "a"          # 5 % exactly qualifies
+
+
+def test_p9_refuses_shares_instead_of_counts():
+    with pytest.raises((ValueError, TypeError)):
+        pb.choose_form({f: {w: 0.01 for w in (*pb.NO_SKILL, "S3")} for f in pb.FORMS})
+    with pytest.raises(ValueError):
+        pb.choose_form(table(0, 0, 4.0, 3))
 
 
 # --- P11 -----------------------------------------------------------------------------------------------------
@@ -362,6 +483,15 @@ def test_alarm_drawdown_by_hand():
 def test_alarm_start_is_a_peak():
     z = np.full((1, 5), -60.0)                       # falls from day 1: the start (1) is the peak
     assert pb.touches_drawdown(z, vol=0.1, sr=0.0, limit=0.30)[0]
+
+
+def test_alarm_seed_is_pinned():
+    """P11: stream SeedSequence([root, 100, noise type]), type 0 normal and 1 t5, t5 scaled by sqrt(3/5)."""
+    for t, noise in enumerate(("normal", "t5")):
+        g = np.random.default_rng(np.random.SeedSequence([TOY, 100, t]))
+        want = g.standard_normal((40, 25)) if noise == "normal" else g.standard_t(5, size=(40, 25)) * math.sqrt(0.6)
+        assert np.array_equal(pb.alarm_noise(noise, root=TOY, n_accounts=40, n_days=25), want)
+    assert pb.ALARM_SEED_TAG == 100 and pb.ALARM_NOISES == ("normal", "t5")
 
 
 def test_alarm_same_noise_for_every_cell():
@@ -387,6 +517,64 @@ def test_same_result_with_one_and_several_processes(tmp_path):
     assert (tmp_path / "one" / "tables.md").read_bytes() == (tmp_path / "three" / "tables.md").read_bytes()
     doc = json.loads(one)
     assert doc["summary"]["per_world"]["N1"]["n_worlds"] == 5 and doc["summary"]["p9"] is not None
+
+
+def test_strict_json_with_an_undefined_value(tmp_path):
+    """The JSON is strict: NaN and infinities are written as null, and json.dumps(allow_nan=False) never fails."""
+    obj = {"a": float("nan"), "b": np.float64("nan"), "c": [1.5, np.inf, -np.inf], "d": np.array([np.nan, 2.0]),
+           "e": np.int64(3), "f": np.bool_(True), "g": "text"}
+    runner.write_strict_json(tmp_path / "x.json", obj)
+    raw = (tmp_path / "x.json").read_text(encoding="utf-8")
+    assert "NaN" not in raw and "Infinity" not in raw
+    back = json.loads(raw, parse_constant=lambda c: pytest.fail(f"non-strict constant {c}"))
+    assert back == {"a": None, "b": None, "c": [1.5, None, None], "d": [None, 2.0], "e": 3, "f": True, "g": "text"}
+    with pytest.raises(ValueError):
+        json.dumps(float("nan"), allow_nan=False)
+
+
+def test_results_json_is_strict_with_an_all_undefined_world(tmp_path, monkeypatch):
+    """A world type whose strategy Sharpe is always undefined: its mean Sharpe is written as null."""
+    real = pb.evaluate_world
+
+    def never_invested(kind, i, root=pb.ROOT_SEED):
+        res = real(kind, i, root)
+        return res | {"sharpe_s": float("nan")} if kind == "N1" else res
+    monkeypatch.setattr(pb, "evaluate_world", never_invested)
+    runner.run_study(tiny_spec(), tmp_path / "o", workers=1, progress=lambda s: None)
+    raw = (tmp_path / "o" / "results.json").read_text(encoding="utf-8")
+    doc = json.loads(raw, parse_constant=lambda c: pytest.fail(f"non-strict constant {c}"))
+    n1 = doc["summary"]["per_world"]["N1"]
+    assert n1["mean_sharpe_strategy"] is None and n1["undefined_sharpe_strategy"] == 5
+
+
+def test_smoke_deletes_its_outputs_and_prints_only_times(tmp_path, monkeypatch, capsys):
+    made = tmp_path / "smoke_tmp"
+    monkeypatch.setattr(runner.tempfile, "mkdtemp", lambda prefix="": (made.mkdir(), str(made))[1])
+    monkeypatch.setattr(runner, "smoke_spec", tiny_spec)
+    assert runner.main(["--smoke", "--workers", "1"]) == 0
+    assert not made.exists()
+    out = capsys.readouterr().out.strip().splitlines()
+    assert len(out) == 2 and out[0].startswith("Smoke (root 1") and out[1].startswith("Estimated full run")
+    assert all(" s" in line or " min" in line for line in out) and str(made) not in "".join(out)
+    assert not any(w in "".join(out).lower() for w in ("share", "accept", "sharpe", "json", "%"))
+
+
+def test_new_fields_o7_o11_a3():
+    res = pb.evaluate_world("N4", 3, TOY)
+    r, _ = toy_world("N4", 3)
+    w, _ = pb.rule_weights(r)
+    assert res["mean_total_weight"] == pytest.approx(w.sum(axis=1).mean(), rel=1e-12)
+    assert res["mean_total_weight"] <= res["time_in_market"] + 1e-12
+    assert res["undefined_shift_sharpes"] == 0 and res["floored_asset_days"] == 0
+    never = pb.evaluate_returns(np.full((238 * D, 7), -0.001), np.random.default_rng(0))
+    assert never["undefined_shift_sharpes"] == 202 and never["mean_total_weight"] == 0
+    never["floored_asset_days"] = 0
+    rows = {f: np.array([res[f], never[f]]) for f in pb.FIELDS}
+    rows["floored_asset_days"] = np.array([3, 4])                 # A3: summed per world type
+    v = pb.summarize({"N1": rows})["per_world"]["N1"]
+    assert v["undefined_shift_sharpes"] == 202 and v["undefined_sharpe_strategy"] == 1
+    assert v["floored_asset_days"] == 7
+    assert v["mean_total_weight"] == pytest.approx(res["mean_total_weight"] / 2)
 
 
 def test_runner_blocks_cover_every_world_once():
