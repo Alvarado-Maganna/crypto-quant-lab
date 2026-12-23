@@ -65,9 +65,26 @@ def test_a_committed_change_is_caught(toy, path, text):
     assert [p for p, _ in seals.problems(toy)] == [path]
 
 
-def test_a_change_that_is_not_committed_is_caught(toy):
-    write(toy, PLAN, "plan!\n")
-    assert [p for p, _ in seals.problems(toy)] == [PLAN]
+@pytest.mark.parametrize("path, text", [
+    (PLAN, "plan!\n"),
+    (CARD, CARD_TEXT.replace("rule A", "rule B")),
+    (LOG, "one\n2\n"),
+])
+def test_a_change_that_is_not_committed_is_caught(toy, path, text):
+    write(toy, path, text)
+    assert [p for p, _ in seals.problems(toy)] == [path]
+
+
+@pytest.mark.parametrize("path", [PLAN, CARD, LOG])
+def test_a_file_deleted_on_disk_is_caught(toy, path):
+    (toy / path).unlink()
+    assert [p for p, _ in seals.problems(toy)] == [path]
+
+
+def test_allowed_changes_and_windows_line_endings_pass_before_the_commit(toy):
+    (toy / CARD).write_bytes((CARD_TEXT + "a dated note\n").replace("\n", "\r\n").encode())
+    (toy / LOG).write_bytes(b"one\r\ntwo\r\nnew note\r\n")
+    assert seals.problems(toy) == []
 
 
 @pytest.mark.parametrize("path", [PLAN, CARD, LOG])

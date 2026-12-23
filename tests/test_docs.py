@@ -9,7 +9,8 @@ Two checks, both read only text and Python source (no data, no run):
   a ``def`` must match the real function (parameter names, their order and kind, and default values, compared as
   source text; the return annotation too, if the document writes one); a ``class`` must list the real fields
   (annotated names and defaults, in order) and its ``def`` lines must match the real methods; ``NAME = literal`` must
-  equal the real value. Any other ``python`` block is a usage example and must not define functions or classes.
+  equal the real value. Any other ``python`` block is a usage example and must not define functions or classes, at any
+  depth; if it is not valid Python, a line that starts with ``def`` or ``class`` is enough to fail.
 
 ``problems(text)`` returns every mismatch as a message, so a test can also run it on a broken copy of the document.
 """
@@ -20,6 +21,8 @@ import re
 import textwrap
 from pathlib import Path
 
+import pytest
+
 from src import report
 
 REPO = Path(__file__).resolve().parents[1]
@@ -27,6 +30,7 @@ DOC = REPO / "docs" / "backtester.md"
 CURRENT = re.compile(r"^\*\*Current protocol version:\*\* v(\d+\.\d+)\b", re.M)
 MODULE = re.compile(r"^# (src/[\w/]+)\.py\s*$")
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.M | re.S)
+DEFINES = re.compile(r"^\s*(?:async\s+def|def|class)\s+\w", re.M)
 
 
 def _signature(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> dict:
@@ -113,10 +117,11 @@ def problems(text: str) -> list:
         first = next((line for line in lines if line.strip()), "")
         if not MODULE.match(first):
             try:
-                tree = ast.parse(block)
-            except SyntaxError:
-                continue
-            if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) for n in tree.body):
+                defines = any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                              for n in ast.walk(ast.parse(block)))
+            except SyntaxError:                             # not valid Python: look for def/class lines in the text
+                defines = DEFINES.search(block) is not None
+            if defines:
                 out.append(f"python block {k}: defines functions or classes but does not start with '# src/<module>.py'")
             continue
         segments, module, current = [], None, []
@@ -171,3 +176,14 @@ def test_problems_catches_planted_errors():
     assert any("backtest.run:" in p and "keyword-only" in p for p in problems(missing))
     default = _mutate(text, run_line, run_line.replace("cost_scale=1.0", "cost_scale=2.0"))
     assert any("backtest.run:" in p and "defaults" in p for p in problems(default))
+
+
+@pytest.mark.parametrize("block", [
+    "def run(bars, rule) -> BacktestResult: ...\n",                 # valid Python, no module line
+    "def run(bars, rule, ...) -> BacktestResult: ...\n",            # not valid Python, no module line
+    "class BacktestResult:\n    equity: pd.Series = ...\n    returns: ???\n",
+    "if True:\n    def helper(x):\n        return x\n",              # nested, not top level
+])
+def test_a_block_that_defines_without_a_module_line_is_caught(block):
+    text = DOC.read_text(encoding="utf-8") + "\n```python\n" + block + "```\n"
+    assert any("does not start with '# src/<module>.py'" in p for p in problems(text))
