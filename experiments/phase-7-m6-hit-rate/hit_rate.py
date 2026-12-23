@@ -1,9 +1,9 @@
 """Hit rate of the card 38 rule on invented prices with no edge (Phase 7 M6, correction C13).
 
 Invented prices only: no market file is read. 0 trials (protocol 5.1). It explains how to read a hit rate; it does not
-grade the rule. The market generator is the random walk of phase-7-m3-synthetic/counts.py. The signal is the literal rule
-of card 38 (tested support, wait after a break, sealed exits). Entry and exit at the close of the decision bar (in this
-market the next open is the same price); a trade still open at the end is not counted.
+grade the rule. The market generator is the random walk of phase-7-m3-synthetic/counts.py, with the two drifts in DRIFTS.
+The signal is the literal rule of card 38 (tested support, wait after a break, sealed exits). Entry and exit at the close
+of the decision bar (in this market the next open is the same price); a trade still open at the end is not counted.
 Usage: python hit_rate.py [output.md]   (seed 11, 150 markets per L)
 """
 import sys
