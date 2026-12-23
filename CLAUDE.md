@@ -32,7 +32,7 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 - `experiments/sealed-files.json` lists them; `python -X utf8 scripts/check_seals.py` tells whether one changed, and the test suite runs the same check. `.claude/settings.json` also stops the editing tools on them.
 - Never get around that block (for example, editing a sealed file from a script) unless the owner's prompt names the file and says why it changes.
 - When the owner's prompt does change one, its sha256 in the list changes in the same commit, and the commit message says why.
-- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only what follows section 5 is free, for dated notes. Card 33 is the exception: it is frozen and nothing in it changes.
+- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only the text from the line `## 6.` on is free, for dated notes (sections 5b and 5c stay sealed). Card 33 is the exception: it is frozen and nothing in it changes.
 - `trial-counter.md`, `holdout-log.md` and the results notes in the `append_only` group: old lines are never rewritten or removed; corrections are dated notes.
 - A notebook that already ran is not edited or run again. It reproduces from its run commit, not from HEAD (`docs/backtester.md`, section 11). The list covers experiment 22 onward; this rule covers all of them.
 
