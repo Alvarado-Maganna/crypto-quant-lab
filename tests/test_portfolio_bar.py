@@ -106,16 +106,28 @@ def test_floor_at_minus_99_percent():
 
 
 def test_draw_world_applies_the_floor_and_counts_it(monkeypatch):
-    """A3 inside draw_world: with a huge noise many returns fall below -99 %; all are floored and counted."""
+    """A3 inside draw_world: with a huge noise many returns fall below -99 %; all are floored and counted.
+
+    N3 has a drift that is not 0, so a floor applied before the drift is added is caught (second review, L1)."""
+    assert pb.WORLDS["N3"]["mean"] > 0
     monkeypatch.setattr(pb, "T_SCALE", 50.0)
-    r, n = pb.draw_world("N1", np.random.default_rng(4))
+    r, n = pb.draw_world("N3", np.random.default_rng(4))
     monkeypatch.setattr(pb, "RETURN_FLOOR", -np.inf)
-    raw, n0 = pb.draw_world("N1", np.random.default_rng(4))
+    raw, n0 = pb.draw_world("N3", np.random.default_rng(4))
     assert n0 == 0 and n == int((raw < -0.99).sum()) > 0
     assert r.min() == -0.99 and np.array_equal(r, np.maximum(raw, -0.99))
     monkeypatch.undo()                                    # back to the real noise and floor
     res = pb.evaluate_world("N1", 0, TOY)
     assert res["floored_asset_days"] == pb.draw_world("N1", pb.world_rng(0, 0, TOY))[1]
+
+
+def test_floored_count_reaches_the_results_when_above_zero(monkeypatch):
+    """A3: a count above 0 travels from draw_world through evaluate_world and run_block (second review, L2)."""
+    monkeypatch.setattr(pb, "T_SCALE", 50.0)
+    expected = pb.draw_world("S3", pb.world_rng(pb.WORLD_TYPES.index("S3"), 0, TOY))[1]
+    assert expected > 0
+    assert pb.evaluate_world("S3", 0, TOY)["floored_asset_days"] == expected
+    assert pb.run_block("S3", [0], TOY)["floored_asset_days"].tolist() == [expected]
 
 
 def test_order_of_the_draws_o9():
