@@ -767,6 +767,9 @@ Each was foreseen before the count. Nothing else in sections 0-5 changed, Status
 | Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
 | N that applies (§5) | 64; planned N_final 64 |
 
+*Note (2026-12-22, Phase 7 M6): "Status included" and "M6 (pending)" above describe the fill commit and were true then. M6
+ran on 2026-12-20 (run commit `473b827`) and the Status changed later. Nothing is re-graded.*
+
 ### 8.2 Before the run (M6, 2026-12-18; 0 trials)
 
 - **Review R6 ran before the run**, on W1-W15, the run notebook, the launcher and the rehearsal report:

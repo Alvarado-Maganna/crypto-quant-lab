@@ -522,6 +522,18 @@ errors; the message "fold k" does not say which walk-forward failed.
 
 Single run, attempt 1, finished. No interruption, no error, no repeated run: RB17, RB18, RB24 and RB25 were not used.
 
+### 8.4 Note on the hit rate (2026-12-22, after the run; 0 trials)
+
+Key takeaway 2 of section 9 puts the hit rate of the rule (25.4 %) next to that of random entries (49.3 %). Both numbers
+are correct, but the gap does not measure skill: the random entries do not use the exits of this rule, which cuts a loss
+near the support and waits for a gain far away. On invented random walks, where no timing rule has an edge, this same rule
+wins 24.5 % (L = 90) and 25.0 % (L = 180) of its round trips when the mean return is 0, and 28.3 % and 29.7 % when buy and
+hold has a Sharpe of 1.007 (medians of 150 markets each); its average gain is about 3 times its average loss. The 25.4 % is
+inside the 5th to 95th percentile range of the four cases. Script and output: `experiments/phase-7-m6-hit-rate/`.
+
+So the hit rate alone shows neither a failure nor an edge. **The verdict, the label and every number of this card stay the
+same:** they rest on the Sharpe, the DSR and the percentile against random entries, not on the hit rate.
+
 ## 9. Conclusion
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
