@@ -62,7 +62,7 @@ No candidate comes from M2. The trend idea of the notebook of ideas (EMA 9 > 21 
 
 ## Note added at the Phase 7 close (2026-12-23)
 
-"By nothing", in the point about point 6 above, is not exact. In the fair market and before costs, the Sharpe of
+"By nothing", in the bullet "Point 6 mixes the trick with costs" above, is not exact. In the fair market and before costs, the Sharpe of
 "cut short" is 0.017 **below** that of its twin (−0.0165, 95 % interval −0.0310 to −0.0021), so the trick is slightly
 worse, not equal. After costs the 0.12 stands (0.1166). Source: `experiments/phase-7-m2-myths/results.json`, keys
 `summary.fair|stop_run|x0.sharpe_minus_twin` and `summary.fair|stop_run|x1.sharpe_minus_twin`. The filter and its

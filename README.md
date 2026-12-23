@@ -135,7 +135,7 @@ one account row per day (Phase 6); one coin (BTC/USDT) or two coins pooled 500 +
 ETH/USDT, daily candles, `src/pooled.py`, Phase 6); one fixed variant or a walk-forward search over several
 variants (with refit and purge). Two legs (spot + perpetual) with funding is not supported (postponed).
 Phase 7 added modules that work on invented prices only and grade no card: `src/power_map.py`, `src/myths.py` and
-`src/vol_target.py`.
+`src/vol_target.py`. The signal of card 38 is in `src/h1_range.py`.
 
 Verification (a verdict on the engine, not on strategies):
 
