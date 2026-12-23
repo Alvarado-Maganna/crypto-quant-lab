@@ -1,0 +1,586 @@
+{
+ "summary": {
+  "per_world": {
+   "N1": {
+    "n_worlds": 10000,
+    "acceptance": {
+     "a": {
+      "share": 0.0017,
+      "low": 0.0010617073572484386,
+      "high": 0.0027209854250028025,
+      "k": 17,
+      "n": 10000
+     },
+     "b": {
+      "share": 0.0013,
+      "low": 0.0007599118694358472,
+      "high": 0.002223088111516779,
+      "k": 13,
+      "n": 10000
+     },
+     "none": {
+      "share": 0.002,
+      "low": 0.00129511170817141,
+      "high": 0.0030873506750537915,
+      "k": 20,
+      "n": 10000
+     },
+     "not_mixed": {
+      "share": 0.0008,
+      "low": 0.00040543371780303724,
+      "high": 0.0015779502615263213,
+      "k": 8,
+      "n": 10000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.0027,
+     "percentile": 0.106,
+     "costs_x2": 0.2565,
+     "ex_best_year": 0.1801,
+     "form_a": 0.2832,
+     "form_b": 0.0829
+    },
+    "mean_sharpe_strategy": -0.08815196162085959,
+    "mean_sharpe_basket": -0.002573856327205514,
+    "switch_months_median": 131.0,
+    "switch_months_p5": 112.0,
+    "mean_vol_strategy": 0.06924900804979664,
+    "mean_vol_basket": 0.1256177319441446,
+    "median_worst_dd_strategy": -0.33558270523024913,
+    "median_worst_dd_basket": -0.49415675954435717,
+    "mean_time_in_market": 0.9313110619469026,
+    "mean_total_weight": 0.4326350019569614,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "N2": {
+    "n_worlds": 10000,
+    "acceptance": {
+     "a": {
+      "share": 0.0247,
+      "low": 0.02183558189684485,
+      "high": 0.027929446960076713,
+      "k": 247,
+      "n": 10000
+     },
+     "b": {
+      "share": 0.0052,
+      "low": 0.003967852913210954,
+      "high": 0.0068121518804031625,
+      "k": 52,
+      "n": 10000
+     },
+     "none": {
+      "share": 0.0342,
+      "low": 0.030812972751183627,
+      "high": 0.037944760136580026,
+      "k": 342,
+      "n": 10000
+     },
+     "not_mixed": {
+      "share": 0.0106,
+      "low": 0.008772350979807862,
+      "high": 0.012803506631337551,
+      "k": 106,
+      "n": 10000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.1126,
+     "percentile": 0.1022,
+     "costs_x2": 0.8137,
+     "ex_best_year": 0.7316,
+     "form_a": 0.1318,
+     "form_b": 0.0245
+    },
+    "mean_sharpe_strategy": 0.28797586180880774,
+    "mean_sharpe_basket": 0.43208477292482655,
+    "switch_months_median": 129.0,
+    "switch_months_p5": 111.0,
+    "mean_vol_strategy": 0.07866247534297222,
+    "mean_vol_basket": 0.12559015107500893,
+    "median_worst_dd_strategy": -0.2365912746073756,
+    "median_worst_dd_basket": -0.3239585711851001,
+    "mean_time_in_market": 0.9749300884955752,
+    "mean_total_weight": 0.5345550336425491,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "N3": {
+    "n_worlds": 10000,
+    "acceptance": {
+     "a": {
+      "share": 0.0474,
+      "low": 0.04340618725973323,
+      "high": 0.0517414080708847,
+      "k": 474,
+      "n": 10000
+     },
+     "b": {
+      "share": 0.007,
+      "low": 0.0055446192993999326,
+      "high": 0.00883400310005795,
+      "k": 70,
+      "n": 10000
+     },
+     "none": {
+      "share": 0.0875,
+      "low": 0.08211899857399543,
+      "high": 0.09319780008680859,
+      "k": 875,
+      "n": 10000
+     },
+     "not_mixed": {
+      "share": 0.0405,
+      "low": 0.03680950860012142,
+      "high": 0.044543385908095416,
+      "k": 405,
+      "n": 10000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.6822,
+     "percentile": 0.0953,
+     "costs_x2": 0.993,
+     "ex_best_year": 0.9859,
+     "form_a": 0.0666,
+     "form_b": 0.0084
+    },
+    "mean_sharpe_strategy": 0.7038620854161952,
+    "mean_sharpe_basket": 0.8616009284968346,
+    "switch_months_median": 119.0,
+    "switch_months_p5": 99.0,
+    "mean_vol_strategy": 0.08649781667098609,
+    "mean_vol_basket": 0.12558947507230211,
+    "median_worst_dd_strategy": -0.1800250009810268,
+    "median_worst_dd_basket": -0.2421617065654793,
+    "mean_time_in_market": 0.9927053097345131,
+    "mean_total_weight": 0.6233399475280745,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "N4": {
+    "n_worlds": 10000,
+    "acceptance": {
+     "a": {
+      "share": 0.0452,
+      "low": 0.04130000105737649,
+      "high": 0.04944928386609906,
+      "k": 452,
+      "n": 10000
+     },
+     "b": {
+      "share": 0.0141,
+      "low": 0.011968644284313113,
+      "high": 0.016604525338195175,
+      "k": 141,
+      "n": 10000
+     },
+     "none": {
+      "share": 0.0565,
+      "low": 0.052142710909466004,
+      "high": 0.06119789565069541,
+      "k": 565,
+      "n": 10000
+     },
+     "not_mixed": {
+      "share": 0.0138,
+      "low": 0.011693033548079315,
+      "high": 0.01628036647345501,
+      "k": 138,
+      "n": 10000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.1427,
+     "percentile": 0.155,
+     "costs_x2": 0.8401,
+     "ex_best_year": 0.773,
+     "form_a": 0.2082,
+     "form_b": 0.0428
+    },
+    "mean_sharpe_strategy": 0.32019316845803364,
+    "mean_sharpe_basket": 0.4318309676225713,
+    "switch_months_median": 126.0,
+    "switch_months_p5": 108.0,
+    "mean_vol_strategy": 0.07410838736579842,
+    "mean_vol_basket": 0.12515514191181934,
+    "median_worst_dd_strategy": -0.22012419117132453,
+    "median_worst_dd_basket": -0.33222074540840696,
+    "mean_time_in_market": 0.9769185840707966,
+    "mean_total_weight": 0.5545899081248508,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "S1": {
+    "n_worlds": 4000,
+    "acceptance": {
+     "a": {
+      "share": 0.05475,
+      "low": 0.048117728781837926,
+      "high": 0.062236655481106865,
+      "k": 219,
+      "n": 4000
+     },
+     "b": {
+      "share": 0.01725,
+      "low": 0.013653684801227622,
+      "high": 0.021772657709578886,
+      "k": 69,
+      "n": 4000
+     },
+     "none": {
+      "share": 0.0675,
+      "low": 0.06013272621560794,
+      "high": 0.07569719224306384,
+      "k": 270,
+      "n": 4000
+     },
+     "not_mixed": {
+      "share": 0.01575,
+      "low": 0.012330142247126788,
+      "high": 0.020099078593594187,
+      "k": 63,
+      "n": 4000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.16175,
+     "percentile": 0.18125,
+     "costs_x2": 0.8625,
+     "ex_best_year": 0.79575,
+     "form_a": 0.2405,
+     "form_b": 0.06475
+    },
+    "mean_sharpe_strategy": 0.3399310544231861,
+    "mean_sharpe_basket": 0.4268384208400657,
+    "switch_months_median": 128.0,
+    "switch_months_p5": 110.0,
+    "mean_vol_strategy": 0.07820162105797854,
+    "mean_vol_basket": 0.1256758578427523,
+    "median_worst_dd_strategy": -0.22254956809283905,
+    "median_worst_dd_basket": -0.3277807334300469,
+    "mean_time_in_market": 0.9769823008849557,
+    "mean_total_weight": 0.5335996560413558,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "S2": {
+    "n_worlds": 4000,
+    "acceptance": {
+     "a": {
+      "share": 0.15375,
+      "low": 0.1429043528204009,
+      "high": 0.165260061668189,
+      "k": 615,
+      "n": 4000
+     },
+     "b": {
+      "share": 0.08275,
+      "low": 0.07460724000069033,
+      "high": 0.09169341543718437,
+      "k": 331,
+      "n": 4000
+     },
+     "none": {
+      "share": 0.16825,
+      "low": 0.15697658850043347,
+      "high": 0.18016000213231656,
+      "k": 673,
+      "n": 4000
+     },
+     "not_mixed": {
+      "share": 0.03425,
+      "low": 0.0290457430659775,
+      "high": 0.04034797837246504,
+      "k": 137,
+      "n": 4000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.27275,
+     "percentile": 0.39,
+     "costs_x2": 0.93625,
+     "ex_best_year": 0.8865,
+     "form_a": 0.52,
+     "form_b": 0.21125
+    },
+    "mean_sharpe_strategy": 0.4367878556798004,
+    "mean_sharpe_basket": 0.4245977996795498,
+    "switch_months_median": 125.0,
+    "switch_months_p5": 108.0,
+    "mean_vol_strategy": 0.07762194460696362,
+    "mean_vol_basket": 0.12564728172362943,
+    "median_worst_dd_strategy": -0.199737151093008,
+    "median_worst_dd_basket": -0.33650761856378586,
+    "mean_time_in_market": 0.9798904867256638,
+    "mean_total_weight": 0.533862041596152,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "S3": {
+    "n_worlds": 4000,
+    "acceptance": {
+     "a": {
+      "share": 0.40425,
+      "low": 0.3891407802381663,
+      "high": 0.4195429531547073,
+      "k": 1617,
+      "n": 4000
+     },
+     "b": {
+      "share": 0.32075,
+      "low": 0.3064629708988729,
+      "high": 0.33538098952590606,
+      "k": 1283,
+      "n": 4000
+     },
+     "none": {
+      "share": 0.41175,
+      "low": 0.3965901377223849,
+      "high": 0.4270792040209164,
+      "k": 1647,
+      "n": 4000
+     },
+     "not_mixed": {
+      "share": 0.11925,
+      "low": 0.10957024753169688,
+      "high": 0.1296603685449257,
+      "k": 477,
+      "n": 4000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.47825,
+     "percentile": 0.735,
+     "costs_x2": 0.978,
+     "ex_best_year": 0.956,
+     "form_a": 0.86675,
+     "form_b": 0.6195
+    },
+    "mean_sharpe_strategy": 0.5812999663731445,
+    "mean_sharpe_basket": 0.43099072268338934,
+    "switch_months_median": 120.0,
+    "switch_months_p5": 102.0,
+    "mean_vol_strategy": 0.07694981875764834,
+    "mean_vol_basket": 0.1256620785708245,
+    "median_worst_dd_strategy": -0.17649221917984914,
+    "median_worst_dd_basket": -0.34642532488797906,
+    "mean_time_in_market": 0.983162610619469,
+    "mean_total_weight": 0.5338451301122075,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   },
+   "S4": {
+    "n_worlds": 4000,
+    "acceptance": {
+     "a": {
+      "share": 0.8315,
+      "low": 0.8195833842043011,
+      "high": 0.8427805048846014,
+      "k": 3326,
+      "n": 4000
+     },
+     "b": {
+      "share": 0.82775,
+      "low": 0.815735275366607,
+      "high": 0.8391358095470816,
+      "k": 3311,
+      "n": 4000
+     },
+     "none": {
+      "share": 0.8315,
+      "low": 0.8195833842043011,
+      "high": 0.8427805048846014,
+      "k": 3326,
+      "n": 4000
+     },
+     "not_mixed": {
+      "share": 0.6385,
+      "low": 0.6234851077374048,
+      "high": 0.6532491264671592,
+      "k": 2554,
+      "n": 4000
+     }
+    },
+    "conditions": {
+     "p6": 1.0,
+     "dsr": 0.839,
+     "percentile": 0.98525,
+     "costs_x2": 0.99825,
+     "ex_best_year": 0.997,
+     "form_a": 0.99825,
+     "form_b": 0.987
+    },
+    "mean_sharpe_strategy": 0.8526592587028863,
+    "mean_sharpe_basket": 0.4282526028567303,
+    "switch_months_median": 107.0,
+    "switch_months_p5": 90.0,
+    "mean_vol_strategy": 0.0755345791165388,
+    "mean_vol_basket": 0.12568742471127783,
+    "median_worst_dd_strategy": -0.14809836625034845,
+    "median_worst_dd_basket": -0.3716271580868039,
+    "mean_time_in_market": 0.9873550884955753,
+    "mean_total_weight": 0.52871003708779,
+    "undefined_sharpe_strategy": 0,
+    "undefined_shift_sharpes": 0,
+    "floored_asset_days": 0
+   }
+  },
+  "p9": {
+   "false_pass": {
+    "a": {
+     "N1": 0.0017,
+     "N2": 0.0247,
+     "N3": 0.0474,
+     "N4": 0.0452
+    },
+    "b": {
+     "N1": 0.0013,
+     "N2": 0.0052,
+     "N3": 0.007,
+     "N4": 0.0141
+    }
+   },
+   "qualify": [
+    "a",
+    "b"
+   ],
+   "s3_acceptance": {
+    "a": 0.40425,
+    "b": 0.32075
+   },
+   "counts": {
+    "a": {
+     "N1": {
+      "k": 17,
+      "n": 10000
+     },
+     "N2": {
+      "k": 247,
+      "n": 10000
+     },
+     "N3": {
+      "k": 474,
+      "n": 10000
+     },
+     "N4": {
+      "k": 452,
+      "n": 10000
+     },
+     "S3": {
+      "k": 1617,
+      "n": 4000
+     }
+    },
+    "b": {
+     "N1": {
+      "k": 13,
+      "n": 10000
+     },
+     "N2": {
+      "k": 52,
+      "n": 10000
+     },
+     "N3": {
+      "k": 70,
+      "n": 10000
+     },
+     "N4": {
+      "k": 141,
+      "n": 10000
+     },
+     "S3": {
+      "k": 1283,
+      "n": 4000
+     }
+    }
+   },
+   "chosen": "a",
+   "reason": "both qualify and form (a) accepts more worlds of S3"
+  }
+ },
+ "alarm_p11": {
+  "normal": {
+   "0.08|0.3": 0.11595,
+   "0.08|0.5": 0.044,
+   "0.08|0.8": 0.00775,
+   "0.1|0.3": 0.26085,
+   "0.1|0.5": 0.1329,
+   "0.1|0.8": 0.0372,
+   "0.12|0.3": 0.4305,
+   "0.12|0.5": 0.2673,
+   "0.12|0.8": 0.1051,
+   "0.15|0.3": 0.67065,
+   "0.15|0.5": 0.5001,
+   "0.15|0.8": 0.2726,
+   "0.2|0.3": 0.90985,
+   "0.2|0.5": 0.819,
+   "0.2|0.8": 0.62525
+  },
+  "t5": {
+   "0.08|0.3": 0.1157,
+   "0.08|0.5": 0.0446,
+   "0.08|0.8": 0.00785,
+   "0.1|0.3": 0.25665,
+   "0.1|0.5": 0.1321,
+   "0.1|0.8": 0.0385,
+   "0.12|0.3": 0.431,
+   "0.12|0.5": 0.2616,
+   "0.12|0.8": 0.10465,
+   "0.15|0.3": 0.6706,
+   "0.15|0.5": 0.50015,
+   "0.15|0.8": 0.27045,
+   "0.2|0.3": 0.9109,
+   "0.2|0.5": 0.82055,
+   "0.2|0.8": 0.62485
+  }
+ },
+ "spec": {
+  "root": 20261224,
+  "n_worlds": {
+   "N1": 10000,
+   "N2": 10000,
+   "N3": 10000,
+   "N4": 10000,
+   "S1": 4000,
+   "S2": 4000,
+   "S3": 4000,
+   "S4": 4000
+  },
+  "block": 250,
+  "alarm_accounts": 20000
+ },
+ "open_points": {
+  "O1": "Confirmed, addendum 1. P7.3 direction of the shift: the weights of month m are applied at month (m + s) mod T (np.roll by +s). The set 12..T-13 is not symmetric, so the other direction is a different set.",
+  "O2": "Confirmed, addendum 1. P7.3 'every shift pays the total cost of the original table': each month's cost moves with its weights (the cost vector is rolled by the same s). The total is the original one.",
+  "O3": "Confirmed, addendum 1. P7.5 'best year': the block of 12 months with the highest compounded return (prod(1 + r) - 1), as report.sharpe_ex_best_year does; a tie goes to the earliest block.",
+  "O4": "Confirmed, addendum 1. P6 the first graded month is compared with an all-cash month before it (as P4's 'first purchase included'), so holding any asset in it counts as a change.",
+  "O5": "Confirmed, addendum 1. P7.2 sharpe_variance of the DSR: V (b) = (daily SE of the strategy's Sharpe)^2, the protocol's rule for a single variant (5.3.e); skewness and RAW kurtosis of metrics.moments.",
+  "O6": "Confirmed, addendum 1. P8 'not mixed' (informative): opposite signs of (Sharpe strategy - Sharpe basket) and of (final balance strategy - final balance basket), balances compounded from the excess returns, basket not mixed with cash. A zero difference is not a sign.",
+  "O7": "Confirmed, addendum 1. P12 'share of time in the market': share of graded months with at least one asset held; the mean total weight (mean over graded months of the sum of the 7 weights) is reported next to it.",
+  "O8": "Confirmed, addendum 1. P4 no cost is charged for leaving at the end of the graded period; the cost is subtracted from the first day's return of the month.",
+  "O9": "Confirmed, addendum 1. P10 order of draws in a world's stream: the sign or regime path (S worlds, N4), then the noise (Student t, shape days x assets), then the 500 bootstrap samples (metrics.resample_indices).",
+  "O10": "Confirmed, addendum 1. P2 S worlds: the signs of month 1 are drawn at random; the redraw with probability 1/18 is checked from month 2 on. N4: the first month is turbulent with probability 1/4, then transitions.",
+  "O11": "Confirmed, addendum 1. P8 (b): a bootstrap sample in which the strategy or the basket has sigma 0 counts as 'difference not > 0'. P7: a strategy with an undefined Sharpe (sigma 0) is not accepted: it fails every condition that needs its Sharpe. An undefined shift Sharpe counts as 'not below' the strategy and stays in the denominator. The number of undefined Sharpe values, of the strategy and of the shifts, is reported per world type.",
+  "O12": "Confirmed, addendum 1. P11: 'touch' is drawdown <= -30 %; noise types numbered 0 normal, 1 t5; equity compounds simple daily returns from 1.",
+  "percentile": "Confirmed, addendum 1. P7.3 percentile: share of shift Sharpes strictly below the strategy's (protocol, section 6; report.percentile_below)."
+ },
+ "decisions": "experiments/phase-8-m0a-decisions.md",
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge (decisions, intro)."
+}
