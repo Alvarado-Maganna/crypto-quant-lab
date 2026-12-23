@@ -94,6 +94,20 @@ def test_fill_never_replaces_a_recorded_value(toy):
     assert [p for p, _ in seals.problems(toy)] == [PLAN]
 
 
+def test_every_whole_file_is_locked_and_every_lock_names_a_real_file():
+    """.claude/settings.json stops the editing tools on each `whole` file, and names no file that does not exist."""
+    deny = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
+    whole = seals.load(ROOT)["whole"]
+    missing = [path for path in whole if f"Edit(/{path})" not in deny]
+    assert missing == []
+    assert "Edit(/experiments/sealed-files.json)" in deny
+    outside = {"Edit(/data/**)", "Edit(./.env)", "Read(./.env)"}
+    assert outside <= set(deny)
+    unknown = [rule for rule in deny if rule not in outside
+               and not (rule.startswith("Edit(/") and rule.endswith(")") and (ROOT / rule[6:-1]).is_file())]
+    assert unknown == []
+
+
 def test_an_empty_group_is_an_error(toy):
     write(toy, seals.MANIFEST, json.dumps({"whole": {}, "cards": {CARD: ""}, "append_only": {LOG: "HEAD"}}))
     with pytest.raises(ValueError):
