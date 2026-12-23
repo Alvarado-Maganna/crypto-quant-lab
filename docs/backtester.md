@@ -1,7 +1,7 @@
 # The backtester
 
 **Phase 4, M8 — 2026-12-10.** Design, verification and limits of the lab's own backtesting engine
-(`src/backtest.py` + `src/report.py`). It follows [`docs/evaluation-protocol.md`](evaluation-protocol.md) v1.1.
+(`src/backtest.py` + `src/report.py`). It was written under [`docs/evaluation-protocol.md`](evaluation-protocol.md) v1.1.
 **Phase 5, code A — 2026-12-10:** search over several variants (`src/search.py`, `report.build_search_report`;
 sections 3.2, 3.4, 3.5 and 9).
 **Phase 5, code B — 2026-12-10:** verdict, phase label, non-candle features and kill switch (`src/verdict.py`,
@@ -18,10 +18,17 @@ section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `c
 [`experiments/cards-decisions-f6.md`](../experiments/cards-decisions-f6.md).
 **Phase 6, M5 — 2026-12-16:** two coins in one account (`src/pooled.py`; section 13). Decisions U1–U21:
 [`experiments/pooling-decisions-f6.md`](../experiments/pooling-decisions-f6.md).
+**Phase 7, M6 — 2026-12-23:** brought up to date with the code: signatures (section 3, checked by
+[`tests/test_docs.py`](../tests/test_docs.py)), code cited by function name, the Phase 6–7 helpers outside the engine
+(section 3.8), how to count the tests (section 6) and how a sealed notebook reproduces (section 11).
+
+**Current protocol version:** v1.3 (`report.PROTOCOL_VERSION`; `tests/test_docs.py` fails if the two differ). Older
+versions named below are history: the version in force when that part was written.
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
-**DERIVED** (calculated from other numbers). Line numbers (`file:line`) refer to the head of the branch that adds
-this document.
+**DERIVED** (calculated from other numbers). Code is cited by file and function or constant name (for example
+`backtest._check_bars`), not by line number, so a citation stays true when lines move. Notebooks are cited by cell
+index (0-based).
 
 Contents:
 [Glossary](#glossary) ·
@@ -81,7 +88,7 @@ the account in USDT day by day, every trade with its costs, and (through the rep
 asks for. It is **not** a forecaster: it does not predict prices. It is **not** a judge: it gives margins and
 flags, never the verdict; each experiment's card fixes its own verdict rule before the run (protocol 8.1, 8.2).
 
-**Phase 4 scope** (what it can weigh today):
+**Phase 4 scope** (what it could weigh at the end of Phase 4):
 
 - Binance **BTC/USDT spot**, **1d** candles (one candle per UTC day);
 - **long/flat**, position **0 or 1** (no fractions, no shorts, no leverage);
@@ -89,6 +96,9 @@ flags, never the verdict; each experiment's card fixes its own verdict rule befo
   variants with a walk-forward selection (section 3.4);
 - the **development block** only (2017-08-17 → 2025-11-30, protocol 1.1); the seen block and the holdout are
   refused.
+
+**Added later:** 4h and 1h bars (Phase 6, section 12) and BTC and ETH in one account (Phase 6, section 13). Still
+long/flat with a position of 0 or 1 on one spot leg, and still the development block only.
 
 ---
 
@@ -119,30 +129,36 @@ Where look-ahead could enter, and what stops it:
 - **The rule reads a future candle** (e.g. a centred average, or σ computed on the whole sample). Guard:
   `backtest.assert_causal`, run by every notebook on chosen dates (section 5).
 - **A decision is executed on the same candle whose close it read.** Guard: the timing is a constant,
-  `EXECUTION_TIMING = "next_open"` (`src/backtest.py:74`), not a parameter.
+  `EXECUTION_TIMING = "next_open"` (`src/backtest.py`), not a parameter.
 - **Data after the development block reach the rule.** Guard: `assert_no_holdout(bars, require_dev=True)` inside the
-  engine before the rule is called (`src/backtest.py:125`); `end` after `DEV_END` raises (`src/backtest.py:137-138`);
-  the rule receives `bars.loc[:end]` only (`src/backtest.py:205-206`).
+  engine before the rule is called (`backtest._check_bars`); `end` after `DEV_END` raises (`backtest._check_end`);
+  the rule receives `bars.loc[:end]` only (`backtest.run`).
 
 ---
 
 ## 3. Modules and public API
 
-Signatures are copied from the code.
+Signatures are copied from the code. Each `python` block that starts with `# src/<module>.py` is checked against the
+code by `tests/test_docs.py` (names, order and default values); the blocks are valid Python stubs (`...` is the body).
 
 ### 3.1 `src/backtest.py` (the engine)
 
 ```python
-def run(bars, rule, start, end=DEV_END, *, initial=1_000.0, cost_scale=1.0) -> BacktestResult:
-def run_positions(bars, target, start, end=DEV_END, *, initial=1_000.0, cost_scale=1.0) -> BacktestResult:
-def daily_returns(result) -> pd.Series:
-def assert_causal(rule, bars, check_dates) -> None:
+# src/backtest.py
+def run(bars, rule, start, end=DEV_END, *, initial=1_000.0, cost_scale=1.0, bar_size="1d") -> BacktestResult: ...
+def run_positions(bars, target, start, end=DEV_END, *, initial=1_000.0, cost_scale=1.0,
+                  bar_size="1d") -> BacktestResult: ...
+def daily_returns(result) -> pd.Series: ...
+def assert_causal(rule, bars, check_dates, *, bar_size="1d", decision_points=None) -> None: ...
 
 @dataclass(frozen=True)
 class BacktestResult:
     daily: pd.DataFrame
     trades: pd.DataFrame
     meta: dict
+    bars: pd.DataFrame | None = None
+
+EXECUTION_TIMING = "next_open"
 ```
 
 - `run`: calls `rule(bars.loc[:end])` and runs the signal it returns. `run_positions`: runs a target position you
@@ -153,15 +169,20 @@ class BacktestResult:
   `cost_usdt` and one `<part>_usdt` column per cost part.
 - `BacktestResult.meta`: `start`, `end`, `initial`, `cost_scale`, `cost_model`, `timing`, `venue`, `order_type`,
   `n_days`, `gap_rows`, `gap_days`.
+- `BacktestResult.bars`: one row per bar; on 1d it is the same table as `daily`. On 4h / 1h (`bar_size`, section 12)
+  `daily` has one row per calendar day and `meta` adds `bar_size`, `n_bars`, `missing_bars`, `empty_days`,
+  `late_marks`, `end_mark_early` and `last_mark_time`.
 - `daily_returns`: the simple daily return of the equity (the first day against the initial equity).
-- `assert_causal`: see section 5.
+- `assert_causal`: see section 5. On 4h / 1h it needs the rule's `decision_points` (section 12).
 
 ### 3.2 `src/report.py` (the protocol report)
 
 ```python
+# src/report.py
 def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_after, counter_is_floor,
                  n_variants=1, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
-                 n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None) -> ProtocolReport:
+                 n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None, bar_size="1d",
+                 daily_bars=None, decision_points=None) -> ProtocolReport: ...
 
 @dataclass
 class ProtocolReport:
@@ -176,25 +197,30 @@ class ProtocolReport:
     not_applicable: dict
     settings: dict
     notes: list = field(default_factory=list)
+    search: dict | None = None      # build_search_report only; None for one variant
+    x3: dict | None = None          # costs × 3, intraday only (protocol I8); None on 1d
+    pooled: dict | None = None      # pooled.build_pooled_report only (two coins); None for one coin
 
-    def to_markdown(self) -> str:
+    def to_markdown(self) -> str: ...
 
-def plot_equity_drawdown(report: ProtocolReport):
+def plot_equity_drawdown(report: ProtocolReport): ...
 
-PROTOCOL_VERSION = "1.1"
+PROTOCOL_VERSION = "1.3"
 ```
 
 Phase 5, code A (a search over several variants, protocol 5.3.h):
 
 ```python
+# src/report.py
 def build_search_report(bars, variants, test_periods, *, train_start, seeds, n_trials_after, counter_is_floor,
                         purge_days=21, label_horizon_days=None, rolling_years=2, sharpe_threshold=None,
                         dsr_threshold=0.95, percentile_threshold=95, n_reps=1_000, initial=INITIAL_USDT,
-                        name="search", now=None) -> ProtocolReport:
+                        name="search", now=None, bar_size="1d", daily_bars=None,
+                        label_horizon_bars=None) -> ProtocolReport: ...
 def dsr_two_variances(sr_daily, n_obs, skew, raw_kurtosis, variant_sharpes_daily, n_trials,
-                      counter_is_floor) -> dict:
+                      counter_is_floor) -> dict: ...
 def search_dsr_block(result: BacktestResult, variant_returns: pd.DataFrame, *, n_trials_after,
-                     counter_is_floor, log=False) -> dict:
+                     counter_is_floor, log=False) -> dict: ...
 
 # src/search.py
 @dataclass(frozen=True)
@@ -202,9 +228,10 @@ class Variant:
     name: str
     rule: Callable | None = None
     make_rule: Callable | None = None
+    decision_points: Callable | str | None = None
 
-def fit_standardizer(train_df: pd.DataFrame) -> dict:
-def apply_standardizer(df: pd.DataFrame, params: dict) -> pd.DataFrame:
+def fit_standardizer(train_df: pd.DataFrame) -> dict: ...
+def apply_standardizer(df: pd.DataFrame, params: dict) -> pd.DataFrame: ...
 ```
 
 - `build_report` runs the strategy, buy & hold, the fixed SMA(20) and the random benchmarks on the same window,
@@ -213,8 +240,8 @@ def apply_standardizer(df: pd.DataFrame, params: dict) -> pd.DataFrame:
   `uncertainty`, `dsr`, `dsr_log`, `decomposition`, `margins`, `mixed`, `yearly`, `same_as_sma20`, `cost_scale`.
 - `to_markdown()` writes the report as Markdown with fixed rows; `plot_equity_drawdown` draws the equity and
   drawdown paths (protocol 11, "Path plots").
-- `PROTOCOL_VERSION`: the protocol version stamped on every report ("protocol v1.1" in the Markdown header and
-  `settings["protocol version"]`).
+- `PROTOCOL_VERSION`: the protocol version stamped on every report ("protocol v" + `PROTOCOL_VERSION` in the Markdown
+  header, and `settings["protocol version"]`); its current value is at the top of this document.
 - `build_report(..., n_variants != 1)` raises `ValueError` pointing to `build_search_report`.
 - `build_search_report`: the same report for a **search** (at least 2 variants). The strategy graded is one account on
   the positions stitched from the variant chosen in each fold (section 3.4); every section of `build_report` is
@@ -226,41 +253,47 @@ def apply_standardizer(df: pd.DataFrame, params: dict) -> pd.DataFrame:
 - `dsr_two_variances`: V (a) = variance (ddof = 1) of the variants' daily Sharpe ratios; V (b) = (daily SE of the
   chosen Sharpe)²; SR0 and DSR with each; `dsr_min` and its text "DSR ≤ x" (floor counter) or "DSR = x" (5.3.e, 5.3.g).
 - `Variant`: exactly one of `rule` (a fixed rule, `rule(bars) -> signal`) or `make_rule` (refitted in each fold,
-  `make_rule(train_bars) -> rule`).
+  `make_rule(train_bars) -> rule`). `decision_points`: the variant's decision cadence, required on 4h / 1h bars
+  (section 12).
 - `fit_standardizer` / `apply_standardizer`: mean and standard deviation (ddof = 1) of the training columns only,
   then `(x - mean) / sd`. Called inside `make_rule`, which only sees the purged training bars.
 
 Public helpers (each docstring cites its protocol section):
 
 ```python
-def drawdown_stats(equity: pd.Series, initial: float) -> dict:
-def recovery_text(stats: dict) -> str:
-def round_trips(result: BacktestResult) -> pd.DataFrame:
-def hit_rate(net_ret: pd.Series) -> float:
-def percentile_below(value, sample) -> float:
-def threshold_value(sample, percentile) -> float:
-def random_exposures(exposure, *, n_strategies, n_reps, seed):
-def annual_sharpe(result: BacktestResult) -> float:
-def log_sharpe(result: BacktestResult) -> float:
-def random_sharpes(bars, exposure, start, end, *, n_strategies, n_reps=1_000, seed, cost_scale=1.0):
-def max_of_n(sharpes) -> np.ndarray:
-def random_benchmark_row(rows) -> pd.Series:
-def shuffle_blocks(position: pd.Series, rng, block: int = RANDOM_BLOCK) -> pd.Series:
-def walk_forward_optimism(in_sample_sharpes, oos_sharpe) -> float:
+# src/report.py
+def drawdown_stats(equity: pd.Series, initial: float, *, initial_time=None) -> dict: ...
+def recovery_text(stats: dict) -> str: ...
+def round_trips(result: BacktestResult) -> pd.DataFrame: ...
+def hit_rate(net_ret: pd.Series) -> float: ...
+def percentile_below(value, sample) -> float: ...
+def threshold_value(sample, percentile) -> float: ...
+def random_exposures(exposure, *, n_strategies, n_reps, seed): ...
+def annual_sharpe(result: BacktestResult) -> float: ...
+def log_sharpe(result: BacktestResult) -> float: ...
+def sharpe_pairs(runs, *, n_strategies, n_reps): ...
+def random_sharpes(bars, exposure, start, end, *, n_strategies, n_reps=1_000, seed, cost_scale=1.0,
+                   bar_size="1d"): ...
+def max_of_n(sharpes) -> np.ndarray: ...
+def random_benchmark_row(rows) -> pd.Series: ...
+def shuffle_blocks(position: pd.Series, rng, block: int = RANDOM_BLOCK) -> pd.Series: ...
+def walk_forward_optimism(in_sample_sharpes, oos_sharpe) -> float: ...
 def dsr_usdt_decomposition(mean_daily, sigma_daily, sharpe_se_daily, n_trials, sharpe_variance,
-                           initial=INITIAL_USDT) -> dict:
-def sharpe_margin_se(sharpe_value, threshold, se_annual) -> dict:
-def probability_margin(value, threshold) -> float:
-def is_mixed(sharpe_s, sharpe_b, balance_s, balance_b) -> bool:
-def min_sample_check(n_test_days, n_round_trips) -> dict:
-def test_days(result: BacktestResult) -> int:
-def position_agreement(a: pd.Series, b: pd.Series) -> float:
-def check_same_dates(results: dict) -> pd.DatetimeIndex:
-def metrics_row(result: BacktestResult) -> dict:
-def yearly_returns(result: BacktestResult) -> pd.Series:
-def sharpe_ex_best_year(result: BacktestResult) -> dict:          # Phase 5 code B (B11)
-def sharpe_uncertainty(result: BacktestResult, seeds) -> dict:
-def dsr_block(result: BacktestResult, *, n_trials_after, counter_is_floor, log=False) -> dict:
+                           initial=INITIAL_USDT) -> dict: ...
+def sharpe_margin_se(sharpe_value, threshold, se_annual) -> dict: ...
+def probability_margin(value, threshold) -> float: ...
+def is_mixed(sharpe_s, sharpe_b, balance_s, balance_b) -> bool: ...
+def min_sample_check(n_test_days, n_round_trips) -> dict: ...
+def test_days(result: BacktestResult) -> int: ...
+def position_agreement(a: pd.Series, b: pd.Series) -> float: ...
+def check_same_dates(results: dict) -> pd.DatetimeIndex: ...
+def metrics_row(result: BacktestResult) -> dict: ...
+def yearly_returns(result: BacktestResult) -> pd.Series: ...
+def sharpe_ex_best_year(result: BacktestResult) -> dict: ...      # Phase 5 code B (B11)
+def sharpe_uncertainty(result: BacktestResult, seeds) -> dict: ...
+def dsr_block(result: BacktestResult, *, n_trials_after, counter_is_floor, log=False) -> dict: ...
+def fall_inside_day(result: BacktestResult) -> dict: ...          # Phase 6 M2 (C19), intraday
+def costs_x3(result_x3: BacktestResult) -> dict: ...              # Phase 6 M2 (C15, protocol I8), intraday
 ```
 
 ### 3.3 What they call
@@ -361,24 +394,49 @@ does not import `verdict` (B1): the report gives margins and flags, `verdict()` 
 
 ```python
 # src/verdict.py
-@dataclass(frozen=True) class Criterion: name: str; passed: bool; margin_se: float | None; sensitivities: dict;
-                                         upper_bound_only: bool = False; no_sensitivities: bool = False
-@dataclass(frozen=True) class Verdict: outcome; firmness; mixed; inconclusive_reason; firm_by; known_answer; criteria; text
-def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False) -> Verdict:
-def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_threshold, percentile_source) -> list:
+@dataclass(frozen=True)
+class Criterion:
+    name: str
+    passed: bool
+    margin_se: float | None
+    sensitivities: dict
+    upper_bound_only: bool = False
+    no_sensitivities: bool = False
+
+@dataclass(frozen=True)
+class Verdict:
+    outcome: str
+    firmness: str | None
+    mixed: bool | None
+    inconclusive_reason: str | None
+    firm_by: str | None
+    known_answer: bool
+    criteria: tuple
+    text: str
+
+def verdict(criteria, *, n5, mixed, card_inconclusive=False, known_answer=False) -> Verdict: ...
+def criteria_from_report(report, *, sharpe_threshold, dsr_threshold, percentile_threshold,
+                         percentile_source) -> list: ...
 NOT_RUN_N5 = "not run — N5 by design"
-def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2, sharpe_ex_best_year) -> dict:
-def phase_label_inputs(report, bars, *, n_final, n_reps=None) -> dict:
+NOT_RUN_DATA = "not run — data gate"
+NOT_RUN_COST = "not run — cost gate"
+NOT_RUN_CONDITION = "not run — condition not met"
+def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2,
+                sharpe_ex_best_year) -> dict: ...
+def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict: ...
 
 # src/features.py
-def join_non_candle(bars, series, name) -> pd.DataFrame:
-def daily_funding_signal(rates) -> pd.DataFrame:
-def expanding_percentile(x, *, min_periods) -> pd.Series:
+def join_non_candle(bars, series, name, *, bar_size="1d") -> pd.DataFrame: ...
+def missing_value_counts(values, start=None, end=None) -> dict: ...
+def daily_funding_signal(rates) -> pd.DataFrame: ...
+def bar_funding_signal(rates, index, bar_size) -> pd.Series: ...
+def expanding_percentile(x, *, min_periods) -> pd.Series: ...
 
 # src/kill_switch.py
 KILL_SWITCH_DRAWDOWN = 0.30
 def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0,
-                      cost_scale=1.0, cost=None) -> dict:
+                      cost_scale=1.0, cost=None, bar_size="1d") -> dict: ...
+def curve_from_runs(run_with, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0, intra=False) -> dict: ...
 ```
 
 - **`verdict()`** (protocol 8.2, 8.3.c, 8.4.b, 4.3.b). Order: N5 not met → "inconclusive (N5)"; the card's own
@@ -391,8 +449,9 @@ def kill_switch_curve(bars, target, start, end=DEV_END, *, drawdown=KILL_SWITCH_
   `no_sensitivities=True` (R3 finding 10). "mixed" is a required bool, shown next to any outcome (B6). Known-answer
   tests (card 22, which reproduces benchmarks 1 and 2), B4: **no N5** because protocol 4.3.b applies "for strategies
   (not benchmarks)" and §6 says the minimum sample of 4.3.b does not apply to the benchmarks; **no "mixed"** because
-  8.4.b compares "the strategy" with a benchmark; firmness "not applicable (known-answer test)" is the only
-  *[owner]* gap (protocol v1.1 8.3.c; 8.3.a.2 measures margins in SE and card 22 has none), pending for v1.2.
+  8.4.b compares "the strategy" with a benchmark; firmness "not applicable (known-answer test)" was the only
+  *[owner]* gap (protocol v1.1 8.3.c; 8.3.a.2 measures margins in SE and card 22 has none); protocol v1.2 (TX2) now
+  defines it.
 - **`criteria_from_report`** (B7): the three criteria of cards 23–24 from a report: (i) Sharpe > threshold, (ii)
   minimum DSR ≥ threshold, (iii) percentile ≥ threshold from "benchmark 3" (one variant) or "max of N, main". Each
   carries its margin in SE and its sensitivities (log returns, costs × 2, seeds, bootstrap; in a search, (ii) also has
@@ -427,43 +486,58 @@ functions and do not change them. Their tests use synthetic data only (section 6
 Any change to the definitions in these modules after the cards' preflight or run is another trial for the cards that
 use them (card 26 section 4, "Code"; decisions P5).
 
+### 3.8 Helpers of Phases 6–7 outside the engine
+
+These modules use the engine or sit next to it; none of them changes it. The engine still takes only a position of 0
+or 1 on one spot leg: a fraction, a short or a second leg (perpetual + funding) raises (section 5, "Doors that are
+closed on purpose"). The studies on invented prices that need those things have their own small simulators, outside
+the engine, and grade no card.
+
+| Module | What it does | Prices |
+|---|---|---|
+| [`src/seal_check.py`](../src/seal_check.py) | `check_seal(repo, *, cards, notebook)`: finds the seal commit of sealed cards and checks that `src/`, `tests/`, `requirements.txt`, the notebook (without outputs), the governing documents (sha256 of card section 0) and card sections 0–5 are the same in the seal commit, at HEAD and on disk; raises `SealError` (AM14, AM15 of `experiments/phase-6-amendment-3.md`) | none: reads Git and files |
+| [`src/power_map.py`](../src/power_map.py) | Phase 7 M1 power map: how often an invented market with a known edge gets the label "indications"; each market is graded with the engine, `report` and `verdict.phase_label`; a fast random benchmark is tested against `report.random_sharpes` (MP1–MP20 of `experiments/phase-7-m1-decisions.md`) | invented |
+| [`src/myths.py`](../src/myths.py) | Phase 7 M2 myth kitchen: popular ideas (grid, averaging down, long + short, …) with its own account (`simulate`, a long and a short leg) (MK1–MK16 of `experiments/phase-7-m2-decisions.md`) | invented, outside the engine |
+| [`src/h1_range.py`](../src/h1_range.py) | `h1_signal(bars, *, n_bars)`: the long/flat range signal of card 38 (sealed list; RB2–RB5 of `experiments/phase-7-m3-decisions.md`); positions only, run through the engine | real 4h bars in card 38; synthetic in tests |
+| [`src/vol_target.py`](../src/vol_target.py) | Phase 7 M4 volatility targeting: fractional weights in its own simulator (`simulate`) (VT1–VT14 of `experiments/phase-7-m4-decisions.md`) | invented, outside the engine |
+
 ---
 
 ## 4. Execution conventions
 
-Copied from the module docstring of `src/backtest.py` (lines 10–31). Notebook citations use the 0-based cell index.
+From the convention table of the module docstring of `src/backtest.py`, with code cited by function name (the docstring itself still gives the Phase 4 line numbers). Notebook citations use the 0-based cell index.
 
 | Point | Convention | Source |
 |---|---|---|
-| Signal | Computed with data up to the close of day t | `src/long_flat.py:88-89` |
-| Shift | Exposure of segment t = signal of t−1 (`timing="next_open"`) | `src/long_flat.py:97-98`, `:120` |
-| Execution and valuation | Segment t: entry at open[t], exit / valuation at open[t+1]; trades happen at open[t] | `src/long_flat.py:115-116`, `:228`, `:281` |
-| Account | Cash + quantity is simulated; qty = notional / price | `src/long_flat.py:239`, `:256`, `:281` |
-| Costs | `costs.per_side_parts(notional, SPOT, TAKER)` per side, only when the exposure changes; notional = min(f·E, E/(1+c_guess)), c_guess taken at the notional f·E and the cost recomputed at the final notional | `src/long_flat.py:225-247`; `src/costs.py:150` |
-| End | `close_at_end` sells the open position at the last exit price and pays that sale | `src/long_flat.py:338-343` |
+| Signal | Computed with data up to the close of day t | `long_flat.sma_signal` |
+| Shift | Exposure of segment t = signal of t−1 (`timing="next_open"`) | `long_flat.positions`, `long_flat.build_segments` |
+| Execution and valuation | Segment t: entry at open[t], exit / valuation at open[t+1]; trades happen at open[t] | `long_flat.build_segments`, `long_flat.run_long_flat` |
+| Account | Cash + quantity is simulated; qty = notional / price | `long_flat.run_long_flat` |
+| Costs | `costs.per_side_parts(notional, SPOT, TAKER)` per side, only when the exposure changes; notional = min(f·E, E/(1+c_guess)), c_guess taken at the notional f·E and the cost recomputed at the final notional | `long_flat.run_long_flat`; `costs.per_side_parts` |
+| End | `close_at_end` sells the open position at the last exit price and pays that sale | `long_flat.close_at_end` |
 | Capital and size | 1,000 USDT; f = 1 (100% of equity) | notebook 17, cell index 2, line 35 |
 | Daily return | Simple, of the equity: equity_t / equity_{t−1} − 1 (same as notebook 19: equity / equity_start − 1) | notebook 17, cell index 12; notebook 19, cell index 6, line 9 |
-| Window | `build_segments` drops the first and the last candle | `src/long_flat.py:122` |
+| Window | `build_segments` drops the first and the last candle | `long_flat.build_segments` |
 
 Also:
 
 - **Additional slippage = 0 (ASSUMED).** The only execution cost beyond the fee is the spread + impact of
   `src/costs.py`: MEASURED on one 45-minute window (2026-11-19 22:00–22:45 UTC, 270 snapshots) and ASSUMED constant
-  over 2017–2025; snapshot impact is a lower bound of real slippage (`src/costs.py:47-56`, `:50`). Execution at the
+  over 2017–2025; snapshot impact is a lower bound of real slippage (the comment above `costs.SPREAD_IMPACT_SOURCE`). Execution at the
   exact open is assumed.
-- **Missing days are not filled.** A row spans until the next available open (`src/long_flat.py:112`).
+- **Missing days are not filled.** A row spans until the next available open (`long_flat.build_segments`).
   `meta["gap_rows"]` counts rows of `daily` that span more than one day; `meta["gap_days"]` counts calendar days
   missing inside the active window. A warning is emitted when `gap_rows > 0`.
 - **Input checks, in this order**, on the bars exactly as they arrive (nothing is trimmed silently)
-  (`_check_bars`, `src/backtest.py:116-132`):
-  1. the index is a `pd.DatetimeIndex` (else `ValueError`);
+  (`backtest._check_bars`):
+  1. `bars` is a `pd.DataFrame` and its index a `pd.DatetimeIndex` (else `ValueError`);
   2. it is tz-aware UTC (else `ValueError`);
   3. `validation.assert_no_holdout(bars, require_dev=True)`: any row on or after `SEEN_START` (2025-12-01) raises
      `HoldoutViolation`;
   4. the columns open/high/low/close, a strictly increasing index and daily candles (every timestamp at 00:00 UTC),
-     else `ValueError`.
-- **`start` and `end` are dates at 00:00 UTC**; another time of day raises `ValueError` (`src/backtest.py:107-113`).
-- **An `end` after `DEV_END` raises `HoldoutViolation`** (`src/backtest.py:135-139`).
+     else `ValueError`; on 4h / 1h, the 00:00 UTC grid of `bar_size` and complete bars instead (section 12).
+- **`start` and `end` are dates at 00:00 UTC**; another time of day raises `ValueError` (`backtest._date`).
+- **An `end` after `DEV_END` raises `HoldoutViolation`** (`backtest._check_end`).
 - **The account starts in cash** on the first segment that starts at or after `start`; if the rule is already long
   at the close before `start`, it buys at the open of `start` and pays that entry.
 
@@ -471,25 +545,25 @@ Also:
 
 ## 5. Guards
 
-- **Holdout guard inside the engine.** `assert_no_holdout(bars, require_dev=True)` runs in `_check_bars`
-  (`src/backtest.py:125`) before the rule sees any data; every leg of a target position gets the same check
-  before any alignment (`src/backtest.py:156`). `build_report` and `build_search_report` also check the bars before
-  calling any rule (`src/report.py:837`, `:963`).
-- **`assert_causal(rule, bars, check_dates)`** (`src/backtest.py:298-320`). For each date d it checks that
+- **Holdout guard inside the engine.** `assert_no_holdout(bars, require_dev=True)` runs in `backtest._check_bars`
+  before the rule sees any data; every leg of a target position gets the same check before any alignment
+  (`backtest._check_target`). `build_report` and `build_search_report` also check the bars before calling any rule
+  (`report._check_bar_inputs`).
+- **`assert_causal(rule, bars, check_dates)`** (`backtest.assert_causal`). For each date d it checks that
   `rule(bars.loc[:d]).loc[d]` equals `rule(bars).loc[d]`: the signal at d is the same whether or not the rule can see
   the candles after d. It refuses a date that is not a candle and the last candle (there both calls see the same data,
   so the check proves nothing).
   - **What it proves:** on the chosen dates, the rule does not use the future.
   - **Its limit:** it is checked **on chosen dates, not on all dates**. A rule that peeks only on other days passes.
     The notebooks of Phase 4 used 6–8 dates each, inside the window (section 7).
-  - **Another limit:** `assert_causal` and `end` cut **only `bars`** (`rule(bars.loc[:d])`, `src/backtest.py:315`;
-    `rule(bars.loc[:end])`, `src/backtest.py:205-206`). Anything captured in the rule's closure (e.g. a funding
+  - **Another limit:** `assert_causal` and `end` cut **only `bars`** (`rule(bars.loc[:d])` in `backtest.assert_causal`;
+    `rule(bars.loc[:end])` in `backtest.run`). Anything captured in the rule's closure (e.g. a funding
     series the rule function reads from outside) is not cut.
 - **Non-candle inputs as columns of `bars`** (protocol v1.1, 1.2.c). Extra columns are **accepted today**:
-  `_check_bars` only checks that open/high/low/close are present (`src/backtest.py:126-128`), and `build_segments`
-  reads only `open`, `close` and `low` (`src/long_flat.py:111-121`). So a funding or open-interest column aligned to
+  `backtest._check_bars` only checks that open/high/low/close are present, and `long_flat.build_segments`
+  reads only `open`, `close` and `low`. So a funding or open-interest column aligned to
   the daily index is cut by `.loc[:d]` and `.loc[:end]` like the candles, and its rows go through the same holdout
-  check on the index (`src/backtest.py:125`). The check is on timestamps, not on values: which funding print is known
+  check on the index (`backtest._check_bars`). The check is on timestamps, not on values: which funding print is known
   at the close of day t is the card's timestamp convention.
 - **Non-candle guard: `features.join_non_candle(bars, series, name)`** (Phase 5 code B, B12; protocol v1.1, 1.2.c).
   The way to add such a column: `assert_no_holdout(series, require_dev=True)` runs **before** the join (a series with
@@ -511,13 +585,13 @@ Also:
 
   | Door | Message | Where |
   |---|---|---|
-  | Perpetual legs and funding | `"perp legs and funding: Phase 5"` | `src/backtest.py:158` |
-  | Fractional size (0 < position < 1) | `"fractional size not supported yet"` | `src/backtest.py:169` |
+  | Perpetual legs and funding | `"perp legs and funding: Phase 5"` | `backtest._check_target` |
+  | Fractional size (0 < position < 1) | `"fractional size not supported yet"` | `backtest._check_target` |
 
   More than one variant in `build_report` now raises `ValueError` ("n_variants != 1 is a search: use
-  build_search_report (protocol 5.3.h)", `src/report.py:833-834`): searches go through `build_search_report`.
+  build_search_report (protocol 5.3.h)", `report.build_report`): searches go through `build_search_report`.
 
-  A negative position (short) and a position above 1 (leverage) raise `ValueError` (`src/backtest.py:166-171`).
+  A negative position (short) and a position above 1 (leverage) raise `ValueError` (`backtest._check_target`).
 
 ---
 
@@ -530,13 +604,13 @@ root with:
 python -m pytest -q
 ```
 
-Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEASURED).
+Counts per file are from `python -m pytest --collect-only -q <file>` when each row was written (MEASURED then); they grow as tests are added, so read them as a size, not as a check.
 
 | File | Tests collected | What it checks |
 |---|---|---|
 | [`tests/test_backtest.py`](../tests/test_backtest.py) | 25 | Hand-computed balances with a flat 10 bps fee (`test_hand_cases`); future candles do not change past results (future-invariance); `assert_causal` passes for the SMA and fails for a rule that cheats; the signal is executed at the next open (delay) and a look-ahead rule loses when executed honestly; holdout rows and an `end` after `DEV_END` raise before the rule is called; the order of the input checks; missing days reported, not filled; invalid inputs, including the perp and fractional-size doors; output format |
 | [`tests/test_backtest_reference.py`](../tests/test_backtest_reference.py) | 30 | A reference loop ("second cashier"), written day by day from the execution convention, that does not call `src/long_flat.py`; the engine must match it on GBM prices (seeds 1–5), with size-dependent costs, with `end` in the middle of the history, and with costs × 2 |
-| [`tests/test_report.py`](../tests/test_report.py) | 57 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule; Phase 5 code A: `dsr_two_variances` (HAND), fold optimism (HAND), the `n_variants != 1` error, the "protocol v1.1" stamp; Phase 5 code B: `sharpe_ex_best_year` (HAND 1.662874473660449, tie, fewer than 2 years, flat rest) and the two new Markdown lines |
+| [`tests/test_report.py`](../tests/test_report.py) | 57 | The report's definitions B1–B9 (drafts under v1.0, rules in v1.1) with HAND values: drawdown (B5), hit rate (B1), percentile and threshold value (B4), random row as medians (B2), block shuffle (B3), walk-forward optimism (B7), DSR in USDT, margins and "mixed", minimum sample (B8); the full report: every column, costs × 2, "not applicable" rows, "DSR ≤" text, same dates, warm-up, seeds, bars checked before the rule; Phase 5 code A: `dsr_two_variances` (HAND), fold optimism (HAND), the `n_variants != 1` error, the protocol version stamp (today `test_protocol_version_matches_protocol_and_template`: `PROTOCOL_VERSION`, the protocol header and the card template name one version); Phase 5 code B: `sharpe_ex_best_year` (HAND 1.662874473660449, tie, fewer than 2 years, flat rest) and the two new Markdown lines |
 | [`tests/test_verdict.py`](../tests/test_verdict.py) | 83 | Phase 5 code B: cards 22–24 as test cases of `verdict()` (B8, no re-grading; sensitivities read from the saved outputs of notebooks 23–24, cell 6); N5 first, card inconclusive, firm / at threshold, margin exactly 1 SE, None sensitivities, validation; after R3: an upper-bound DSR never makes a confirmation firm (synthetic and end to end), an infinite margin (DSR 1.0 end to end), both V in a search, declared empty sensitivities, stored thresholds; `criteria_from_report` equal to direct comparisons with the report's numbers, and a wiring test on a fake report whose sources all differ; the 13 HAND boundaries of `phase_label()` and its errors; `phase_label_inputs` on one variant and on a search (`_pct_max_n` reproduces the report's sensitivity percentile; with N + 6 the DSR goes strictly down and equals `dsr_block` / `search_dsr_block` with N_final; the percentile equals a direct `random_sharpes` call with N_final, on a fixture where it is neither 0 nor 100) |
 | [`tests/test_kill_switch.py`](../tests/test_kill_switch.py) | 10 | Phase 5 code B: the HAND kill-switch case (trigger 2024-01-04, exit 2024-01-06 at 60, 598.80 against 698.60 USDT); the exact ≤ boundary (zero cost, 700.0 = 0.70 × 1,000); no trigger; the three exit reasons (switch sale, already flat, last row) and a sale the strategy makes anyway; causality; both report blocks carry it |
 | [`tests/test_features.py`](../tests/test_features.py) | 19 | Phase 5 code B: `expanding_percentile` (two HAND cases, truncation, future invariance, `min_periods` required); `daily_funding_signal` (HAND, missing day, bad hour, duplicates, NaN, holdout, holdout after rounding 23:59:45); `join_non_candle` (same P&L, `assert_causal`, holdout refused, name clash, no filling, warning, `build_report` with the column) |
@@ -551,7 +625,7 @@ Counts are from `python -m pytest --collect-only -q <file>` on this branch (MEAS
 | [`tests/test_phase6_preflight.py`](../tests/test_phase6_preflight.py) | 55 | Phase 6 M3, preflight of cards 31–33: HAND 5.1 (the F6.2 chain on 4h with a missing print and a missing bar; NaN funding never read as 0), 5.2 (F4.3 on 4h with a missing bar), 5.3 (`preflight_counts` on 4h), 5.4 (`decision_counts`, counted at the execution time), 5.5 (gates and route; exactly 25 % passes, also where floating point would fail; the unrounded estimate for (c)); causality of F6.2 and F4.3 on 4h with `EVERY_BAR`; argument errors |
 | [`tests/test_intraday_r2.py`](../tests/test_intraday_r2.py) | 46 | Phase 6 M2, after the R2 review (H2–H7): missing-value counts and the `join_non_candle` warning; `weekly_signal` refuses intraday bars; declared decision points on intraday bars (`assert_causal`, `Variant`, `run_search`, `build_report`, which runs `assert_causal` itself on the C10 dates); bars with more hours than declared; fall-inside-the-day times; leak tests cut at the 6 opens of 4h bars for the engine, the kill switch and benchmarks 1–4; N5 with many bars and 8 hand-counted round trips; a small 1h search report end to end |
 | [`tests/test_pooled.py`](../tests/test_pooled.py) | 58 | Phase 6 M5, two coins: the HAND values of section 3 of `experiments/pooling-decisions-f6.md` (effective round trips, the sum of two balances, the random benchmark, the gates of F8.1); two identical coins give exactly the one-coin report with 1,000 USDT, and the only difference possible (the order size above 10,000 USDT) is measured; the common variant is the best of the sum; what the random shuffle must keep; a missing candle or funding print in one coin; the future of one coin changes no earlier position; each coin reads its own bars and funding; the gates at 29 / 30 / 31, 729 / 730 days and exactly 25 % |
-| **Total in this table** | **659** | The full suite collects **1,130** tests in 39 files (MEASURED, `pytest --collect-only -q`, Phase 6 M5); the 22 files not listed here test the data and analysis modules of Phases 1–3 |
+| **How to count** | — | The number changes with every new test, so it is not written here. Count the whole suite with `python -m pytest --collect-only -q` (its last line says "N tests collected") and one file with `python -m pytest --collect-only -q <file>`. Not listed here: the data and analysis modules of Phases 1–3, the helpers of section 3.8 (`test_seal_check.py`, `test_power_map.py`, `test_myths.py`, `test_h1_range.py`, `test_vol_target.py`) and `test_docs.py`, which checks the signatures of section 3 and the current protocol version of this document |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -565,7 +639,7 @@ This is a verdict on **the engine**, not on the strategies.
 |---|---|---|---|---|
 | Does it reproduce known answers? | Yes | Card 22 (commit 1d5649f): outcome 1, 17/17 criteria (card 22, section 7 "Totals" and section 9). Buy & hold 20,753.56 USDT / Sharpe 0.884; F4.1 SMA(20) 4,149.00 / 0.782 / 127 round trips; notebook-18 window: SMA(20) 6,203.75 / 0.760 / 161, buy & hold 7,869.82 / 0.741; percentile 89.7 within [86.1, 92.5] (card 22, section 7, runs A, B and C) | MEASURED (range: DERIVED, 5 seeds ± 3σ, card 22, section 5a) | (a) The engine calls `long_flat.py`, the same code notebooks 17–19 used: the calibration tests the new layer (windows, guards, report), not the underlying accounting, which the reference-loop tests of M2 cover. (b) The percentile can only reproduce within a range (one generator served 12 lengths in notebook 18; card 22, section 5a) |
 | Do the tests pass? | Yes | Full suite at PR #30 (code pinned at ccb66d9, cards 22–24, section 5c); every trio notebook asserted `git diff ccb66d9 -- src/ tests/ requirements.txt` empty (cards 22–24, section 7; `experiments/review-m5-m7-f4.md`, "Sealing"); re-run in the Phase 4 branch: 573 passed; at the Phase 5 close: 819 passed (`.venv`, `pytest -q -p no:cacheprovider`) | MEASURED | Synthetic data only; written by the same author as the code (reviewed in M3–M4); spot, 1d, 0/1 only |
-| Is the report complete? | Yes, for one fixed variant (it still stamps "protocol v1.0", section 9) | `experiments/review-m5-m7-f4.md`, "Copying" and "Mechanical verdicts": every figure of the cards matches the saved outputs; 4 benchmarks, costs × 2, 5 seeds, bootstrap with 0 NaN resamples | MEASURED (independent check) | V (a), effective N and walk-forward optimism are "not applicable" with one variant; `n_variants > 1` raises (`src/report.py:707`) |
+| Is the report complete? | Yes, for one fixed variant (at the time it still stamped "protocol v1.0"; fixed later, section 9 point 6) | `experiments/review-m5-m7-f4.md`, "Copying" and "Mechanical verdicts": every figure of the cards matches the saved outputs; 4 benchmarks, costs × 2, 5 seeds, bootstrap with 0 NaN resamples | MEASURED (independent check) | V (a), effective N and walk-forward optimism are "not applicable" with one variant; `n_variants > 1` raises (`report.build_report`) |
 | Can it say "inconclusive"? | Yes on synthetic data; on real data first in Phase 5: card 26 (F8.1) was "inconclusive (N5)", 22 round trips < 30 | `min_sample_check` (definition B8) with synthetic tests (M3; `test_min_sample_hand`); the notebooks' `verdict()` checks the minimum sample first (`experiments/review-m5-m7-f4.md`, "Notebook ↔ card fidelity"); card 26, section 7 | MEASURED on synthetic data and, in Phase 5, on real data (card 26) | Card 24 passed the minimum sample by 3 round trips (33 vs 30; card 24, section 7). The verdict is written by each notebook, not by the report (by design), so the rule is repeated in every notebook |
 | No look-ahead, no holdout? | Yes | `assert_no_holdout(require_dev=True)` in the engine; `assert_causal` on 6–8 dates per notebook (cards 22–24, section 7); M2 tests | MEASURED | The engine guards bars and positions only; other inputs a rule reads inside its own function (funding, open interest) are not guarded by the engine (protocol v1.1, 1.2.c, puts that on the notebook) |
 
@@ -595,7 +669,7 @@ What the engine assumes or cannot see:
 - **Execution at the exact open, no extra slippage** (ASSUMED): the fill is the open price plus the modelled
   spread + impact; additional slippage = 0.
 - **Spread + impact**: MEASURED on one 45-minute window (2026-11-19 22:00–22:45 UTC, 270 snapshots) and ASSUMED
-  constant over 2017–2025; snapshot impact is a lower bound of real slippage (`src/costs.py:47-56`, `:50`).
+  constant over 2017–2025; snapshot impact is a lower bound of real slippage (the comment above `costs.SPREAD_IMPACT_SOURCE`).
 - **Taker on both sides** (ASSUMED fees: Binance VIP 0, no BNB discount, `costs.FEE_SOURCE`; protocol 2.1.b).
 - **One venue**: Binance spot. One coin, or BTC and ETH as two separate sleeves (section 13): no rebalanced portfolio,
   no cross-exchange. The spread and impact of ETH are those measured on BTC (ASSUMED).
@@ -624,7 +698,7 @@ Fractional size (point 4) was not needed either (cards 29–30 did not run).
    walk-forward optimism, with a walk-forward refit, purge ≥ 21 days and causal scaling (sections 3.2, 3.4). Protocol
    v1.1, 5.3.h asks for these with synthetic tests: `tests/test_search.py`, `tests/test_report.py`.
 2. **Two legs (spot + perpetual) and funding** (F6.1 carry). Today: `NotImplementedError("perp legs and funding:
-   Phase 5")` (`src/backtest.py:158`); the target position is already a dict of legs. It would need: a perp leg with
+   Phase 5")` (`backtest._check_target`); the target position is already a dict of legs. It would need: a perp leg with
    `funding_mode="from_position"` at 1x (protocol 2.2); funding on mark price / execution on last (ASSUMED); the exit
    cost of the perp leg (protocol 2.1.d has no function on perpetuals); costs × 2 without doubling funding (2.3.a).
 3. **Non-candle inputs** (funding, open interest, mark price). **Partly done** (Phase 5 code B): the guard
@@ -632,11 +706,12 @@ Fractional size (point 4) was not needed either (cards 29–30 did not run).
    (section 5, section 3.6). **Still open:** nothing can force a rule to read them from `bars` and not from its
    closure (protocol v1.1, 1.2.c); documented, checked by reading the rule.
 4. **Fractional size** (sizing overlays F7.x). Today: `NotImplementedError("fractional size not supported yet")`
-   (`src/backtest.py:169`); definition B3 (non-binary random benchmark) is provisional until then.
+   (`backtest._check_target`); definition B3 (non-binary random benchmark) is provisional until then.
 5. ~~**One shared verdict function**~~ **Done** (Phase 5 code B): `src/verdict.py` with `verdict()`,
    `criteria_from_report`, `phase_label()` and `phase_label_inputs` (section 3.6); cards 22–24 keep their own labels.
 6. ~~**Version stamp**~~ **Done** (commit d4ec5da): `PROTOCOL_VERSION = "1.1"` in `src/report.py`; every report
-   stamps "protocol v1.1".
+   stamped "protocol v1.1". Raised later to 1.2 (Phase 6, C18) and 1.3 (Phase 7); the current value is at the top of
+   this document.
 7. ~~**No test covers the `n_variants > 1` error**~~ **Done** (commit f2306aa): `build_report(..., n_variants != 1)`
    raises `ValueError` pointing to `build_search_report`, tested.
 8. Minor: `ProtocolReport.to_markdown` had no docstring (added in this branch).
@@ -712,6 +787,13 @@ checks it before running anything.
 **Notebook 26** reproduces from commit `2663f2b` (code pinned at `ed45919`) with the kernel `cql-venv`. At HEAD its pin
 assertion (`git diff ed45919 HEAD -- src/ tests/` empty) fails by design, because `tests/test_f81_ridge.py` gained the
 post-run shape-change leak test (`ee72e16`; section 3.4). The notebook is not edited and is not re-executed.
+
+**Sealed notebooks reproduce from their run commit, not from HEAD.** The run notebooks of the sealed cards (31–33, 35,
+38) check, before any data, that `src/`, `tests/` and `requirements.txt` are those of the seal; the newer ones (35, 38)
+also check that the card's sections 0–5 are those of the seal and that the governing documents have the sha256 written
+in the card (`seal_check`). Any later commit that touches those files makes the checks fail at HEAD: that is on purpose, because the result belongs to the code it was
+run with. To reproduce one, check out its run commit (for example in a separate `git worktree`); never edit the
+notebook or the card to make it pass at HEAD. The launchers refuse to run a finished card again.
 
 ---
 

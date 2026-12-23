@@ -8,8 +8,10 @@ Code: [`src/kill_switch.py`](../src/kill_switch.py). Decision B15 of
 
 Lab rule 8 (`CLAUDE.md`: "Risk before return: position sizing, max drawdown limit, and a kill switch") and plan D9
 (`experiments/phase-5-plan.md`). A kill switch is a rule that **stops a strategy** when its losses pass a limit, so a
-broken strategy cannot keep losing money. Protocol v1.1 has **no kill-switch section**: this document and plan D9 are
-its only sources.
+broken strategy cannot keep losing money. Protocol v1.1 had **no kill-switch section**. Since v1.2, rule KS1 (protocol
+section 12) makes this document part of the protocol: the kill switch is mandatory for any rule that goes to paper or
+live operation, the owner chooses the trigger rule and the threshold before paper trading, and it is evaluated once a
+day at 00:00 UTC for any bar size. In a backtest report it is still a sensitivity (sections 2 and 4).
 
 ## 2. The exact rule (B15)
 
