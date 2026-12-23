@@ -1,6 +1,6 @@
 """Kill switch (lab rule 8; phase 5 plan D9; decision B15 of ``experiments/code-b-decisions-f5.md``).
 
-Protocol v1.1 has no kill-switch section: this is a **sensitivity** of the report, with no verdict, no
+Protocol v1.2 (KS1) makes it mandatory before paper or live trading; here it is a **sensitivity**, with no verdict, no
 DSR and no phase label. See ``docs/kill-switch.md``.
 
 Rule: run the strategy's target position with the same engine (``backtest.run_positions``). The

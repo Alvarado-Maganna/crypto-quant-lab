@@ -1,4 +1,4 @@
-"""Protocol report (Phase 4, M3): every number ``docs/evaluation-protocol.md`` v1.1 asks of one
+"""Protocol report (Phase 4, M3): every number ``docs/evaluation-protocol.md`` asks of one
 experiment, always with the same rows.
 
 The module adds the rules that the protocol marks "no function yet" (drawdown in USDT, hit rate,
@@ -967,7 +967,7 @@ def build_report(bars, rule, start, end=backtest.DEV_END, *, seeds, n_trials_aft
                  n_variants=1, sharpe_threshold=None, dsr_threshold=0.95, percentile_threshold=95,
                  n_reps=1_000, initial=INITIAL_USDT, name="strategy", now=None, bar_size="1d",
                  daily_bars=None, decision_points=None) -> ProtocolReport:
-    """Run one experiment through ``docs/evaluation-protocol.md`` v1.1 and collect every number it asks.
+    """Run one experiment through ``docs/evaluation-protocol.md`` and collect every number it asks.
 
     ``rule(bars) -> signal`` at each close (the convention of ``backtest.run``). The strategy, buy &
     hold (2.1.d), the fixed SMA(20) (6, benchmark 2) and the random benchmarks (6, benchmarks 3 and 4)

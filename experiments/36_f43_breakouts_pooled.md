@@ -433,6 +433,9 @@ Each was foreseen before the count. Nothing else in sections 0-5 changed, Status
 | Pre-run commit and run commit (§5, 8.1.b) | pre-run `4a8fefb` (seal 1; HEAD printed by the notebook), run `77796ae` |
 | N that applies (§5) | not applicable |
 
+*Note (2026-12-22, Phase 7 M6): "Status included" above describes the fill commit and was true then. The Status changed
+later, when Phase 6 closed (`experiments/trial-counter.md`, closing note of Phase 6). Nothing is re-graded.*
+
 ## 9. Conclusion
 
 not applicable: not run — N5 by design (joint preflight, seal 1); the main computation never started and the card adds 0 trials

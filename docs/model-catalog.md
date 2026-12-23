@@ -1009,7 +1009,7 @@ Score: 35.0 (C0 · E0 · H3 · D1 · P2)
 - **Costs and evaluability (derived):** [notebook 21 · Costs and evaluability](../notebooks/21_costs_and_evaluability.ipynb),
   log [`experiments/costs-and-evaluability.md`](../experiments/costs-and-evaluability.md); fees from
   [`src/costs.py`](../src/costs.py).
-- **Rules and terminology:** [Evaluation protocol v1.0](evaluation-protocol.md).
+- **Rules and terminology:** [Evaluation protocol](evaluation-protocol.md).
 - **Earlier notebooks cited as "seen":**
   [07 · Execution costs](../notebooks/07_execution_costs.ipynb) (spreads),
   [15 · Return distributions](../notebooks/15_return_distributions.ipynb) (kurtosis 15.5),
