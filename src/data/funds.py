@@ -256,7 +256,8 @@ def parse_yahoo(clean: dict, fund: str) -> tuple[pd.DataFrame, dict]:
 
 
 def fetch_yahoo(session, fund: str) -> tuple[pd.DataFrame, dict, dict]:
-    """``(table, events, facts)``. ``facts``: symbol, currency and ``other_events``, ``{kind: [dates]}`` (D1.5). The whole answer lives only in ``work``."""
+    """``(table, events, facts)``. ``facts``: symbol, currency and ``other_events``, ``{kind: [dates]}`` (D1.5).
+    The whole answer lives only in ``work``."""
     what = f"Yahoo {fund}"
     params = {"period1": int(START.timestamp()), "period2": int(END.timestamp()), "interval": "1d",
               "events": "div,splits", "includePrePost": "false"}
