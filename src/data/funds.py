@@ -1,6 +1,7 @@
 """Requests to Tiingo, Yahoo and FRED for the seven funds and the 3-month rate (Phase 8, M1).
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3). Nothing here prints, logs or writes a file.
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addendum 1 (B1, B3).
+Nothing here prints, logs or writes a file.
 
 - **Dates.** Every request carries both dates, 2006-01-01 and 2025-11-30 (A2.1). Any row, dividend or split after the last
   date raises ``LateData`` (A2.2).
@@ -40,6 +41,10 @@ USER_AGENT = {"User-Agent": "Mozilla/5.0"}       # generic: it identifies neithe
 
 class FundsError(RuntimeError):
     """A technical failure. Its message is safe to print and to log."""
+
+
+class NoRows(FundsError):
+    """A well-formed answer without any row: the extreme case of an incomplete answer (B1)."""
 
 
 class LateData(RuntimeError):
@@ -136,8 +141,10 @@ def new_york_days(seconds) -> pd.DatetimeIndex:
 
 def parse_tiingo(rows: list) -> tuple[pd.DataFrame, dict]:
     """``(table, check)``: raw rows with dividends and splits, and the result of the check of A3 without prices."""
-    if not isinstance(rows, list) or not rows:
-        raise FundsError("no rows")
+    if not isinstance(rows, list):
+        raise FundsError("Tiingo rows: the answer is not a list")
+    if not rows:
+        raise NoRows("no rows")
     raw = pd.DataFrame(rows)
     index = _utc_days(raw["date"])
     check_dates("Tiingo rows", index)
@@ -170,6 +177,8 @@ def strip_yahoo(answer: dict) -> dict:
     """A new object with the allowed fields only (A2.6): symbol and currency, dates, the four raw series and the volume,
     and the dividends and splits. The rest of the descriptive block and the adjusted close are not even read."""
     (result,) = answer["chart"]["result"]
+    if not result.get("timestamp"):                                     # Yahoo leaves the list out if it has no rows
+        raise NoRows("no rows")
     (quote,) = result["indicators"]["quote"]
     events = result.get("events") or {}
     return {
@@ -184,8 +193,6 @@ def parse_yahoo(clean: dict, fund: str) -> tuple[pd.DataFrame, dict]:
     """``(table, events)`` from the output of ``strip_yahoo``, in the units of today (Yahoo undoes nothing)."""
     if clean["symbol"].upper() != fund or clean["currency"] != "USD":
         raise FundsError("the symbol or the currency is not the expected one")
-    if not clean["timestamp"]:
-        raise FundsError("no rows")
     index = new_york_days(clean["timestamp"])
     check_dates("Yahoo rows", index)
     table = pd.DataFrame({c: pd.to_numeric(pd.Series(clean[c], dtype=object)).to_numpy(dtype=float)
@@ -225,8 +232,10 @@ def fetch_yahoo(session, fund: str) -> tuple[pd.DataFrame, dict, dict]:
 def parse_fred(text: str) -> pd.Series:
     """DGS3MO in percent. An empty value or a dot is a day without publication and stays empty (A9)."""
     raw = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
-    if raw.shape[1] != 2 or raw.columns[1] != RATE_SERIES or raw.empty:
+    if raw.shape[1] != 2 or raw.columns[1] != RATE_SERIES:
         raise FundsError("the table is not the expected one")
+    if raw.empty:
+        raise NoRows("no rows")
     index = _utc_days(raw.iloc[:, 0])
     check_dates("FRED rows", index)
     if not (index.is_unique and index.is_monotonic_increasing):
