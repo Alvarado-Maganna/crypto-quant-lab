@@ -1,0 +1,625 @@
+"""Rules A3 to A10 of the Phase 8 M1 audit, on invented data (``experiments/phase-8-m1-audit-rules.md``).
+
+Each planted error of A11 has its own test, and ``test_healthy_*`` shows that the same data without it passes. The two errors
+of A11 that belong to the download (a late row and a late price) are in ``test_phase8_m1_download.py``.
+"""
+import datetime as dt
+import json
+import re
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from fund_fakes import (NAMES, OWNER, SESSIONS, SPLIT_DAY, WHO, NoNetwork, issuer_entry, loop_adjusted, make_fund,
+                        make_rate, ts)
+from src import fund_audit as fa
+
+BASE = {f: make_fund(f) for f in fa.FUNDS}
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    guard = NoNetwork(monkeypatch)
+    yield guard
+    assert not guard.tries, "something tried to use the network"
+
+
+def fresh(fund="EFA"):
+    b = BASE[fund]
+    return {"tiingo": b["tiingo"].copy(), "yahoo": b["yahoo"].copy(), "yahoo_events": dict(b["yahoo_events"]),
+            "adjusted": b["adjusted"].copy(), "events": dict(b["events"])}
+
+
+def issuer(fund, years=fa.ISSUER_YEARS):
+    return [issuer_entry(fund, y, BASE[fund]["events"]) for y in years]
+
+
+def run(d, fund="EFA", check=None, name=None, ticker=None, **res):
+    res.setdefault("issuer_years", issuer(fund))
+    if check is None:
+        check = fa.adjusted_close_steps(d["tiingo"], d["adjusted"].reindex(d["tiingo"].index)
+                                        if d["tiingo"].index.is_unique else d["adjusted"])
+    result, prices = fa.audit_fund(fund, d["tiingo"], d["yahoo"], d["yahoo_events"], ticker=ticker or fund,
+                                   name=name or NAMES[fund], adj_check=check, resolutions=fa.read_resolutions(res),
+                                   sessions=SESSIONS)
+    return result, prices
+
+
+NO_STEPS = {"computable": True, "compared": 0, "steps": [], "unchecked": []}
+D = SESSIONS[2000]                                      # an ordinary day, neither first nor last of its month
+
+
+def what(result, kind="event"):
+    return {x["date"] for x in result["doubtful"] if x["what"] == kind}
+
+
+# --- healthy versions ---------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("fund", fa.FUNDS)
+def test_healthy_fund_passes(fund):
+    result, prices = run(fresh(fund), fund)
+    assert result["passes"], (result["failures"], result["doubtful"])
+    assert result["close_disagreements"] == result["open_disagreements"] == result["open_disagreements_other_days"] == 0
+    assert result["adjusted_close_steps"] == 0 and not result["replaced_days"]
+    ours = prices["close"] * prices["factor"]
+    np.testing.assert_allclose(ours, BASE[fund]["adjusted"] / 0.97, rtol=1e-12)
+
+
+# --- A3 -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("dividend, split, g", [(1.0, 1.0, 0.99), (0.0, 2.0, 0.5), (0.50, 2.0, 0.495)])
+def test_event_factor_by_hand(dividend, split, g):
+    assert fa.event_factor(dividend, split, 100.0) == pytest.approx(g, abs=1e-15)
+
+
+def test_factor_is_the_product_of_later_events_and_is_shared_by_open_and_close():
+    days = SESSIONS[:5]
+    close = pd.Series([100.0, 100.0, 50.0, 50.0, 50.0], index=days)
+    events = {days[1]: (1.0, 1.0), days[2]: (0.0, 2.0), days[0]: (5.0, 1.0)}     # the first day has no day before
+    f = fa.adjustment_factors(close, events)
+    assert list(f) == pytest.approx([0.99 * 0.5, 0.5, 1.0, 1.0, 1.0], abs=1e-15)
+
+
+def test_open_and_close_of_a_day_carry_the_same_factor():
+    """The day before a dividend: adjusted open / raw open = adjusted close / raw close = g (PF4)."""
+    d = fresh()
+    result, prices = run(d)
+    ex = max(x for x, (v, _) in d["events"].items() if v)
+    before = prices.index[prices.index.get_loc(ex) - 1]
+    row = prices.loc[before]
+    g = 1 - d["events"][ex][0] / row["close"]
+    adjusted_open, adjusted_close = row["open"] * row["factor"], row["close"] * row["factor"]
+    assert adjusted_open / row["open"] == pytest.approx(g) and adjusted_close / row["close"] == pytest.approx(g)
+    assert list(prices.columns).count("factor") == 1
+
+
+def test_factor_refuses_impossible_events():
+    close = pd.Series([10.0, 10.0], index=SESSIONS[:2])
+    with pytest.raises(ValueError):
+        fa.adjustment_factors(close, {SESSIONS[1]: (10.0, 1.0)})
+    with pytest.raises(ValueError):
+        fa.adjustment_factors(close, {ts("2006-01-07"): (0.1, 1.0)})
+
+
+@pytest.mark.parametrize("size, caught", [(0.0010, False), (0.0011, True)])
+def test_step_against_the_adjusted_close_at_the_limit(size, caught):
+    d = fresh("GLD")
+    d["adjusted"][d["adjusted"].index >= D] /= 1 + size
+    check = fa.adjusted_close_steps(d["tiingo"], d["adjusted"])
+    before = SESSIONS[SESSIONS.get_loc(D) - 1]
+    assert check["steps"] == ([[fa.iso(before), fa.iso(D)]] if caught else [])
+    result, _ = run(d, "GLD")
+    assert result["passes"] is (not caught) and what(result) == ({fa.iso(D)} if caught else set())
+
+
+def test_a_day_without_adjusted_close_is_not_ignored():
+    d = fresh()
+    d["adjusted"][D] = np.nan
+    result, _ = run(d)
+    assert not result["passes"] and what(result) == {fa.iso(D)}
+
+
+def test_dividend_and_split_on_the_same_day_go_to_the_referee():
+    d = fresh("SPY")
+    d["tiingo"].loc[SPLIT_DAY, "dividend"] = 0.5
+    d["yahoo_events"][SPLIT_DAY] = (0.5, 2.0)
+    d["adjusted"] = loop_adjusted(d["tiingo"]["close"], fa.table_events(d["tiingo"])[0])
+    result, _ = run(d, "SPY")
+    assert what(result) == {fa.iso(SPLIT_DAY)} and not result["passes"]
+    entry = {"fund": "SPY", "date": fa.iso(SPLIT_DAY), "dividend": 0.5, "split": 2.0} | WHO
+    gap = [{"fund": "SPY", "from": a, "to": b} | WHO for a, b in
+           [(x["why"][-10:], x["date"]) for x in run(d, "SPY", events=[entry])[0]["doubtful"]]]
+    result, prices = run(d, "SPY", events=[entry], gaps=gap)
+    assert result["passes"] and prices["factor"].notna().all()
+
+
+# --- A4 -----------------------------------------------------------------------------------------------
+
+def test_calendar_counts():
+    assert len(SESSIONS) == 5009 and (SESSIONS[0], SESSIONS[-1]) == (ts("2006-01-03"), ts("2025-11-28"))
+    assert (SESSIONS >= ts("2006-02-28")).sum() == 4971
+
+
+def test_calendar_special_cases():
+    s = set(SESSIONS)
+    closed = ["2006-01-02", "2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09", "2022-06-20", "2023-06-19",
+              "2022-12-26", "2021-07-05", "2020-07-03", "2008-03-21", "2024-03-29", "2021-12-24", "2025-11-27"]
+    opened = ["2021-12-31", "2010-12-31", "2021-06-18", "2012-10-31", "2025-11-28", "2024-07-05"]
+    assert not s & set(map(ts, closed)) and s >= set(map(ts, opened))
+    assert fa.easter(2008) == dt.date(2008, 3, 23) and fa.easter(2011) == dt.date(2011, 4, 24)
+
+
+def tables(change=lambda k, t: t):
+    return {(f, s): change((f, s), BASE[f][s]) for f in fa.FUNDS for s in ("tiingo", "yahoo")}
+
+
+def with_day(table, when):
+    return pd.concat([table, table.iloc[[0]].set_axis(pd.DatetimeIndex([when]))]).sort_index()
+
+
+def test_calendar_is_wrong_only_if_every_fund_and_source_say_so():
+    none = {"missing_everywhere": [], "open_everywhere": []}
+    assert fa.calendar_conflicts(tables(), SESSIONS) == none
+    early, sunday = SESSIONS[5], ts("2010-06-06")                # on the early day DBC has not started: it has no say
+    assert early < BASE["DBC"]["tiingo"].index[0]
+    all_miss = tables(lambda k, t: t.drop([x for x in (early, D) if x in t.index]))
+    assert fa.calendar_conflicts(all_miss, SESSIONS)["missing_everywhere"] == [fa.iso(early), fa.iso(D)]
+    one_has = tables(lambda k, t: t if k == ("DBC", "yahoo") else t.drop(D))
+    assert fa.calendar_conflicts(one_has, SESSIONS) == none
+    assert fa.calendar_conflicts(tables(lambda k, t: with_day(t, sunday)), SESSIONS)["open_everywhere"] == ["2010-06-06"]
+    assert fa.calendar_conflicts(tables(lambda k, t: t if k[0] == "IEF" else with_day(t, sunday)), SESSIONS) == none
+
+
+@pytest.mark.parametrize("start, ok", [("2006-02-28", True), ("2006-03-01", False)])
+def test_latest_start_of_dbc(start, ok):
+    d = fresh("DBC")
+    d["tiingo"] = d["tiingo"][d["tiingo"].index >= ts(start)]
+    result, _ = run(d, "DBC")
+    assert result["passes"] is ok
+
+
+def test_another_fund_cannot_start_late():
+    d = fresh("EFA")
+    d["tiingo"], d["yahoo"] = d["tiingo"].iloc[1:], d["yahoo"].iloc[1:]
+    assert not run(d)[0]["passes"]
+
+
+# --- A5 -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("change", [{"name": "Some Other Fund"}, {"ticker": "EFAV"}])
+def test_c1_wrong_name_or_ticker(change):
+    result, _ = run(fresh(), **change)
+    assert not result["passes"] and result["failures"][0].startswith("C1")
+
+
+def test_planted_repeated_day():
+    d = fresh()
+    d["tiingo"] = pd.concat([d["tiingo"], d["tiingo"].loc[[D]]]).sort_index()
+    result, _ = run(d, check=NO_STEPS)
+    assert not result["passes"] and result["repeated_days"] == [fa.iso(D)]
+
+
+def test_row_on_a_closed_day():
+    d = fresh()
+    d["tiingo"] = with_day(d["tiingo"], ts("2012-10-29"))
+    result, _ = run(d, check=NO_STEPS)
+    assert not result["passes"] and result["rows_on_closed_days"] == ["2012-10-29"]
+
+
+@pytest.mark.parametrize("field, value", [("close", 0.0), ("open", np.nan), ("close", -5.0), ("open", np.inf)])
+def test_c3_bad_price_counts_as_missing(field, value):
+    d = fresh()
+    d["tiingo"].loc[D, field] = value
+    result, prices = run(d)
+    assert result["passes"] and result["bad_rows_c3"] == result["replaced_days"] == [fa.iso(D)]
+    assert prices.at[D, field] == pytest.approx(d["yahoo"].at[D, field])
+
+
+def test_planted_open_outside_its_range():
+    d = fresh()
+    d["tiingo"].loc[D, "open"] = round(d["tiingo"].at[D, "high"] * 1.03, 2)
+    result, prices = run(d)
+    (entry,) = result["range_or_volume"]
+    assert (entry["date"], entry["what"], entry["check"], entry["resolution"]) == (fa.iso(D), "open", "C4", "yahoo")
+    assert prices.at[D, "open"] == pytest.approx(d["yahoo"].at[D, "open"]) and prices.at[D, "open_source"] == "yahoo"
+
+
+@pytest.mark.parametrize("excess, ok", [(0.01, True), (0.02, False)])
+def test_c4_tolerance(excess, ok):
+    assert fa.in_range(10.0 + excess, 9.0, 10.0) == fa.in_range(9.0 - excess, 9.0, 10.0) == ok
+
+
+def test_planted_copied_row():
+    d = fresh()
+    before = SESSIONS[SESSIONS.get_loc(D) - 1]
+    cols = ["open", "high", "low", "close", "volume"]
+    d["tiingo"].loc[D, cols] = d["tiingo"].loc[before, cols]
+    result, prices = run(d)
+    assert result["copied_rows_c5"] == result["replaced_days"] == [fa.iso(D)]
+    assert prices.at[D, "close"] == pytest.approx(d["yahoo"].at[D, "close"])
+    d["tiingo"].loc[D, "volume"] += 1                           # same prices with another volume are not a copy
+    assert run(d)[0]["copied_rows_c5"] == []
+
+
+def test_c6_volume_zero_is_listed_and_resolved():
+    d = fresh()
+    d["tiingo"].loc[D, "volume"] = 0.0
+    result, _ = run(d)
+    assert result["passes"] and {e["check"] for e in result["range_or_volume"]} == {"C6"}
+
+
+@pytest.mark.parametrize("spoil", ["c3", "c5"])
+def test_a_bad_row_of_yahoo_counts_as_absent(spoil):
+    d = fresh()
+    if spoil == "c3":
+        d["yahoo"].loc[D, "close"] = np.nan
+    else:
+        d["yahoo"].loc[D] = d["yahoo"].loc[SESSIONS[SESSIONS.get_loc(D) - 1]]
+    result, _ = run(d)
+    assert result["passes"] and result["days_without_witness"] == result["close_disagreements"] == 1
+
+
+# --- A6 -----------------------------------------------------------------------------------------------
+
+def drop_days(d, positions, sources=("tiingo",)):
+    for s in sources:
+        d[s] = d[s].drop(SESSIONS[positions])
+    return d
+
+
+def test_planted_missing_day_is_taken_from_yahoo_in_the_units_of_that_day():
+    d = drop_days(fresh("SPY"), [500])                          # before the 2-for-1 split
+    result, prices = run(d, "SPY")
+    day = SESSIONS[500]
+    assert result["passes"] and result["replaced_days"] == [fa.iso(day)] and prices.at[day, "close_source"] == "yahoo"
+    assert prices.at[day, "close"] == pytest.approx(BASE["SPY"]["tiingo"].at[day, "close"], abs=1e-3)
+
+
+@pytest.mark.parametrize("n, ok", [(5, True), (6, False)])
+def test_limit_of_days_taken_from_yahoo(n, ok):
+    result, _ = run(drop_days(fresh(), [2000 + 10 * i for i in range(n)]))
+    assert result["passes"] is ok and len(result["replaced_days"]) == n
+
+
+@pytest.mark.parametrize("second, ok", [(2022, True), (2021, False)])
+def test_never_two_sessions_in_a_row(second, ok):
+    """None of these days has a dividend: a lost row with a dividend would also leave the dividend in dispute."""
+    assert run(drop_days(fresh(), [2020, second]))[0]["passes"] is ok
+
+
+def test_missing_in_both_sources_is_never_filled():
+    result, prices = run(drop_days(fresh(), [2000], ("tiingo", "yahoo")))
+    assert not result["passes"] and result["missing_in_both"] == [fa.iso(D)] and np.isnan(prices.at[D, "close"])
+
+
+# --- A7 -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("price, diff, tol, ok", [
+    (10.0, 0.02, fa.CLOSE_TOL, True), (10.0, 0.0201, fa.CLOSE_TOL, False),
+    (1000.0, 0.50, fa.CLOSE_TOL, True), (1000.0, 0.5001, fa.CLOSE_TOL, False),
+    (10.0, 0.05, fa.OPEN_TOL, True), (10.0, 0.0501, fa.OPEN_TOL, False),
+    (1000.0, 2.50, fa.OPEN_TOL, True), (1000.0, 2.5001, fa.OPEN_TOL, False)])
+def test_agreement_at_the_limit(price, diff, tol, ok):
+    assert fa.agree(price, price + diff, tol) == fa.agree(price, price - diff, tol) == ok
+
+
+def test_planted_close_changed_by_two_thousandths():
+    d = fresh()
+    d["tiingo"].loc[D, "close"] *= 1.002
+    d["tiingo"].loc[D, "high"] += 5                             # both prices inside both ranges: step 2
+    d["yahoo"].loc[D, "high"] += 5
+    result, prices = run(d)
+    (entry,) = result["disagreements"]
+    assert (entry["date"], entry["what"], entry["resolution"]) == (fa.iso(D), "close", "kept")
+    assert entry["diff_pct"] == pytest.approx(0.2, abs=0.002) and result["close_disagreements"] == 1
+    assert prices.at[D, "close"] == d["tiingo"].at[D, "close"] and result["passes"]
+    assert result["adjusted_close_steps"] == 2                  # up and back, explained by the resolved day
+
+
+@pytest.mark.parametrize("n, ok", [(25, True), (26, False)])
+def test_limit_of_close_disagreements(n, ok):
+    d = fresh()
+    d["yahoo"].loc[SESSIONS[1000:1000 + n], "close"] *= 1.002
+    result, _ = run(d)
+    assert result["close_limit"] == 25 and result["close_disagreements"] == n and result["passes"] is ok
+
+
+@pytest.mark.parametrize("n, ok", [(11, True), (12, False)])
+def test_limit_of_open_disagreements(n, ok):
+    d = fresh()
+    firsts, _ = fa.month_edges(SESSIONS)
+    d["yahoo"].loc[firsts[30:30 + n], "open"] *= 1.005
+    result, _ = run(d)
+    assert (result["months_with_trade"], result["open_limit"], result["open_disagreements"]) == (225, 11, n)
+    assert result["passes"] is ok and all(e["key_day"] for e in result["disagreements"])
+
+
+def test_opens_of_other_days_are_for_information():
+    d = fresh()
+    d["yahoo"].loc[SESSIONS[1000:1400], "open"] *= 1.03
+    firsts, _ = fa.month_edges(SESSIONS)
+    d["yahoo"].loc[firsts, "open"] = BASE["EFA"]["yahoo"].loc[firsts, "open"]
+    result, _ = run(d)
+    assert result["passes"] and result["open_disagreements"] == 0 and result["open_disagreements_other_days"] > 350
+
+
+def row(open_, high, low, close):
+    return {"open": open_, "high": high, "low": low, "close": close}
+
+
+@pytest.mark.parametrize("main, witness, how", [
+    (row(100, 101, 99, 105.0), row(100, 101, 99, 100.5), "yahoo"),        # step 1: Tiingo is outside both ranges
+    (row(100, 101, 99, 100.5), row(100, 101, 99, 105.0), "tiingo"),       # step 1, the other way
+    (row(100, 102, 99, 100.0), row(100, 102, 99, 101.0), "kept"),         # step 2, exactly 1 %
+    (row(100, 102, 99, 100.0), row(100, 102, 99, 101.01), "doubtful"),    # step 3, just above 1 %
+    (row(100, 106, 99, 105.0), row(100, 101, 99, 100.5), "doubtful")])    # Tiingo is inside its own range
+def test_steps_of_a_disagreement(main, witness, how):
+    assert fa.settle(main, witness, "close") == how
+
+
+def doubtful_day():
+    d = fresh("GLD")
+    d["yahoo"].loc[D, ["open", "high", "low", "close"]] *= 1.03
+    d["tiingo"].loc[D, "high"] *= 1.10
+    return d
+
+
+def test_a_doubtful_day_waits_for_the_owner():
+    d = doubtful_day()
+    result, _ = run(d, "GLD")
+    assert not result["passes"] and not result["failures"] and what(result, "close") == {fa.iso(D)}
+    entry = {"fund": "GLD", "date": fa.iso(D), "field": "close"} | OWNER
+    for use in ("tiingo", "yahoo"):
+        result, prices = run(d, "GLD", days=[entry | {"use": use}])
+        assert result["passes"] and prices.at[D, "close_source"] == use
+        assert prices.at[D, "close"] == d[use].at[D, "close"]
+
+
+def test_the_owner_cannot_change_a_day_that_is_not_doubtful():
+    entry = {"fund": "EFA", "date": fa.iso(D), "field": "close", "use": "yahoo"} | OWNER
+    with pytest.raises(fa.ResolutionError, match="not doubtful"):
+        run(fresh(), days=[entry])
+
+
+def test_key_days_are_marked():
+    d = fresh()
+    _, lasts = fa.month_edges(SESSIONS)
+    d["yahoo"].loc[[D, lasts[100]], "close"] *= 1.002
+    marks = {e["date"]: e["key_day"] for e in run(d)[0]["disagreements"]}
+    assert marks == {fa.iso(D): False, fa.iso(lasts[100]): True}
+
+
+@pytest.mark.parametrize("scale", [3.0, 1 / 4])
+def test_a_split_after_the_window_is_undone(scale):
+    d = fresh()
+    d["yahoo"][["open", "high", "low", "close"]] /= scale
+    d["yahoo_events"] = {k: (v / scale, s) for k, (v, s) in d["yahoo_events"].items()}
+    result, _ = run(d)
+    assert result["passes"] and result["later_split_undone"]
+    d["yahoo"].loc[D, "close"] *= 1.01                          # not the same number on EVERY day
+    result, _ = run(d)
+    assert not result["passes"] and not result["later_split_undone"]
+
+
+# --- A8 -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("a, diff, ok", [(0.1, 0.001, True), (0.1, 0.0011, False), (2.0, 0.01, True), (2.0, 0.0101, False)])
+def test_dividends_at_the_limit(a, diff, ok):
+    assert fa.dividends_agree(a, a + diff) is ok and fa.dividends_agree(a, a - diff) is ok
+
+
+def an_ex_date(d, year=2013):
+    return min(x for x, (v, _) in d["events"].items() if v and x.year == year)
+
+
+def test_planted_missing_dividend():
+    d = fresh()
+    ex = an_ex_date(d)
+    amount = d["events"][ex][0]
+    d["tiingo"].loc[ex, "dividend"] = 0.0
+    result, _ = run(d)
+    assert not result["passes"] and fa.iso(ex) in what(result) and result["adjusted_close_steps"] == 1
+    entry = {"fund": "EFA", "date": fa.iso(ex), "dividend": amount, "split": 1} | WHO
+    result, prices = run(d, events=[entry])
+    assert result["passes"]
+    np.testing.assert_allclose(prices["close"] * prices["factor"], BASE["EFA"]["adjusted"] / 0.97, rtol=1e-12)
+
+
+def test_dividend_of_another_amount_in_one_source():
+    d = fresh()
+    ex = an_ex_date(d)
+    amount = d["events"][ex][0]
+    d["yahoo_events"][ex] = (amount * 1.004, 1.0)               # below 0.5 %: they agree
+    assert run(d)[0]["passes"]
+    d["yahoo_events"][ex] = (amount * 1.02, 1.0)
+    result, _ = run(d)
+    assert not result["passes"] and what(result) == {fa.iso(ex)}
+
+
+def test_planted_dividend_one_session_late():
+    d = fresh()
+    ex = an_ex_date(d)
+    nxt = SESSIONS[SESSIONS.get_loc(ex) + 1]
+    amount = d["events"][ex][0]
+    d["tiingo"].loc[[ex, nxt], "dividend"] = [0.0, amount]
+    result, _ = run(d, check=NO_STEPS)
+    assert not result["passes"] and what(result) == {fa.iso(ex), fa.iso(nxt)}
+    fix = [{"fund": "EFA", "date": fa.iso(ex), "dividend": amount, "split": 1} | WHO,
+           {"fund": "EFA", "date": fa.iso(nxt), "dividend": 0, "split": 1} | WHO]
+    assert run(d, events=fix[:1])[0]["passes"] is False and run(d, events=fix)[0]["passes"] is True
+
+
+def test_planted_missing_split():
+    d = fresh("SPY")
+    d["tiingo"].loc[SPLIT_DAY, "split"] = 1.0
+    result, _ = run(d, "SPY")
+    assert not result["passes"] and what(result) == {fa.iso(SPLIT_DAY)} and result["adjusted_close_steps"] == 1
+    entry = {"fund": "SPY", "date": fa.iso(SPLIT_DAY), "dividend": 0, "split": 2} | WHO
+    assert run(d, "SPY", events=[entry])[0]["passes"]
+
+
+def test_gld_pays_nothing_even_if_both_sources_agree():
+    d = fresh("GLD")
+    d["tiingo"].loc[D, "dividend"] = 0.3
+    d["yahoo_events"][D] = (0.3, 1.0)
+    assert fa.iso(D) in what(run(d, "GLD", check=NO_STEPS)[0])
+
+
+def test_long_gap_between_payments():
+    dates = [ts("2010-01-01") + pd.Timedelta(days=x) for x in (0, 100, 200, 350, 450)]
+    assert fa.long_gaps({x: (0.1, 1.0) for x in dates}) == []                     # 150 = 1.5 x 100, at the limit
+    dates[-2:] = [x + pd.Timedelta(days=1) for x in dates[-2:]]
+    assert fa.long_gaps({x: (0.1, 1.0) for x in dates}) == [(dates[2], dates[3])]
+
+
+def test_a_payment_that_both_sources_lost_is_found_by_the_gap():
+    d = fresh()
+    ex = an_ex_date(d)
+    d["tiingo"].loc[ex, "dividend"] = 0.0
+    del d["yahoo_events"][ex]
+    result, _ = run(d, check=NO_STEPS)
+    (case,) = result["doubtful"]
+    assert "long gap" in case["why"] and not result["passes"]
+    gap = {"fund": "EFA", "from": case["why"][-10:], "to": case["date"]} | WHO
+    assert run(d, check=NO_STEPS, gaps=[gap])[0]["passes"]
+
+
+def test_issuer_years_are_always_needed():
+    result, _ = run(fresh(), issuer_years=issuer("EFA", (2008,)))
+    assert not result["passes"] and what(result, "issuer") == {"2020"}
+
+
+def test_one_error_with_the_issuer_opens_every_year():
+    record = issuer("EFA")
+    record[0]["payments"][0]["amount"] += 0.05
+    result, _ = run(fresh(), issuer_years=record)
+    assert what(result, "issuer") == {str(y) for y in range(2006, 2026) if y != 2020}
+
+
+# --- resolutions --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("change", [{"reason": ""}, {"source": None}, {"decided_on": "today"}, {"by": "program"},
+                                    {"fund": "QQQ"}, {"date": "2025-12-01"}, {"dividend": -1}, {"split": 0}])
+def test_an_incomplete_resolution_is_refused(change):
+    good = {"fund": "EFA", "date": "2013-03-15", "dividend": 0.1, "split": 1} | WHO
+    assert fa.read_resolutions({"events": [good]})["events"]
+    for bad in ([good | change], [good, good]):
+        with pytest.raises(fa.ResolutionError):
+            fa.read_resolutions({"events": bad})
+    with pytest.raises(fa.ResolutionError):
+        fa.read_resolutions({"event": []})
+
+
+# --- A9 -----------------------------------------------------------------------------------------------
+
+NO_RES = fa.read_resolutions({})
+
+
+@pytest.mark.parametrize("last, ok", [("2006-01-05", True), ("2006-01-04", False)])
+def test_age_of_the_rate(last, ok):
+    """The session is 2006-01-10: 5 and 6 calendar days later."""
+    days = pd.DatetimeIndex([ts("2006-01-03"), ts(last), ts("2006-01-09")])
+    r = fa.audit_rate(pd.Series([4.0, 4.1, np.nan], index=days), pd.DatetimeIndex([ts("2006-01-10")]), NO_RES)
+    assert r["passes"] is ok and r["empty_days"] == 1
+
+
+def test_the_first_session_needs_a_value():
+    r = fa.audit_rate(make_rate().iloc[2:], SESSIONS, NO_RES)
+    assert r["sessions_with_old_value"] == ["2006-01-03"]
+
+
+@pytest.mark.parametrize("value, ok", [(0.0, True), (8.0, True), (-0.01, False), (8.01, False)])
+def test_limits_of_the_rate(value, ok):
+    rate = make_rate()
+    rate[D] = value
+    r = fa.audit_rate(rate, SESSIONS, NO_RES)
+    assert r["passes"] is ok and r["outside_limits"] == ([] if ok else [fa.iso(D)])
+    checked = fa.read_resolutions({"rate": [{"date": fa.iso(D)} | WHO | {"by": "H.15"}]})
+    assert fa.audit_rate(rate, SESSIONS, checked)["passes"]
+
+
+# --- A10 and the report -------------------------------------------------------------------------------
+
+def all_funds(**changed):
+    out = {}
+    for f in fa.FUNDS:
+        d = changed.get(f) or fresh(f)
+        out[f] = {k: d[k] for k in ("tiingo", "yahoo", "yahoo_events")} | {
+            "ticker": f, "name": NAMES[f], "adj_check": fa.adjusted_close_steps(d["tiingo"], d["adjusted"].reindex(
+                d["tiingo"].index))}
+    return out
+
+
+ALL_ISSUER = {"issuer_years": [e for f in fa.FUNDS for e in issuer(f)]}
+
+
+def test_healthy_audit_passes():
+    report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER)
+    assert report["passes"] and not report["stops"] and report["first_graded_month"] == "2007-03"
+
+
+def test_without_the_issuer_nothing_passes():
+    report, _ = fa.audit_all(all_funds(), make_rate())
+    assert not report["passes"] and len(report["stops"]) == 7
+
+
+def test_first_graded_month_stops_if_dbc_has_a_close_in_january():
+    d = fresh("DBC")
+    old = make_fund("EFA")["tiingo"].loc["2006-01-31":"2006-02-03"]
+    d["tiingo"] = pd.concat([old, d["tiingo"]])
+    report, _ = fa.audit_all(all_funds(DBC=d), make_rate(), ALL_ISSUER)
+    assert report["first_graded_month"] is None and not report["passes"]
+    assert "A4: the first graded month is not March 2007" in report["stops"]
+
+
+def spoiled_audit():
+    """Every kind of finding at once, so that every line of the report is written."""
+    spy, efa, gld = fresh("SPY"), fresh("EFA"), doubtful_day()
+    spy["tiingo"].loc[D, "open"] = round(spy["tiingo"].at[D, "high"] * 1.03, 2)
+    spy["yahoo"].loc[SESSIONS[1000:1030], "close"] *= 1.002
+    spy = drop_days(spy, [100, 101])
+    ex = an_ex_date(efa)
+    efa["tiingo"].loc[ex, "dividend"] = 0.0
+    efa["yahoo"] = efa["yahoo"].drop(SESSIONS[300])
+    rate = make_rate()
+    rate[D] = 9.1234
+    changed = {"SPY": spy, "EFA": efa, "GLD": gld}
+    return changed, rate, fa.audit_all(all_funds(**changed), rate, ALL_ISSUER)[0]
+
+
+def numbers_in(x, path=()):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield from numbers_in(v, path + (k,))
+    elif isinstance(x, list):
+        for v in x:
+            yield from numbers_in(v, path)
+    elif isinstance(x, float):
+        yield path[-1], x
+
+
+def test_the_report_has_no_price_and_no_return():
+    changed, rate, report = spoiled_audit()
+    text = fa.report_markdown(report)
+    everything = text + json.dumps(report)
+    assert text.isascii() and "DOUBTFUL" in text and "FAILS" in text and "no witness" in text
+    # 1. The only decimal numbers are the unsigned differences between sources, in percent.
+    found = list(numbers_in(report))
+    assert found and {k for k, _ in found} == {"diff_pct"} and all(v >= 0 for _, v in found)
+    allowed = {f"{v:.3f}" for _, v in found}
+    assert set(re.findall(r"-?\d+\.\d+", text)) <= allowed
+    # 2. No price, volume, dividend, rate or daily return of the invented data is in it, with 2 to 6 decimals.
+    tokens = set(re.findall(r"\d+\.\d+|\d+", everything))
+    for fund in fa.FUNDS:
+        d = changed.get(fund) or BASE[fund]
+        values = set()
+        for t in (d["tiingo"], d["yahoo"]):
+            prices = t[["open", "high", "low", "close"]].to_numpy().ravel()
+            values |= {f"{p:.{k}f}" for p in prices for k in (2, 4, 6)} | {str(p) for p in prices}
+            values |= {str(int(v)) for v in t["volume"]}
+            returns = np.abs(t["close"].pct_change().dropna().to_numpy())
+            values |= {f"{x * m:.{k}f}" for x in returns for m in (1, 100) for k in (4, 6)}
+        values |= {f"{v:.3f}" for v, _ in d["events"].values() if v} - allowed
+        assert not tokens & values
+    assert "9.1234" not in everything

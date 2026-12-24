@@ -1,0 +1,750 @@
+"""Data audit of Phase 8, M1: pure functions, no network and no files (``experiments/phase-8-m1-audit-rules.md``).
+
+It computes no signal, weight, volatility, Sharpe ratio, average return or cumulative return (A0). Every threshold is
+written once below, as a constant next to the number of its rule. "The rules" always means that document.
+
+**Shapes.** A price table is a DataFrame indexed by date (00:00 UTC of the New York date of the session, PF2) with
+``open, high, low, close, volume``; the one of Tiingo also has ``dividend`` and ``split``. Events are a dictionary
+``{date: (dividend, split)}``: dividend in USD per NEW share (0 = none) and new shares per old share (1 = none).
+
+**Outcome of a fund.** ``failures`` are final: the fund does not pass. ``doubtful`` are cases that wait for the record of
+the issuer or for the owner; the program never decides them. A fund passes only if both lists are empty (A10).
+
+**Resolutions.** What the issuer or the owner decided comes from outside, as a dictionary with these lists. Each entry
+also needs ``decided_on`` (YYYY-MM-DD), ``by``, ``reason`` and ``source``:
+
+- ``days``: ``fund, date, field`` ("open" / "close"), ``use`` ("tiingo" / "yahoo"); ``by`` must be "owner" (A7, step 3);
+- ``events``: ``fund, date, dividend, split``: what really happened that day; 0 and 1 mean nothing (A8);
+- ``issuer_years``: ``fund, year, payments`` (list of ``{"date", "amount"}``; empty if it paid nothing) (A8);
+- ``gaps``: ``fund, from, to``: two payments with none between them, as the issuer confirms (A8);
+- ``rate``: ``date``: the value outside the limits is the one of the H.15 release (A9).
+
+**What a result may contain (A0).** Counts, dates, pass or fail, and ``diff_pct``: the size, without sign, of a difference
+between the two sources, in percent. The same difference in USD is never shown next to it: both together give the price.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from datetime import date, timedelta
+
+import numpy as np
+import pandas as pd
+
+from src.validation import DEV_END, assert_no_holdout
+
+# --- constants of the rules ---------------------------------------------------------------------------
+FUNDS = ("SPY", "EFA", "EEM", "VNQ", "IEF", "GLD", "DBC")              # A1
+START = pd.Timestamp("2006-01-01", tz="UTC")                            # A2.1
+END = DEV_END                                                           # A2.1: 2025-11-30
+ADJ_STEP = 0.0010                                                       # A3: step above 0.10 %
+SPECIAL_CLOSINGS = ("2007-01-02", "2012-10-29", "2012-10-30", "2018-12-05", "2025-01-09")   # A4
+JUNETEENTH_FROM = 2022                                                  # A4
+LATE_START_FUND = "DBC"                                                 # A4
+LATEST_START = pd.Timestamp("2006-02-28", tz="UTC")                     # A4: also the close that every fund needs
+DAY_WITHOUT_LATE_FUND = pd.Timestamp("2006-01-31", tz="UTC")            # A4
+FIRST_GRADED_MONTH = "2007-03"                                          # A4
+LAST_GRADED_MONTH = "2025-11"                                           # A7
+RANGE_TOL_USD = 0.01                                                    # A5, C4
+MAX_REPLACED = 5                                                        # A6.2
+CLOSE_TOL = (0.02, 0.0005)                                              # A7: USD, share of the price of Tiingo
+OPEN_TOL = (0.05, 0.0025)                                               # A7
+MAX_CLOSE_DISAGREE = 0.005                                              # A7: share of the sessions
+MAX_OPEN_DISAGREE = 0.05                                                # A7: share of the months
+KEEP_MAIN_DIFF = 0.01                                                   # A7, step 2
+DIVIDEND_TOL = (0.001, 0.005)                                           # A8: USD, share of the amount
+ISSUER_YEARS = (2008, 2020)                                             # A8
+NO_PAYMENT_FUND = "GLD"                                                 # A8
+MAX_GAP_RATIO = 1.5                                                     # A8
+RATE_MAX_AGE_DAYS = 5                                                   # A9
+RATE_RANGE = (0.0, 8.0)                                                 # A9, percent
+
+# C1. The rules ask for "the ticker and the name of the fund" and do not quote the names. These words must all be in the
+# name that Tiingo gives, and the report shows that name so that a person can judge it.
+NAME_WORDS = {
+    "SPY": ("SPDR", "S&P 500"), "EFA": ("ISHARES", "EAFE"), "EEM": ("ISHARES", "EMERGING MARKETS"),
+    "VNQ": ("VANGUARD", "REAL ESTATE"), "IEF": ("ISHARES", "7-10 YEAR"), "GLD": ("SPDR", "GOLD"),
+    "DBC": ("DB COMMODITY",),
+}
+
+# Prices are in cents, but the sources send binary numbers with small noise (Yahoo: about 7 digits). Differences are
+# rounded to 4 decimals of a dollar before they are compared, so that a difference of exactly 0.02 counts as 0.02.
+DIFF_DECIMALS = 4
+EPS = 1e-9
+
+PRICES = ["open", "high", "low", "close"]
+RESOLUTION_KEYS = ("days", "events", "issuer_years", "gaps", "rate")
+NOTHING = (0.0, 1.0)                                                    # no dividend, no split
+
+
+class ResolutionError(ValueError):
+    """The file of resolutions has an entry that is incomplete, repeated or not allowed."""
+
+
+def iso(ts) -> str:
+    return f"{pd.Timestamp(ts):%Y-%m-%d}"
+
+
+def day(text: str) -> pd.Timestamp:
+    """00:00 UTC of a date written YYYY-MM-DD, and nothing else."""
+    if not isinstance(text, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        raise ValueError("a date must be written YYYY-MM-DD")
+    return pd.Timestamp(text, tz="UTC")
+
+
+# --- A4. calendar -------------------------------------------------------------------------------------
+
+def easter(year: int) -> date:
+    """Easter Sunday (Gregorian calendar, anonymous algorithm). Good Friday is two days before."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    m = (32 + 2 * e + 2 * i - h - k) % 7
+    n = (a + 11 * h + 22 * m) // 451
+    month, d0 = divmod(h + m - 7 * n + 114, 31)
+    return date(year, month, d0 + 1)
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> date:
+    first = date(year, month, 1)
+    return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def _observed(d: date) -> date:
+    """Saturday moves to Friday and Sunday to Monday."""
+    return d + timedelta(days={5: -1, 6: 1}.get(d.weekday(), 0))
+
+
+def nyse_holidays(year: int) -> set[date]:
+    """Regular holidays of the New York Stock Exchange (A4), without the special closings."""
+    new_year = date(year, 1, 1)
+    out = {
+        new_year if new_year.weekday() == 5 else _observed(new_year),   # on a Saturday it is not moved
+        _nth_weekday(year, 1, 0, 3),                                    # Martin Luther King
+        _nth_weekday(year, 2, 0, 3),                                    # Washington
+        easter(year) - timedelta(days=2),                               # Good Friday
+        _nth_weekday(year, 6, 0, 1) - timedelta(days=7),                # Memorial Day: last Monday of May
+        _observed(date(year, 7, 4)),
+        _nth_weekday(year, 9, 0, 1),                                    # Labor Day
+        _nth_weekday(year, 11, 3, 4),                                   # Thanksgiving
+        _observed(date(year, 12, 25)),
+    }
+    if year >= JUNETEENTH_FROM:
+        out.add(_observed(date(year, 6, 19)))
+    return out
+
+
+def expected_sessions(start=START, end=END) -> pd.DatetimeIndex:
+    """Every session of the exchange from ``start`` to ``end``, both included, at 00:00 UTC of its date."""
+    days = pd.date_range(start, end, freq="B")
+    closed = {day(d) for d in SPECIAL_CLOSINGS}
+    for year in range(days[0].year, days[-1].year + 1):
+        closed |= {pd.Timestamp(d, tz="UTC") for d in nyse_holidays(year)}
+    return days[~days.isin(list(closed))]
+
+
+def month_edges(sessions: pd.DatetimeIndex) -> tuple[pd.DatetimeIndex, pd.DatetimeIndex]:
+    """First and last session of each calendar month of ``sessions``."""
+    s = pd.Series(sessions, index=sessions)
+    g = s.groupby(sessions.strftime("%Y-%m"))
+    return pd.DatetimeIndex(g.min()), pd.DatetimeIndex(g.max())
+
+
+def calendar_conflicts(tables: dict, sessions: pd.DatetimeIndex) -> dict:
+    """Days on which ALL the funds in BOTH sources disagree with the calendar (A4).
+
+    ``tables``: ``{(fund, source): DataFrame}``. A fund counts from its first row in that source.
+    """
+    absent, extra = None, None
+    for (fund, _), table in tables.items():
+        dates = table.index.unique()
+        first = dates.min() if fund == LATE_START_FUND and len(dates) else START
+        before = set(sessions[sessions < first])                        # not started yet: it has no say
+        a = set(sessions.difference(dates)) | before
+        absent = a if absent is None else absent & a
+        e = set(dates.difference(sessions))
+        extra = e if extra is None else extra & e | {d for d in extra if d < first}
+    return {"missing_everywhere": sorted(map(iso, absent or ())), "open_everywhere": sorted(map(iso, extra or ()))}
+
+
+# --- A3. adjustment -----------------------------------------------------------------------------------
+
+def event_factor(dividend: float, split: float, prev_close: float) -> float:
+    """g = (1 / s) x (1 - D x s / C) of A3. D is per new share; C is the raw close of the session before."""
+    g = (1.0 / split) * (1.0 - dividend * split / prev_close)
+    if not (math.isfinite(g) and g > 0):
+        raise ValueError("an event gives an adjustment factor that is not a positive number")
+    return g
+
+
+def adjustment_factors(close: pd.Series, events: dict) -> pd.Series:
+    """Factor of each day: the product of g over all LATER ex-dates; 1 on the last day (A3).
+
+    The same number multiplies the open and the close of that day (PF4). ``close``: raw closes, one row per session.
+    An event on the first day changes nothing, because no earlier day exists.
+    """
+    if not (close.index.is_unique and close.index.is_monotonic_increasing):
+        raise ValueError("the closes must be sorted and have one row per day")
+    g = np.ones(len(close))
+    values = close.to_numpy(dtype=float)
+    for when, (dividend, split) in events.items():
+        if when not in close.index:
+            raise ValueError(f"the event of {iso(when)} is not on a day of the table")
+        i = close.index.get_loc(when)
+        if i > 0:
+            g[i] = event_factor(dividend, split, values[i - 1])
+    later = np.append(np.cumprod(g[::-1])[::-1][1:], 1.0)
+    return pd.Series(later, index=close.index, name="factor")
+
+
+def table_events(table: pd.DataFrame) -> tuple[dict, list]:
+    """Events in the rows of Tiingo, and the dates whose dividend or split is not a valid number."""
+    events, invalid = {}, []
+    for when, d, s in zip(table.index, table["dividend"].to_numpy(float), table["split"].to_numpy(float)):
+        if not (math.isfinite(d) and d >= 0 and math.isfinite(s) and s > 0):
+            invalid.append(when)
+        elif (d, s) != NOTHING:
+            events[when] = (float(d), float(s))
+    return events, invalid
+
+
+def adjusted_close_steps(table: pd.DataFrame, source_adjusted: pd.Series) -> dict:
+    """The check of A3 against the adjusted close of Tiingo, which lives only inside this call.
+
+    Returns dates and no price: ``steps`` are pairs [session before, session] where our adjusted close divided by theirs
+    moves more than ``ADJ_STEP``; ``unchecked`` are days with a valid close and no valid adjusted close.
+    """
+    keep = ~table.index.duplicated()
+    t, theirs = table[keep], source_adjusted[keep].to_numpy(dtype=float)
+    ok = np.isfinite(t["close"].to_numpy(float)) & (t["close"].to_numpy(float) > 0)
+    t, theirs = t[ok], theirs[ok]
+    valid = np.isfinite(theirs) & (theirs > 0)
+    events, _ = table_events(table[keep])
+    # An event on a row without a valid close is applied on the next valid row.
+    moved: dict = {}
+    for when, (d, s) in events.items():
+        later = t.index[t.index >= when]
+        if len(later):
+            d0, s0 = moved.get(later[0], NOTHING)
+            moved[later[0]] = (d0 / s + d, s0 * s)
+    try:
+        ours = (t["close"] * adjustment_factors(t["close"], moved)).to_numpy(float)
+    except ValueError:
+        return {"computable": False, "compared": 0, "steps": [], "unchecked": []}
+    idx, ratio = t.index[valid], ours[valid] / theirs[valid]
+    jump = np.abs(ratio[1:] / ratio[:-1] - 1.0) > ADJ_STEP + EPS
+    return {"computable": True, "compared": int(valid.sum()),
+            "steps": [[iso(idx[i]), iso(idx[i + 1])] for i in np.flatnonzero(jump)],
+            "unchecked": [iso(d) for d in t.index[~valid]]}
+
+
+# --- A5. checks of the rows of one source -------------------------------------------------------------
+
+def check_rows(table: pd.DataFrame, sessions: pd.DatetimeIndex) -> dict:
+    """C2, C3 and C5. ``rows`` are the rows that count; a row that fails C3 or C5 counts as missing."""
+    repeated = table.index[table.index.duplicated()].unique()
+    one = table[~table.index.duplicated()].sort_index()
+    closed = one.index.difference(sessions)
+    one = one[one.index.isin(sessions)]
+    oc = one[["open", "close"]].to_numpy(dtype=float)
+    bad = ~(np.isfinite(oc) & (oc > 0)).all(axis=1)                     # C3
+    five = one[PRICES + ["volume"]].to_numpy(dtype=float)
+    copied = np.zeros(len(one), dtype=bool)
+    copied[1:] = (five[1:] == five[:-1]).all(axis=1)                    # C5
+    return {"rows": one[~bad & ~copied], "repeated": list(repeated), "closed": list(closed),
+            "bad": list(one.index[bad]), "copied": list(one.index[copied])}
+
+
+def in_range(price, low, high):
+    """C4, with its tolerance, for numbers or columns. A range that is not a number contains nothing."""
+    return (price >= low - RANGE_TOL_USD - EPS) & (price <= high + RANGE_TOL_USD + EPS)
+
+
+# --- A7. units and agreement --------------------------------------------------------------------------
+
+def split_units(index: pd.DatetimeIndex, events: dict) -> np.ndarray:
+    """Product of the splits after each day: what a split-adjusted price is multiplied by to be raw again."""
+    units = np.ones(len(index))
+    for when, (_, split) in events.items():
+        if split != 1.0:
+            units[index < when] *= split
+    return units
+
+
+def difference(main, witness):
+    return np.round(np.abs(main - witness), DIFF_DECIMALS)
+
+
+def agree(main, witness, tol: tuple[float, float]):
+    """At most ``tol[0]`` USD or ``tol[1]`` of the main price, the larger. For numbers or columns."""
+    return difference(main, witness) <= np.maximum(tol[0], tol[1] * main) + EPS
+
+
+def late_split(main: pd.Series, witness: pd.Series) -> float:
+    """The number that turns the witness into the main source if a split came after the window (A7); 1 if none did.
+
+    It must be the same whole number (2 or more), or its inverse, on EVERY day that both sources have.
+    """
+    both = main.index.intersection(witness.index)
+    if len(both) == 0:
+        return 1.0
+    a, b = main.loc[both].to_numpy(float), witness.loc[both].to_numpy(float)
+    ratio = float(np.median(a / b))
+    k = round(max(ratio, 1.0 / ratio))
+    if k < 2:
+        return 1.0
+    scale = float(k) if ratio > 1 else 1.0 / k
+    return scale if agree(a, b * scale, CLOSE_TOL).all() else 1.0
+
+
+def settle(main: pd.Series, witness: pd.Series | None, field: str) -> str:
+    """How A7 resolves one price: "yahoo" or "tiingo" (step 1), "kept" (step 2) or "doubtful" (step 3)."""
+    if witness is None:
+        return "doubtful"
+    m, w = main[field], witness[field]
+    ranges = [(main["low"], main["high"]), (witness["low"], witness["high"])]
+    m_in, w_in = ([in_range(p, lo, hi) for lo, hi in ranges] for p in (m, w))
+    if not any(m_in) and all(w_in):
+        return "yahoo"
+    if not any(w_in) and all(m_in):
+        return "tiingo"
+    if difference(m, w) <= KEEP_MAIN_DIFF * m + EPS:
+        return "kept"
+    return "doubtful"
+
+
+# --- A8. events ---------------------------------------------------------------------------------------
+
+def dividends_agree(a: float, b: float) -> bool:
+    return abs(a - b) <= max(DIVIDEND_TOL[0], DIVIDEND_TOL[1] * a) + EPS
+
+
+def event_flags(fund: str, main: dict, witness: dict, invalid=()) -> dict:
+    """``{date: [reasons]}``: the events that only the issuer can settle (A3 last point and A8)."""
+    flags: dict = {when: ["the dividend or split of Tiingo is not a valid number"] for when in invalid}
+    for when in sorted(set(main) | set(witness)):
+        (d1, s1), (d2, s2) = main.get(when, NOTHING), witness.get(when, NOTHING)
+        why = []
+        if (d1 > 0) != (d2 > 0):
+            why.append(f"dividend only in {'Tiingo' if d1 > 0 else 'Yahoo'}")
+        elif not dividends_agree(d1, d2):
+            why.append("the amounts of the dividend differ")
+        if not math.isclose(s1, s2, rel_tol=EPS):
+            why.append("the splits differ")
+        if max(d1, d2) > 0 and (s1 != 1.0 or s2 != 1.0):
+            why.append("dividend and split on the same day")
+        if fund == NO_PAYMENT_FUND and max(d1, d2) > 0:
+            why.append("this fund is expected to pay nothing")
+        if why:
+            flags.setdefault(when, []).extend(why)
+    return flags
+
+
+def payments(events: dict, year: int | None = None) -> dict:
+    return {t: d for t, (d, _) in events.items() if d > 0 and (year is None or t.year == year)}
+
+
+def same_payments(a: dict, b: dict) -> bool:
+    return set(a) == set(b) and all(dividends_agree(a[t], b[t]) for t in a)
+
+
+def long_gaps(events: dict) -> list[tuple]:
+    """Pairs of consecutive payments further apart than 1.5 times the usual gap (the median, calendar days)."""
+    dates = sorted(payments(events))
+    gaps = [(b - a).days for a, b in zip(dates, dates[1:])]
+    if len(gaps) < 2:
+        return []
+    usual = float(np.median(gaps))
+    return [(a, b) for a, b, g in zip(dates, dates[1:], gaps) if g > MAX_GAP_RATIO * usual + EPS]
+
+
+# --- resolutions --------------------------------------------------------------------------------------
+
+def _number(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def read_resolutions(raw: dict | None) -> dict:
+    """Validate the resolutions and index them. Anything incomplete, repeated or unknown is refused."""
+    raw = {} if raw is None else raw
+    if not isinstance(raw, dict) or set(raw) - set(RESOLUTION_KEYS):
+        raise ResolutionError(f"the resolutions must be a dictionary with only these lists: {RESOLUTION_KEYS}")
+    out: dict = {k: {} for k in RESOLUTION_KEYS}
+    for kind in RESOLUTION_KEYS:
+        for n, e in enumerate(raw.get(kind, []), start=1):
+            where = f"resolution {kind} number {n}"
+            try:
+                day(e["decided_on"])
+                if not all(isinstance(e[k], str) and e[k].strip() for k in ("by", "reason", "source")):
+                    raise ValueError("by, reason and source cannot be empty")
+                if e["by"] not in (("owner",) if kind == "days" else ("owner", "issuer", "H.15")):
+                    raise ValueError("this kind of case is not decided by that person or record")
+                if kind != "rate" and e["fund"] not in FUNDS:
+                    raise ValueError("unknown fund")
+                if kind == "days":
+                    if e["field"] not in ("open", "close") or e["use"] not in ("tiingo", "yahoo"):
+                        raise ValueError("field is open or close, and use is tiingo or yahoo")
+                    key, value = (e["fund"], day(e["date"]), e["field"]), e["use"]
+                elif kind == "events":
+                    if not (_number(e["dividend"]) and e["dividend"] >= 0 and _number(e["split"]) and e["split"] > 0):
+                        raise ValueError("dividend must be 0 or more and split above 0")
+                    key, value = (e["fund"], day(e["date"])), (float(e["dividend"]), float(e["split"]))
+                elif kind == "issuer_years":
+                    if not isinstance(e["year"], int) or not START.year <= e["year"] <= END.year:
+                        raise ValueError("the year is outside the window")
+                    value = {}
+                    for p in e["payments"]:
+                        when = day(p["date"])
+                        if when.year != e["year"] or when in value or not _number(p["amount"]) or p["amount"] <= 0:
+                            raise ValueError("a payment is repeated, of another year or not above 0")
+                        value[when] = float(p["amount"])
+                    key = (e["fund"], e["year"])
+                elif kind == "gaps":
+                    key, value = (e["fund"], day(e["from"]), day(e["to"])), True
+                else:
+                    key, value = day(e["date"]), True
+                problem = "it is repeated" if key in out[kind] else None
+            except (KeyError, TypeError) as error:
+                problem = f"a field is missing or has the wrong type ({type(error).__name__})"
+            except ValueError as error:
+                problem = str(error)
+            if problem:
+                raise ResolutionError(f"{where}: {problem}")
+            out[kind][key] = value
+    late = [d for k in ("days", "events") for _, d, *_ in out[k] if d > END] + [d for d in out["rate"] if d > END] \
+        + [d for v in out["issuer_years"].values() for d in v if d > END] + [d for *_, d in out["gaps"] if d > END]
+    if late:
+        raise ResolutionError(f"a resolution is dated after {iso(END)}")
+    return out
+
+
+# --- one fund -----------------------------------------------------------------------------------------
+
+def name_matches(fund: str, ticker: str, name: str) -> bool:
+    """C1."""
+    return str(ticker).upper() == fund and all(w in str(name).upper() for w in NAME_WORDS[fund])
+
+
+def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_events: dict, *, ticker: str, name: str,
+               adj_check: dict, resolutions: dict, sessions: pd.DatetimeIndex | None = None) -> tuple[dict, pd.DataFrame]:
+    """Checks A5 to A8 of one fund. Returns ``(result, prices)``.
+
+    ``yahoo`` and ``yahoo_events`` come as Yahoo sends them, in the units of today. ``adj_check``: output of
+    ``adjusted_close_steps``. ``resolutions``: output of ``read_resolutions``. ``prices`` has the audited raw ``open`` and
+    ``close``, their source and the ``factor`` of A3 (NaN if it cannot be computed). It never goes into a report.
+    """
+    for table in (tiingo, yahoo):
+        assert_no_holdout(table, require_dev=True)
+    failures: list[str] = []
+    doubtful: list[dict] = []
+    sessions = expected_sessions() if sessions is None else sessions
+    if not name_matches(fund, ticker, name):
+        failures.append("C1: the ticker or the name is not the one of the fund")
+
+    if len(tiingo) == 0:
+        return {"fund": fund, "passes": False, "failures": failures + ["C2: Tiingo has no rows"], "doubtful": []}, \
+            pd.DataFrame(columns=["open", "close", "open_source", "close_source", "factor"])
+    first = tiingo.index.min()
+    if fund == LATE_START_FUND:                                         # A4: it counts from its first row
+        sessions = sessions[sessions >= first]
+        if first > LATEST_START:
+            failures.append(f"A4: the first row is later than {iso(LATEST_START)}")
+
+    # C2, C3, C5 in both sources
+    main, wit = check_rows(tiingo, sessions), check_rows(yahoo, sessions)
+    if main["repeated"]:
+        failures.append("C2: repeated days")
+    if main["closed"]:
+        failures.append("C2: rows on days when the exchange was closed")
+    wit["rows"] = wit["rows"][~wit["rows"].index.isin(wit["repeated"])]  # two versions of one day: no witness
+    t = main["rows"]
+
+    # Yahoo back to the units of each day (A7)
+    y = wit["rows"][PRICES + ["volume"]].astype(float)
+    y[PRICES] = y[PRICES].mul(split_units(y.index, yahoo_events), axis=0)
+    later = late_split(t["close"], y["close"])
+    y[PRICES] = y[PRICES] * later
+    y_events = {}
+    for when, (d, s) in yahoo_events.items():
+        y_events[when] = (d * float(split_units(pd.DatetimeIndex([when]), yahoo_events)[0]) * later, s)
+
+    # A6: missing days
+    missing = sessions.difference(t.index)
+    replaced = missing[missing.isin(y.index)]
+    nowhere = missing.difference(replaced)
+    position = sessions.get_indexer(replaced)
+    if len(nowhere):
+        failures.append("A6: days missing in both sources")
+    if len(replaced) > MAX_REPLACED:
+        failures.append(f"A6: more than {MAX_REPLACED} days taken from Yahoo")
+    if (np.diff(position) == 1).any():
+        failures.append("A6: two sessions in a row taken from Yahoo")
+
+    # A7 with C4 and C6: every price that needs a decision
+    firsts, lasts = month_edges(sessions)
+    months = firsts.strftime("%Y-%m")
+    trading_opens = firsts[(months >= FIRST_GRADED_MONTH) & (months <= LAST_GRADED_MONTH)]
+    is_trading_open, is_last, is_first = (set(x) for x in (trading_opens, lasts, firsts))
+    prices = pd.DataFrame(index=sessions, columns=["open", "close"], dtype=float)
+    prices.loc[t.index, ["open", "close"]] = t[["open", "close"]].astype(float)
+    prices.loc[replaced, ["open", "close"]] = y.loc[replaced, ["open", "close"]]
+    source = pd.DataFrame("tiingo", index=sessions, columns=["open", "close"])
+    source.loc[replaced] = "yahoo"
+
+    disagreements, range_or_volume = [], []
+    count = {"close": 0, "open": 0, "open_other_days": 0, "no_witness": 0}
+    settled_days = set(replaced)                                        # days whose CLOSE was resolved (A3 uses closes)
+    used = set()
+    y_rows = {d: r for d, r in zip(y.index, y.to_dict("records"))}
+
+    def ask_owner(when, field, why, options):
+        """An owner's decision if there is one; if not, the case stays doubtful."""
+        use = resolutions["days"].get((fund, when, field))
+        if use in options:
+            used.add((fund, when, field))
+            if field == "close":
+                settled_days.add(when)
+            return use
+        doubtful.append({"date": iso(when), "what": field, "why": why})
+        return None
+
+    def take_yahoo(when, field, row):
+        prices.loc[when, field], source.loc[when, field] = row[field], "yahoo"
+
+    # Days with nothing to decide are skipped at once: a witness that agrees in both prices, both in range, with volume.
+    same_day = y.reindex(t.index)
+    quiet = agree(t["close"], same_day["close"], CLOSE_TOL) & agree(t["open"], same_day["open"], OPEN_TOL) \
+        & in_range(t["close"], t["low"], t["high"]) & in_range(t["open"], t["low"], t["high"]) \
+        & np.isfinite(t["volume"]) & (t["volume"] > 0)
+    for when, a in zip(t.index[~quiet], t[~quiet].to_dict("records")):
+        b = y_rows.get(when)
+        volume_ok = math.isfinite(a["volume"]) and a["volume"] > 0      # C6
+        if b is None:
+            count["no_witness"] += 1
+        for field, tol in (("close", CLOSE_TOL), ("open", OPEN_TOL)):
+            range_ok = in_range(a[field], a["low"], a["high"])          # C4
+            same = b is not None and agree(a[field], b[field], tol)
+            graded = field == "close" or when in is_trading_open
+            if not same:
+                count[field if graded else "open_other_days"] += 1
+            if (same or not graded) and range_ok and volume_ok:
+                continue                                                # opens of other days: for information only
+            if b is None and range_ok and volume_ok:
+                how = "no witness"                                      # it counts in the limit and Tiingo stays
+            else:
+                how = settle(a, b, field)
+            if how == "doubtful":
+                use = ask_owner(when, field, "A7, step 3", ("tiingo", "yahoo") if b else ("tiingo",))
+                how = f"owner: {use}" if use else how
+            elif how != "no witness" and field == "close":
+                settled_days.add(when)
+            if how in ("yahoo", "owner: yahoo"):
+                take_yahoo(when, field, b)
+            entry = {"date": iso(when), "what": field, "resolution": how,
+                     "key_day": when in (is_last if field == "close" else is_first),
+                     "diff_pct": None if b is None else round(float(100 * difference(a[field], b[field]) / a[field]), 3)}
+            if not (range_ok and volume_ok):
+                why = [] if range_ok else ["C4"]
+                range_or_volume.append(entry | {"check": "+".join(why + ([] if volume_ok else ["C6"]))})
+            if not same and graded:
+                disagreements.append(entry)
+
+    # A first open before March 2007 is a key day that nobody trades: listed, never resolved.
+    for when in firsts.difference(trading_opens):
+        if when in t.index and (when not in y_rows or not agree(t.at[when, "open"], y_rows[when]["open"], OPEN_TOL)):
+            b = y_rows.get(when)
+            m = t.at[when, "open"]
+            disagreements.append({"date": iso(when), "what": "open", "resolution": "for information", "key_day": True,
+                                  "diff_pct": None if b is None else round(float(100 * difference(m, b["open"]) / m), 3)})
+    for when in replaced:                                               # a row of Yahoo that fails its own C4 or C6
+        b = y_rows[when]
+        for field in ("close", "open"):
+            if not (in_range(b[field], b["low"], b["high"]) and b["volume"] > 0):
+                ask_owner(when, field, "the row taken from Yahoo fails C4 or C6", ("yahoo",))
+    if count["close"] > MAX_CLOSE_DISAGREE * len(sessions) + EPS:
+        failures.append("A7: too many disagreements in the close")
+    if count["open"] > MAX_OPEN_DISAGREE * len(trading_opens) + EPS:
+        failures.append("A7: too many disagreements in the first open of the month")
+
+    # A8: dividends and splits
+    t_events, invalid = table_events(tiingo[~tiingo.index.duplicated()])
+    decided = {d: v for (f, d), v in resolutions["events"].items() if f == fund}
+    flags = event_flags(fund, t_events, y_events, invalid)
+    events = {d: v for d, v in {**t_events, **decided}.items() if v != NOTHING}
+    for when, why in flags.items():
+        if when not in decided:
+            doubtful.append({"date": iso(when), "what": "event", "why": "; ".join(why)})
+    for a, b in long_gaps(events):
+        if (fund, a, b) not in resolutions["gaps"]:
+            doubtful.append({"date": iso(b), "what": "event", "why": f"long gap without payments since {iso(a)}"})
+
+    # A8: the record of the issuer for 2008 and 2020, or for every year after one error
+    checked = {yr: p for (f, yr), p in resolutions["issuer_years"].items() if f == fund}
+    wrong = [yr for yr in ISSUER_YEARS if yr in checked and not same_payments(payments(t_events, yr), checked[yr])]
+    needed = range(sessions[0].year, sessions[-1].year + 1) if wrong else ISSUER_YEARS
+    for yr in needed:
+        if yr not in checked:
+            doubtful.append({"date": str(yr), "what": "issuer", "why": "payments not checked with the issuer"})
+    for yr in sorted(checked):
+        if not same_payments(payments(events, yr), checked[yr]):
+            doubtful.append({"date": str(yr), "what": "issuer", "why": "payments differ from the record of the issuer"})
+
+    # A3: steps against the adjusted close of Tiingo, unless something already resolved explains them
+    if not adj_check["computable"]:
+        failures.append("A3: the adjustment cannot be computed with the events of Tiingo")
+    unexplained = []
+    for a, b in [*adj_check["steps"], *([d, d] for d in adj_check["unchecked"])]:
+        lo, hi = day(a), day(b)
+        if any(lo < d <= hi or d == hi for d in decided) or any(lo <= d <= hi for d in settled_days):
+            continue
+        unexplained.append(b)
+        doubtful.append({"date": b, "what": "event", "why": "step against the adjusted close of Tiingo (A3)"})
+
+    extra = [k for k in resolutions["days"] if k[0] == fund and k not in used]
+    if extra:
+        raise ResolutionError(f"{fund}: there is a decision for {iso(extra[0][1])} ({extra[0][2]}), which is not doubtful")
+
+    # A3: the factor, with the events as they were resolved
+    prices["open_source"], prices["close_source"], prices["factor"] = source["open"], source["close"], np.nan
+    if prices["close"].notna().all():
+        try:
+            prices["factor"] = adjustment_factors(prices["close"], events)
+        except ValueError:
+            failures.append("A3: an event is not on a session, or its factor is not a positive number")
+
+    dates = lambda xs: [iso(d) for d in xs]                             # noqa: E731
+    result = {
+        "fund": fund, "passes": not failures and not doubtful, "failures": failures, "doubtful": doubtful,
+        "name_in_tiingo": str(name), "first_row": iso(first), "last_row": iso(tiingo.index.max()),
+        "sessions_expected": len(sessions), "rows_tiingo": len(tiingo), "rows_yahoo": len(yahoo),
+        "repeated_days": dates(main["repeated"]), "rows_on_closed_days": dates(main["closed"]),
+        "bad_rows_c3": dates(main["bad"]), "copied_rows_c5": dates(main["copied"]),
+        "yahoo_ignored_rows": {"repeated": dates(wit["repeated"]), "closed_days": dates(wit["closed"]),
+                               "c3": dates(wit["bad"]), "c5": dates(wit["copied"])},
+        "replaced_days": dates(replaced), "missing_in_both": dates(nowhere),
+        "close_disagreements": count["close"], "close_limit": math.floor(MAX_CLOSE_DISAGREE * len(sessions) + EPS),
+        "open_disagreements": count["open"], "open_limit": math.floor(MAX_OPEN_DISAGREE * len(trading_opens) + EPS),
+        "months_with_trade": len(trading_opens), "open_disagreements_other_days": count["open_other_days"],
+        "days_without_witness": count["no_witness"],
+        "disagreements": sorted(disagreements, key=lambda e: (e["date"], e["what"])),
+        "range_or_volume": range_or_volume,
+        "later_split_undone": later != 1.0,
+        "payments_used": len(payments(events)), "splits_used": sum(s != 1.0 for _, s in events.values()),
+        "events_resolved": dates(sorted(decided)), "issuer_years_checked": sorted(checked),
+        "adjusted_close_days_compared": adj_check["compared"], "adjusted_close_steps": len(adj_check["steps"]),
+        "adjusted_close_steps_unexplained": unexplained,
+    }
+    return result, prices
+
+
+# --- A9. rate -----------------------------------------------------------------------------------------
+
+def audit_rate(rate: pd.Series, sessions: pd.DatetimeIndex, resolutions: dict) -> dict:
+    """The series DGS3MO: age of the last value on each session, and values outside the limits."""
+    assert_no_holdout(rate, require_dev=True)
+    if not (rate.index.is_unique and rate.index.is_monotonic_increasing):
+        raise ValueError("the rate must be sorted and have one row per day")
+    v = rate.dropna()
+    pos = v.index.searchsorted(sessions, side="right") - 1              # last value dated on or before the session
+    old = [d for d, p in zip(sessions, pos) if p < 0 or (d - v.index[p]).days > RATE_MAX_AGE_DAYS]
+    outside = v.index[~((v >= RATE_RANGE[0]) & (v <= RATE_RANGE[1]))]
+    pending = [d for d in outside if d not in resolutions["rate"]]
+    return {"passes": not old and not pending, "rows": len(rate), "empty_days": int(rate.isna().sum()),
+            "first_row": iso(rate.index[0]) if len(rate) else None, "last_row": iso(rate.index[-1]) if len(rate) else None,
+            "sessions_with_old_value": [iso(d) for d in old], "outside_limits": [iso(d) for d in outside],
+            "outside_limits_not_checked": [iso(d) for d in pending]}
+
+
+# --- A10. result --------------------------------------------------------------------------------------
+
+def audit_all(funds: dict, rate: pd.Series, raw_resolutions: dict | None = None) -> tuple[dict, dict]:
+    """``(report, prices)`` of the seven funds. ``funds[ticker]`` has the keyword arguments of ``audit_fund``
+    ``tiingo, yahoo, yahoo_events, ticker, name, adj_check``."""
+    if set(funds) != set(FUNDS):
+        raise ValueError(f"the audit needs exactly these funds: {FUNDS}")
+    res = read_resolutions(raw_resolutions)
+    sessions = expected_sessions()
+    results, prices = {}, {}
+    for fund in FUNDS:
+        results[fund], prices[fund] = audit_fund(fund, resolutions=res, sessions=sessions, **funds[fund])
+    conflicts = calendar_conflicts({(f, s): funds[f][s] for f in FUNDS for s in ("tiingo", "yahoo")}, sessions)
+    has = {f: set(p.index[p["close"].notna()]) for f, p in prices.items()}
+    month_ok = all(LATEST_START in has[f] for f in FUNDS) and DAY_WITHOUT_LATE_FUND not in has[LATE_START_FUND]
+    rate_result = audit_rate(rate, sessions, res)
+    stops = [f"{f} does not pass" for f in FUNDS if not results[f]["passes"]]
+    if any(conflicts.values()):
+        stops.append("A4: all the funds in both sources disagree with the calendar on some day")
+    if not month_ok:
+        stops.append("A4: the first graded month is not March 2007")
+    if not rate_result["passes"]:
+        stops.append("A9: the rate does not meet its checks")
+    report = {"passes": not stops, "stops": stops, "sessions_expected": len(sessions),
+              "first_graded_month": FIRST_GRADED_MONTH if month_ok else None, "calendar_conflicts": conflicts,
+              "rate": rate_result, "funds": results}
+    return report, prices
+
+
+def _ascii(text) -> str:
+    return str(text).encode("ascii", "replace").decode("ascii").replace("|", "/")
+
+
+def report_markdown(report: dict) -> str:
+    """The report as Markdown, ASCII only. It prints only what is already in ``report`` (A0)."""
+    yes = lambda ok: "passes" if ok else "DOES NOT PASS"                # noqa: E731
+    some = lambda xs: ", ".join(map(str, xs)) or "none"                 # noqa: E731
+    rate = report["rate"]
+    out = ["# Phase 8, M1. Data audit", "",
+           "Written by `scripts/run_phase8_m1_audit.py` with the rules of `experiments/phase-8-m1-audit-rules.md`. It has "
+           "counts, dates, pass or fail, and the size without sign of the differences between sources. It has no price "
+           "and no return.", "",
+           f"**Result: {'M1 passes' if report['passes'] else 'M1 STOPS'}.**", ""]
+    out += [f"- {s}" for s in report["stops"]] + ([""] if report["stops"] else [])
+    out += [f"- Expected sessions: {report['sessions_expected']}",
+            f"- First graded month: {report['first_graded_month'] or 'NOT CONFIRMED'}",
+            f"- Expected sessions missing in every fund and source: {some(report['calendar_conflicts']['missing_everywhere'])}",
+            f"- Closed days present in every fund and source: {some(report['calendar_conflicts']['open_everywhere'])}", "",
+            "## The seven funds", "",
+            "| Fund | Result | Name in Tiingo | First row | Last row | Sessions | Replaced days | Close disagreements (limit) "
+            "| First-open disagreements (limit) | Doubtful |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for f, r in report["funds"].items():
+        if "sessions_expected" not in r:
+            out.append(f"| {f} | {yes(False)} | - | - | - | - | - | - | - | - |")
+            continue
+        out.append(f"| {f} | {yes(r['passes'])} | {_ascii(r['name_in_tiingo'])} | {r['first_row']} | {r['last_row']} | "
+                   f"{r['sessions_expected']} | {len(r['replaced_days'])} | {r['close_disagreements']} ({r['close_limit']}) | "
+                   f"{r['open_disagreements']} ({r['open_limit']}) | {len(r['doubtful'])} |")
+    for f, r in report["funds"].items():
+        out += ["", f"## {f}", ""] + [f"- FAILS: {x}" for x in r["failures"]]
+        out += [f"- DOUBTFUL: {d['date']}, {d['what']}: {d['why']}" for d in r["doubtful"]]
+        if "sessions_expected" not in r:
+            continue
+        ign = r["yahoo_ignored_rows"]
+        out += [f"- Rows: {r['rows_tiingo']} in Tiingo, {r['rows_yahoo']} in Yahoo",
+                f"- Repeated days: {some(r['repeated_days'])}. Rows on closed days: {some(r['rows_on_closed_days'])}",
+                f"- Rows that count as missing: C3 {some(r['bad_rows_c3'])}; C5 {some(r['copied_rows_c5'])}",
+                f"- Rows of Yahoo that do not count: repeated {some(ign['repeated'])}; closed days {some(ign['closed_days'])}; "
+                f"C3 {some(ign['c3'])}; C5 {some(ign['c5'])}",
+                f"- Days taken from Yahoo: {some(r['replaced_days'])}. Missing in both: {some(r['missing_in_both'])}",
+                f"- Days without witness: {r['days_without_witness']}. Opens of other days that differ (for information): "
+                f"{r['open_disagreements_other_days']}",
+                f"- Split after the window undone in Yahoo: {'yes' if r['later_split_undone'] else 'no'}",
+                f"- Payments used: {r['payments_used']}. Splits used: {r['splits_used']}. Events resolved: "
+                f"{some(r['events_resolved'])}. Years checked with the issuer: {some(r['issuer_years_checked'])}",
+                f"- Adjusted close of Tiingo: {r['adjusted_close_days_compared']} days compared, "
+                f"{r['adjusted_close_steps']} steps, not explained: {some(r['adjusted_close_steps_unexplained'])}"]
+        for title, rows in (("Disagreements between sources", r["disagreements"]),
+                            ("Prices outside their range (C4) or without volume (C6)", r["range_or_volume"])):
+            if rows:
+                out += ["", f"{title}:", "", "| Date | Price | Key day | Difference (%) | Resolution |", "|---|---|---|---|---|"]
+                out += [f"| {e['date']} | {e['what']} | {'yes' if e['key_day'] else 'no'} | "
+                        f"{'no witness' if e['diff_pct'] is None else format(e['diff_pct'], '.3f')} | {e['resolution']}"
+                        f"{' (' + e['check'] + ')' if 'check' in e else ''} |" for e in rows]
+    out += ["", "## Rate DGS3MO", "", f"- Result: {yes(rate['passes'])}",
+            f"- Rows: {rate['rows']}, from {rate['first_row']} to {rate['last_row']}. Empty days: {rate['empty_days']}",
+            f"- Sessions whose last value is more than {RATE_MAX_AGE_DAYS} days old: {some(rate['sessions_with_old_value'])}",
+            f"- Values outside the limits: {some(rate['outside_limits'])}. Not checked with H.15: "
+            f"{some(rate['outside_limits_not_checked'])}"]
+    return "\n".join(out) + "\n"
