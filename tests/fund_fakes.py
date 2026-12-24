@@ -23,14 +23,17 @@ def ts(text):
     return pd.Timestamp(text, tz="UTC")
 
 
-def loop_adjusted(close, events):
-    """Adjusted close by walking back one day at a time (independent of ``adjustment_factors``)."""
+def loop_adjusted(close, events, convention="previous close"):
+    """Adjusted close by walking back one day at a time (independent of ``adjustment_factors``), with either of the two
+    conventions of D2.4."""
     days, raw = list(close.index), list(close)
     out, factor = [0.0] * len(raw), 1.0
     for i in range(len(raw) - 1, -1, -1):
         out[i] = raw[i] * factor
         dividend, split = events.get(days[i], (0.0, 1.0))
-        if i and (dividend or split != 1.0):
+        if i and convention == "close of the ex-date":
+            factor *= raw[i] / (raw[i] + dividend) / split
+        elif i and (dividend or split != 1.0):
             factor *= (raw[i - 1] - dividend * split) / raw[i - 1] / split
     return pd.Series(out, index=close.index)
 
@@ -75,6 +78,23 @@ def issuer_entry(fund, year, events):
 
 WHO = {"decided_on": "2026-12-24", "by": "issuer", "reason": "invented", "source": "invented record"}
 OWNER = WHO | {"by": "owner"}
+NO_RECORD = OWNER | {"reason": "The issuer has no record of that day"}
+
+
+def make_volatile_fund(convention):
+    """Moves of about 4 % a day and quarterly dividends of 2 %, adjusted by the source with ``convention``."""
+    rng = np.random.default_rng(7)
+    n = len(SESSIONS)
+    log = np.zeros(n)
+    for i in range(1, n):
+        log[i] = 0.99 * log[i - 1] + 0.04 * rng.standard_normal()
+    close = np.round(100 * np.exp(log), 2)
+    events = {SESSIONS[i]: (round(0.02 * close[i], 3), 1.0) for i in range(40, n, 63)}
+    table = pd.DataFrame({"open": close, "high": close, "low": close, "close": close, "volume": np.arange(1.0, n + 1),
+                          "dividend": [events.get(d, (0.0, 1.0))[0] for d in SESSIONS], "split": 1.0},
+                         index=SESSIONS.rename("date"))
+    return {"tiingo": table, "yahoo": table.drop(columns=["dividend", "split"]), "yahoo_events": dict(events),
+            "adjusted": 0.9 * loop_adjusted(table["close"], events, convention), "events": events}
 
 
 def make_rate():
