@@ -37,7 +37,9 @@ KEY_NAME = "TIINGO_API_KEY"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TIMEOUT_S = 60
 NEW_YORK = "America/New_York"
-USER_AGENT = {"User-Agent": "Mozilla/5.0"}       # generic: it identifies neither the owner nor the project
+# Only Yahoo gets it. FRED and Tiingo get the normal identification of requests, which names neither the owner nor the
+# project. Test of the owner (2026-12-24, FRED, UNRATE): Mozilla/5.0, no answer in 20 s, 2 of 2; requests, HTTP 200, 2 of 2.
+YAHOO_HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 
 class FundsError(RuntimeError):
@@ -101,9 +103,12 @@ def guarded(what: str, work):
     raise safe
 
 
-def _get(session, what: str, url: str, params: dict, headers: dict | None = None):
-    """GET without following redirects (the key must not travel elsewhere). Only the HTTP code is reported."""
-    response = session.get(url, params=params, headers=headers or USER_AGENT, timeout=TIMEOUT_S, allow_redirects=False)
+def _get(session, what: str, url: str, params: dict, headers: dict):
+    """GET without following redirects (the key must not travel elsewhere). Only the HTTP code is reported.
+
+    ``headers``: what the source adds to the ones of ``requests``; nothing is added here.
+    """
+    response = session.get(url, params=params, headers=headers, timeout=TIMEOUT_S, allow_redirects=False)
     if response.status_code != 200:
         raise FundsError(f"{what}: HTTP {int(response.status_code)}")
     return response
@@ -111,7 +116,7 @@ def _get(session, what: str, url: str, params: dict, headers: dict | None = None
 
 def _tiingo_get(session, what, url, key):
     params = {"startDate": iso(START), "endDate": iso(END), "format": "json"}
-    return _get(session, what, url, params, USER_AGENT | {"Authorization": f"Token {key}"}).json()
+    return _get(session, what, url, params, {"Authorization": f"Token {key}"}).json()
 
 
 # --- checks on dates ----------------------------------------------------------------------------------
@@ -263,7 +268,7 @@ def fetch_yahoo(session, fund: str) -> tuple[pd.DataFrame, dict, dict]:
               "events": "div,splits", "includePrePost": "false"}
 
     def work():
-        answer = _get(session, what, YAHOO_CHART.format(fund=fund), params).json()
+        answer = _get(session, what, YAHOO_CHART.format(fund=fund), params, YAHOO_HEADERS).json()
         look_for_late_seconds(what, answer)
         clean = strip_yahoo(answer)
         del answer
@@ -299,4 +304,4 @@ def parse_fred(text: str) -> pd.Series:
 def fetch_fred(session) -> pd.Series:
     what = f"FRED {RATE_SERIES}"
     params = {"id": RATE_SERIES, "cosd": iso(START), "coed": iso(END)}
-    return guarded(what, lambda: parse_fred(_get(session, what, FRED_CSV, params).text))
+    return guarded(what, lambda: parse_fred(_get(session, what, FRED_CSV, params, {}).text))

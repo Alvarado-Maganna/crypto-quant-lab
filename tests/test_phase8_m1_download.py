@@ -590,6 +590,32 @@ def test_l1_a_netrc_file_does_not_replace_the_key(tmp_path, monkeypatch):
     assert sent == [f"Token {KEY}"]
 
 
+def test_the_headers_that_go_out_to_each_source(place):
+    """A whole download with the real machinery of ``requests``: what each prepared request carries."""
+    sent, invented = [], FakeSession()
+
+    class Listen(AngryAdapter):
+        def send(self, request, **kwargs):
+            sent.append((request.url, dict(request.headers)))
+            fake = invented.get(request.url.split("?")[0], params={}, headers={}, timeout=0, allow_redirects=False)
+            response = requests.Response()
+            response.status_code, response.encoding = 200, "utf-8"
+            response._content = (fake.body if isinstance(fake.body, str) else json.dumps(fake.body)).encode()
+            return response
+    session = dl.new_session()
+    session.mount("https://", Listen())
+    assert download(place, session) == 0
+    normal = dict(requests.utils.default_headers())                     # what requests sends by itself
+    assert "python-requests/" in normal["User-Agent"]
+    own = {"https://fred.stlouisfed.org/": {}, "https://api.tiingo.com/": {"Authorization": f"Token {KEY}"},
+           "https://query1.finance.yahoo.com/": {"User-Agent": "Mozilla/5.0"}}
+    for source, headers in own.items():
+        got = [h for url, h in sent if url.startswith(source)]
+        assert len(got) == {"fred": 1, "api.": 14, "quer": 7}[source[8:12]]
+        assert all(h == normal | headers for h in got)
+    assert len(sent) == 22 and KEY not in "".join(url for url, _ in sent)
+
+
 def test_l6_a_cut_after_saving_does_not_say_that_nothing_was_saved(place, monkeypatch, capsys):
     rename = dl.os.replace
 
