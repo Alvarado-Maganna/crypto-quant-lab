@@ -1,6 +1,6 @@
 {
   "whole": {
-    "docs/evaluation-protocol.md": "76852be9bb3025e8f3ae42de3e8837582abfa6d8433f9c9a0dc2ebd0b50a84c9",
+    "docs/evaluation-protocol.md": "8098a365cfdfe32d9425a86ea24f704288b25814e613226ed861424cb3f3d572",
     "experiments/33_f43_breakouts_4h.md": "5090cc60269c6407024d79b614470201b9c5d2cd4d1a81805e58d9984c5e25cd",
     "experiments/33_frozen_rule.md": "9bde756b54d70e84ca5f8de5cd569c0d6386ac50b43ea3f8ea929f00b4b5b4f2",
     "experiments/cards-decisions-f5.md": "5d31d93f89ecbe718cec59951fc7ee43ea05353633f0a1d3faeb0b4ffc63c7d6",
@@ -34,6 +34,10 @@
     "experiments/phase-7-m6-hit-rate/hit_rate.py": "1834a50a3c6cfbd070ae1ab1997259a784e258c9046c75a2321ba238ece6dd23",
     "experiments/phase-7-plan.md": "b5c6c552f65bf84e67d00954d43c86e30ca56b72510240f4b242c39ee1d6b440",
     "experiments/phase-7-sealed-list.md": "7ed76f03e53ca88e1b719eec4a9a09acd65eca3be17af922c126dadc1b42dee4",
+    "experiments/phase-8-m0a-decisions-addendum-1.md": "9f43f52c75f06ae2de73888323d24130cad9c9772dd0f910792ac555e1421fa0",
+    "experiments/phase-8-m0a-decisions.md": "b248ae3b20ff4d11b7b85787fcdd6f14204cd480bbfd7061db5459dac8b2c0c1",
+    "experiments/phase-8-plan.md": "8d6b522b3ae6b803dfd9272399fd481f277f28146ab3fe7b4e59be4e550c9d19",
+    "experiments/phase-8-sealed-list.md": "77e2fea5800c3872b6f83f254a3af9880adc103ef3c5ec4f6bce2e03880ffaf2",
     "experiments/pooling-decisions-f6.md": "eb188e46b282f0b9c342dea7c3549b46b5535eccc25b8f83bf9e2fe527775e6a",
     "experiments/run-card-35-decisions-2-f6.md": "a2619a866f5cbd1844352a243f8625fb61ab6a5ca29053ff8b27fdc1dde5d1ff",
     "experiments/run-card-35-decisions-3-f6.md": "0259f24ae315779fed91b69b34d6697f9bab085f16f9f718f3ae92b27200f0d1",
@@ -79,6 +83,7 @@
     "experiments/holdout-log.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-7-m2-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-7-m4-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
+    "experiments/phase-8-m0a-results.md": "0f246976c9986072b09700227a84eb5e3a650ac7",
     "experiments/trial-counter.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c"
   }
 }

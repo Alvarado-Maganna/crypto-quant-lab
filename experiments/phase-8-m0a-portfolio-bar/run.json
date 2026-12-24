@@ -1,0 +1,17 @@
+{
+ "commit": "e0c3541b131228b10a451118c5f6baa380741081",
+ "started_utc": "2026-12-23T20:56:08Z",
+ "finished_utc": "2026-12-23T21:16:40Z",
+ "workers": 4,
+ "seconds": {
+  "worlds_s": 1150.9682109999994,
+  "alarm_s": 81.63954010000452,
+  "n_worlds": 56000
+ },
+ "versions": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1",
+  "platform": "Windows-11-10.0.26300-SP0"
+ }
+}
