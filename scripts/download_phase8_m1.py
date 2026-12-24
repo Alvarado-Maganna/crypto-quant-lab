@@ -1,14 +1,18 @@
 """The single download of Phase 8, M1: seven funds from Tiingo and Yahoo, and DGS3MO from FRED.
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addendum 1 (B1, B3). Without ``--launch`` it only
-shows the plan: it opens no connection, reads no key and writes nothing. The owner launches it.
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3) and 2 (D1). Without
+``--launch`` it only shows the plan: it opens no connection, reads no key and writes nothing. The owner launches it.
 
 - **All or nothing.** Everything is kept in memory until the last answer has passed its checks. Then it is written to
   ``data/phase8_m1.partial``, which is renamed to ``data/phase8_m1`` at the end.
 - **Complete.** An answer that is clearly incomplete (B1) counts as a technical failure: nothing is saved. The second
   time that the same case happens with the same table, the program stops and refuses another launch.
-- **Once.** It refuses to start if a complete download or an audit result exists (A2.5), or if the last attempt stopped for a
-  reason that is not technical: the rules do not allow repeating that one, so the owner decides.
+- **Once.** It refuses to start if a complete download or an audit result exists (A2.5), or after a stop that is not
+  technical (late data, or the same incomplete case twice).
+- **Lifting a stop (D1.3).** Each new attempt after such a stop needs its own entry in
+  ``experiments/phase-8-m1-audit/launch-decisions.json``, written by the owner and committed. An entry has ``stop_utc`` (the
+  ``utc`` of the stop in the log), ``decided_on`` (YYYY-MM-DD), ``cause``, ``changed`` (or "nothing") and ``read_by``. The
+  attempt writes in the log which entry it used, and that entry is not valid again.
 - **Log.** Each attempt leaves its UTC time, its outcome and its incomplete tables (counts only) in ``data/phase8_m1_attempts.jsonl``.
 - **Nothing sensitive on the screen.** It prints counts and dates. Errors show their type or their HTTP code, never an
   answer, a price or the key.
@@ -41,7 +45,7 @@ import requests  # noqa: E402
 
 import run_power_map as rpm  # noqa: E402  (repository helpers)
 from src.data import funds as fd  # noqa: E402
-from src.fund_audit import END, FUNDS, START, expected_sessions, iso, low_coverage, no_payment  # noqa: E402
+from src.fund_audit import END, FUNDS, START, expected_sessions, day, iso, low_coverage, no_payment, priced_days  # noqa: E402
 
 DATA = REPO_ROOT / "data"
 FOLDER = "phase8_m1"
@@ -50,7 +54,10 @@ AUDIT_RESULT = REPO_ROOT / "experiments" / "phase-8-m1-audit" / "results.json"
 PAUSE_S = 1.0
 TECHNICAL, LATE, STARTED, COMPLETE = "technical failure", "late data", "started", "complete"
 REPEATED = "same incomplete answer twice"               # B1: no longer a technical failure
-RULES = ["experiments/phase-8-m1-audit-rules.md", "experiments/phase-8-m1-audit-rules-addendum-1.md"]
+RULES = ["experiments/phase-8-m1-audit-rules.md", "experiments/phase-8-m1-audit-rules-addendum-1.md",
+         "experiments/phase-8-m1-audit-rules-addendum-2.md"]
+DECISIONS = "experiments/phase-8-m1-audit/launch-decisions.json"        # D1.3
+DECISION_FIELDS = {"stop_utc", "decided_on", "cause", "changed", "read_by"}
 
 
 class Refused(RuntimeError):
@@ -77,13 +84,48 @@ def read_log(data: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
-def write_log(data: Path, outcome: str, detail: str = "", incomplete=()) -> None:
+def write_log(data: Path, outcome: str, detail: str = "", incomplete=(), **more) -> None:
     data.mkdir(parents=True, exist_ok=True)
     with (data / LOG).open("a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps({"utc": utc_now(), "outcome": outcome, "detail": detail, "incomplete": list(incomplete)}) + "\n")
+        f.write(json.dumps({"utc": utc_now(), "outcome": outcome, "detail": detail, "incomplete": list(incomplete)} | more) + "\n")
 
 
-def check_may_start(data: Path, audit_result: Path) -> None:
+def committed_decisions(repo: Path) -> list[dict]:
+    """The entries of ``launch-decisions.json`` in the last commit: what is only on the disk does not count (D1.3)."""
+    if not rpm.git(repo, "ls-tree", "--name-only", "HEAD", "--", DECISIONS).strip():
+        return []
+    try:
+        raw = json.loads(rpm.git(repo, "show", f"HEAD:{DECISIONS}"))
+        entries = raw["decisions"]
+        for e in entries:
+            if set(e) != DECISION_FIELDS or not all(isinstance(v, str) and v.strip() for v in e.values()):
+                raise ValueError
+            day(e["decided_on"])
+    except (ValueError, KeyError, TypeError):
+        raise Refused(f"{DECISIONS} has an entry that is incomplete or not well written") from None
+    return entries
+
+
+def fingerprint(entry: dict) -> str:
+    return hashlib.sha256(json.dumps(entry, sort_keys=True).encode()).hexdigest()
+
+
+def decision_for(log: list[dict], repo: Path) -> str | None:
+    """None if no stop is in force. If there is one, the fingerprint of an entry for the LAST stop that no attempt has
+    used. Without it, the launch is refused."""
+    stops = [e for e in log if e["outcome"] in (LATE, REPEATED)]
+    if not stops:
+        return None
+    used = {e.get("decision") for e in log}
+    for entry in committed_decisions(repo):
+        if entry["stop_utc"] == stops[-1]["utc"] and fingerprint(entry) not in used:
+            return fingerprint(entry)
+    raise Refused(f"the attempt that ended at {stops[-1]['utc']} stopped with '{stops[-1]['outcome']}', which is not a "
+                  f"technical failure. A new attempt needs an unused and committed entry of the owner in {DECISIONS} (D1.3)")
+
+
+def check_may_start(data: Path, audit_result: Path, repo: Path) -> str | None:
+    """It raises ``Refused``, or returns the decision that allows this attempt (None if none is needed)."""
     if (data / FOLDER).exists():
         raise Refused(f"{data / FOLDER} exists: there is one download (A2.5)")
     if audit_result.exists():
@@ -91,10 +133,7 @@ def check_may_start(data: Path, audit_result: Path) -> None:
     log = read_log(data)
     if any(e["outcome"] == COMPLETE for e in log):
         raise Refused("the log has a complete download: there is one download (A2.5)")
-    if log and log[-1]["outcome"] == LATE:
-        raise Refused("the last attempt received data after the window. That is not a technical failure: the owner decides")
-    if log and log[-1]["outcome"] == REPEATED:
-        raise Refused("the same table was incomplete twice in the same way (addendum 1, B1): the owner decides")
+    return decision_for(log, repo)
 
 
 def code_commit(repo: Path = REPO_ROOT) -> str:
@@ -142,23 +181,27 @@ def collect(session, key: str, incomplete: list, sleep=time.sleep) -> tuple[dict
     if rate is not None:
         got(name, rate.to_frame("rate"))
         note(name, low_coverage(rate.dropna().index, "few values"))
+    # D1.1: a session of a price table counts only if it has prices, and in Tiingo also an adjusted close
     for f in FUNDS:
         name = f"yahoo_{f}"
-        answer = ask(name, "few dates", lambda: fd.fetch_yahoo(session, f), f)
+        answer = ask(name, "few sessions", lambda: fd.fetch_yahoo(session, f), f)
         if answer is not None:
             table, events, facts[f]["yahoo"] = answer
             got(name, table)
-            note(name, low_coverage(table.index, "few dates", f), no_payment(f, [d for d, _ in events.values()]))
+            for kind, days in facts[f]["yahoo"]["other_events"].items():                # D1.5
+                print(f"  {name}: {len(days)} event(s) of another kind ({kind}), saved apart and not used")
+            note(name, low_coverage(priced_days(table), "few sessions", f), no_payment(f, [d for d, _ in events.values()]))
             tables[f"yahoo_events_{f}"] = pd.DataFrame(
                 [events[d] for d in sorted(events)], columns=["dividend", "split"], dtype=float,
                 index=pd.DatetimeIndex(pd.to_datetime(sorted(events), utc=True), name="date"))
     for f in FUNDS:
         name = f"tiingo_{f}"
-        answer = ask(name, "few dates", lambda: fd.fetch_tiingo_prices(session, f, key), f)
+        answer = ask(name, "few sessions", lambda: fd.fetch_tiingo_prices(session, f, key), f)
         if answer is not None:
-            table, facts[f]["adjusted_close_check"] = answer
+            table, ratio, complete = answer
             got(name, table)
-            note(name, low_coverage(table.index, "few dates", f), no_payment(f, table["dividend"]))
+            tables[f"tiingo_ratio_{f}"] = ratio.to_frame("ratio")       # D1.4
+            note(name, low_coverage(complete, "few sessions", f), no_payment(f, table["dividend"]))
         facts[f]["tiingo"] = fd.fetch_tiingo_meta(session, f, key)
         sleep(PAUSE_S)
     return tables, facts
@@ -174,7 +217,8 @@ def edges(tables: dict) -> dict:
     sessions = expected_sessions()
     out = {}
     for name, t in tables.items():
-        if name.startswith(("tiingo_", "yahoo_")) and "events" not in name:
+        if name.startswith(("tiingo_", "yahoo_")) and "events" not in name \
+                and "ratio" not in name:
             out[name] = {"first_is_first_session": bool(t.index[0] == sessions[0]),
                          "last_is_last_session": bool(t.index[-1] == sessions[-1])}
     return out
@@ -200,10 +244,10 @@ def save(tables: dict, manifest: dict, data: Path) -> None:
         shutil.rmtree(partial, ignore_errors=True)
 
 
-def launch(data: Path, env_file: Path, *, commit: str, session=None, sleep=time.sleep) -> int:
+def launch(data: Path, env_file: Path, *, commit: str, decision: str | None = None, session=None, sleep=time.sleep) -> int:
     """One attempt. Whatever happens, it leaves a line in the log, and no traceback that could hold data."""
     seen = {(c["table"], c["case"]) for e in read_log(data) for c in e.get("incomplete", [])}
-    write_log(data, STARTED)
+    write_log(data, STARTED, **({"decision": decision} if decision else {}))
     start, incomplete = utc_now(), []
     try:
         key = fd.read_env_key(env_file)
@@ -222,6 +266,8 @@ def launch(data: Path, env_file: Path, *, commit: str, session=None, sleep=time.
         outcome, detail = TECHNICAL, str(error)
     except BaseException as error:                                      # noqa: BLE001 (its text may hold data)
         outcome, detail = TECHNICAL, fd.error_place(error)
+    if outcome != COMPLETE and (data / FOLDER).exists():                # interrupted after the rename, which is the last step
+        outcome, detail = COMPLETE, f"interrupted after everything was saved ({detail})"
     twice = [c for c in incomplete if (c["table"], c["case"]) in seen]
     if twice and outcome != LATE:
         outcome, detail = REPEATED, describe(twice)
@@ -235,12 +281,12 @@ def launch(data: Path, env_file: Path, *, commit: str, session=None, sleep=time.
     if incomplete and describe(incomplete) not in detail:
         print(f"Incomplete tables: {describe(incomplete)}")
     if outcome in (LATE, REPEATED):
-        print("Do not launch it again: the owner decides (A2.2 and addendum 1, B1).")
+        print(f"Do not launch it again: the owner decides, in {DECISIONS} (A2.2, B1 and D1.3).")
     return 1
 
 
 def main(argv=None, *, data: Path = DATA, env_file: Path = REPO_ROOT / ".env", audit_result: Path = AUDIT_RESULT,
-         session=None, sleep=time.sleep) -> int:
+         repo: Path = REPO_ROOT, session=None, sleep=time.sleep) -> int:
     ap = argparse.ArgumentParser(description="Single download of Phase 8, M1")
     ap.add_argument("--launch", action="store_true", help="really download; without it, only the plan is shown")
     args = ap.parse_args(argv)
@@ -249,12 +295,12 @@ def main(argv=None, *, data: Path = DATA, env_file: Path = REPO_ROOT / ".env", a
         print("Nothing was done. Add --launch to download.")
         return 0
     try:
-        check_may_start(data, audit_result)
+        decision = check_may_start(data, audit_result, repo)
         commit = code_commit()
     except Refused as error:
         print(f"REFUSED: {error}")
         return 2
-    return launch(data, env_file, commit=commit, session=session, sleep=sleep)
+    return launch(data, env_file, commit=commit, decision=decision, session=session, sleep=sleep)
 
 
 if __name__ == "__main__":

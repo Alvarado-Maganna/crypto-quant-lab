@@ -1,14 +1,16 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addendum 1 (B2, B3).
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3) and 2 (D2, D3).
 Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
-- ``run.json``: commit, times, sha256 of the data files and of the resolutions, and the log of the download.
+- ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
 
 Only if the whole M1 passes, the final prices are saved in ``data/phase8_m1_audited/`` (never committed), all or nothing:
 ``<fund>.parquet`` (raw open and close, their source, and the factor) and ``events_<fund>.parquet``. Their sha256 go to
-``run.json``. A saved set is never overwritten: if an audit gives another one, the program refuses and writes nothing.
+``run.json``. A saved set is never overwritten: if an audit gives another one, the program refuses and writes nothing. If a
+later audit does not pass, the set stays and the report says first that it must not be used (D3.2). Later steps may use it
+only with a ``run.json`` that has ``"passes": true``, and to trade only the opens marked ``open_trades`` (D3.1).
 
 ``resolutions.json``, in the same folder, holds what the issuer or the owner decided (format: ``src/fund_audit.py``). This
 program reads it and never writes it. While a decision is missing, its case stays "doubtful" and the fund does not pass.
@@ -69,7 +71,7 @@ def load(folder: Path) -> tuple[dict, pd.Series, dict]:
         funds[f] = {"tiingo": tables[f"tiingo_{f}"], "yahoo": tables[f"yahoo_{f}"],
                     "yahoo_events": {d: (a, b) for d, a, b in zip(events.index, events["dividend"], events["split"])},
                     "ticker": facts["tiingo"]["ticker"], "name": facts["tiingo"]["name"],
-                    "adj_check": facts["adjusted_close_check"]}
+                    "ratio": tables[f"tiingo_ratio_{f}"]["ratio"], "other_events": facts["yahoo"]["other_events"]}
     return funds, tables["fred_DGS3MO"]["rate"], manifest
 
 
@@ -124,7 +126,8 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT) -> int:
         if report["passes"]:
             note = save_audited(final, audited)
         elif audited.exists():
-            note = "WARNING: an earlier audit saved prices and this one does not pass. They were not touched: the owner decides"
+            report["saved_prices_must_not_be_used"] = True
+            note = "WARNING: an earlier audit saved prices and this one does not pass. DO NOT USE THEM (D3.2)"
         else:
             note = "audited prices not saved: M1 does not pass"
     except json.JSONDecodeError:
@@ -137,7 +140,7 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT) -> int:
         print(f"STOPPED, no report was written: {error_place(error)}")
         return 1
     out.mkdir(parents=True, exist_ok=True)
-    run = {"commit": commit, "audited_utc": dl.utc_now(), "download": {k: manifest[k] for k in (
+    run = {"passes": report["passes"], "commit": commit, "audited_utc": dl.utc_now(), "download": {k: manifest[k] for k in (
                "commit", "started_utc", "finished_utc", "window", "edges", "files")},
            "download_log": dl.read_log(data), "resolutions_sha256": sha256(path) if path.exists() else None,
            "audited_files": {p.name: sha256(p) for p in sorted(audited.glob("*.parquet"))}}

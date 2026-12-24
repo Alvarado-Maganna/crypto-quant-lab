@@ -1,5 +1,5 @@
 """The download of Phase 8 M1 with invented answers: dates, key, late prices, all or nothing, incomplete answers
-and the audited prices (rules A2 and A11, and B1 and B2 of the addendum 1).
+and the audited prices (rules A2 and A11, B1 and B2 of the addendum 1, and D1 and D3 of the addendum 2).
 
 No test uses the network: ``NoNetwork`` fails the test if anything tries.
 """
@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 import download_phase8_m1 as dl  # noqa: E402
 import run_phase8_m1_audit as ra  # noqa: E402
-from fund_fakes import LATE_PRICE, NAMES, SESSIONS, NoNetwork, issuer_entry, make_fund, make_rate, ts  # noqa: E402
+from fund_fakes import LATE_PRICE, NAMES, SESSIONS, WHO, NoNetwork, issuer_entry, make_fund, make_rate, ts  # noqa: E402
 from src import fund_audit as fa  # noqa: E402
 from src.data import funds as fd  # noqa: E402
 
@@ -75,6 +75,11 @@ YAHOO = {f: json.dumps(yahoo_answer(f)) for f in fa.FUNDS}
 FRED = fred_text()
 
 
+def git(folder, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=folder, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
 class Answer:
     def __init__(self, body, status=200):
         self.body, self.status_code = body, status
@@ -115,11 +120,14 @@ class FakeSession:
 @pytest.fixture
 def place(tmp_path):
     (tmp_path / ".env").write_text(f"OTHER=1\nTIINGO_API_KEY={KEY}\n", encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "start")
     return tmp_path
 
 
 def download(place, session, args=("--launch",)):
-    return dl.main(list(args), data=place / "data", env_file=place / ".env", audit_result=place / "none.json",
+    """``place`` works as the repository too: ``launch-decisions.json`` is read from its last commit."""
+    return dl.main(list(args), data=place / "data", env_file=place / ".env", audit_result=place / "none.json", repo=place,
                    session=session, sleep=lambda s: None)
 
 
@@ -159,10 +167,12 @@ def test_healthy_download_then_audit(place, capsys, caplog):
     session = FakeSession()
     assert download(place, session) == 0
     folder = place / "data" / dl.FOLDER
-    assert len(list(folder.glob("*.parquet"))) == 22 and not list((place / "data").glob("*.partial"))
+    assert len(list(folder.glob("*.parquet"))) == 29 and not list((place / "data").glob("*.partial"))
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["window"] == ["2006-01-01", "2025-11-30"] and manifest["edges"]["tiingo_SPY"] == {
         "first_is_first_session": True, "last_is_last_session": True}
+    assert "ratio" not in "".join(manifest["edges"]) and set(manifest["files"]) >= {f"tiingo_ratio_{f}.parquet" for f in fa.FUNDS}
+    assert pd.read_parquet(folder / "tiingo_ratio_SPY.parquet")["ratio"].iloc[-1] == 1.0
     assert not any("adj" in c.lower() for p in folder.glob("*.parquet") for c in pd.read_parquet(p).columns)
     pd.testing.assert_frame_equal(pd.read_parquet(folder / "tiingo_SPY.parquet"), BASE["SPY"]["tiingo"], check_freq=False,
                                   check_index_type=False)
@@ -265,14 +275,14 @@ def case(table, kind, found, expected=5009):
 
 
 CASES = {
-    "tiingo": ({("tiingo", "EFA"): TIINGO["EFA"][-FEW:]}, case("tiingo_EFA", "few dates", FEW)),
-    "yahoo": ({("yahoo", "EFA"): short_yahoo("EFA", FEW)}, case("yahoo_EFA", "few dates", FEW)),
+    "tiingo": ({("tiingo", "EFA"): TIINGO["EFA"][-FEW:]}, case("tiingo_EFA", "few sessions", FEW)),
+    "yahoo": ({("yahoo", "EFA"): short_yahoo("EFA", FEW)}, case("yahoo_EFA", "few sessions", FEW)),
     "fred": ({("fred", None): short_fred(FEW)}, case("fred_DGS3MO", "few values", FEW)),
-    "cut history": ({("tiingo", "SPY"): TIINGO["SPY"][-1500:]}, case("tiingo_SPY", "few dates", 1500)),
+    "cut history": ({("tiingo", "SPY"): TIINGO["SPY"][-1500:]}, case("tiingo_SPY", "few sessions", 1500)),
     "tiingo without dividends": (no_dividends("tiingo", "VNQ"), case("tiingo_VNQ", "no dividend", 0, 1)),
     "yahoo without dividends": (no_dividends("yahoo", "DBC"), case("yahoo_DBC", "no dividend", 0, 1)),
-    "tiingo without rows": ({("tiingo", "GLD"): []}, case("tiingo_GLD", "few dates", 0)),
-    "yahoo without rows": ({("yahoo", "EFA"): no_rows_yahoo()}, case("yahoo_EFA", "few dates", 0)),
+    "tiingo without rows": ({("tiingo", "GLD"): []}, case("tiingo_GLD", "few sessions", 0)),
+    "yahoo without rows": ({("yahoo", "EFA"): no_rows_yahoo()}, case("yahoo_EFA", "few sessions", 0)),
     "fred without rows": ({("fred", None): "observation_date,DGS3MO\n"}, case("fred_DGS3MO", "few values", 0)),
 }
 
@@ -321,6 +331,236 @@ def test_b1_a_case_is_remembered_even_if_the_attempt_ends_in_another_error(place
     assert download(place, FakeSession(change)) == 1 and last_log(place)["outcome"] == dl.REPEATED
 
 
+# --- addendum 2, D1.1: sessions without prices --------------------------------------------------------
+
+def nulls(source, fields, n):
+    """The answer of EFA with ``fields`` empty in its first ``n`` rows. The dates are all there."""
+    if source == "tiingo":
+        return {("tiingo", "EFA"): [r | dict.fromkeys(fields) if i < n else r for i, r in enumerate(TIINGO["EFA"])]}
+    a = json.loads(YAHOO["EFA"])
+    quote = a["chart"]["result"][0]["indicators"]["quote"][0]
+    for f in fields:
+        quote[f] = [None] * n + quote[f][n:]
+    return {("yahoo", "EFA"): json.dumps(a)}
+
+
+ALL = len(SESSIONS)
+
+
+@pytest.mark.parametrize("source, fields, n", [("yahoo", ("open", "high", "low", "close", "volume"), ALL),
+                                               ("tiingo", ("open", "close"), ALL // 2), ("tiingo", ("adjClose",), ALL)],
+                         ids=["yahoo without prices", "half of tiingo", "tiingo without adjusted close"])
+def test_d1_1_the_three_cases_of_h1_are_not_saved(place, source, fields, n):
+    assert download(place, FakeSession(nulls(source, fields, n))) == 1
+    assert_nothing_saved(place)
+    assert last_log(place)["outcome"] == dl.TECHNICAL
+    assert last_log(place)["incomplete"] == [case(f"{source}_EFA", "few sessions", ALL - n)]
+
+
+@pytest.mark.parametrize("source, field", [("yahoo", "open"), ("yahoo", "close"), ("tiingo", "open"), ("tiingo", "close"),
+                                           ("tiingo", "adjClose")])
+def test_d1_1_at_the_exact_limit(place, source, field):
+    assert download(place, FakeSession(nulls(source, (field,), ALL - FEW))) == 1
+    assert last_log(place)["incomplete"] == [case(f"{source}_EFA", "few sessions", FEW)]
+    assert download(place, FakeSession(nulls(source, (field,), ALL - ENOUGH))) == 0
+
+
+def test_rows_in_another_order_give_the_same_table_ratio_and_count():
+    rows = [r | {"adjClose": None} if i < 9 else r for i, r in enumerate(TIINGO["SPY"])]
+    a, b = fd.parse_tiingo(rows), fd.parse_tiingo(rows[::-1])
+    pd.testing.assert_frame_equal(a[0], b[0])
+    pd.testing.assert_series_equal(a[1], b[1])
+    assert list(a[2]) == list(b[2]) == list(SESSIONS[9:])
+
+
+# --- addendum 2, D1.2: late dates go first ------------------------------------------------------------
+
+def yahoo_with(edit, fund="EFA"):
+    a = json.loads(YAHOO[fund])
+    edit(a["chart"]["result"][0])
+    return {("yahoo", fund): json.dumps(a)}
+
+
+LATE_S = seconds(ts("2025-12-01"))
+
+
+def late_row_and_symbol(r):
+    r["timestamp"].append(LATE_S)
+    r["meta"]["symbol"] = "EFAX"
+
+
+def no_rows_and_late_dividend(r):
+    del r["timestamp"]
+    r["events"]["dividends"]["x"] = {"amount": 0.5, "date": LATE_S}
+
+
+def late_row_and_broken_prices(r):
+    r["timestamp"].append(LATE_S)
+    r["timestamp"][3] = "x"
+    del r["indicators"]
+
+
+HIDDEN_LATE = {
+    "wrong symbol": yahoo_with(late_row_and_symbol),
+    "no rows": yahoo_with(no_rows_and_late_dividend),
+    "tiingo with an hour": {("tiingo", "EFA"): TIINGO["EFA"] + [TIINGO["EFA"][-1] | {"date": "2025-12-01T14:30:00.000Z"}]},
+    "yahoo without prices": yahoo_with(late_row_and_broken_prices),
+    "another kind of event": yahoo_with(lambda r: r["events"].update(capitalGains={"x": {"amount": 1, "date": LATE_S}})),
+    "tiingo without columns": {("tiingo", "EFA"): [{"date": "2025-12-02T00:00:00.000Z"}, {"other": 1}]},
+    "fred with another header": {("fred", None): FRED.replace("DGS3MO", "OTHER") + "2025-12-01,3.9\n"},
+}
+
+
+@pytest.mark.parametrize("name", HIDDEN_LATE)
+def test_d1_2_a_late_date_is_never_hidden_by_another_error(place, name):
+    assert download(place, FakeSession(HIDDEN_LATE[name])) == 1
+    assert_nothing_saved(place)
+    assert last_log(place)["outcome"] == dl.LATE and last_log(place)["detail"].endswith("1 date(s) after 2025-11-30")
+    session = FakeSession()
+    assert download(place, session) == 2 and not session.calls
+
+
+@pytest.mark.parametrize("change", [yahoo_with(lambda r: r["timestamp"].__setitem__(5, None)),
+                                    yahoo_with(lambda r: next(iter(r["events"]["dividends"].values())).pop("date")),
+                                    {("tiingo", "EFA"): TIINGO["EFA"] + [{"open": 1}]}], ids=["row", "dividend", "tiingo"])
+def test_d1_2_a_date_that_cannot_be_read_is_a_technical_failure(place, change):
+    assert download(place, FakeSession(change)) == 1
+    assert last_log(place)["outcome"] == dl.TECHNICAL and "cannot be read" in last_log(place)["detail"]
+
+
+@pytest.mark.parametrize("text, late", [("2025-11-30 23:59", False), ("2025-12-01 00:00", True)])
+def test_d1_2_the_limit_is_the_date_of_new_york(text, late):
+    when = int(pd.Timestamp(text, tz="America/New_York").timestamp())
+    answer = {"chart": {"result": [{"timestamp": [when]}]}}
+    if late:
+        with pytest.raises(fd.LateData):
+            fd.look_for_late_seconds("x", answer)
+    else:
+        fd.look_for_late_seconds("x", answer)
+
+
+# --- addendum 2, D1.3: lifting a stop -----------------------------------------------------------------
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Each reading of the time is one second later, so that two stops never share it."""
+    times = iter(pd.date_range("2026-12-24 10:00", periods=1000, freq="s"))
+    monkeypatch.setattr(dl, "utc_now", lambda: next(times).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
+def decide(place, *entries, commit=True):
+    path = place / dl.DECISIONS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"decisions": list(entries)}), encoding="utf-8")
+    if commit:
+        git(place, "add", dl.DECISIONS)
+        git(place, "commit", "-q", "-m", "decision")
+
+
+def decision(place, **changes):
+    return {"stop_utc": last_log(place)["utc"], "decided_on": "2026-12-25", "cause": "invented", "changed": "nothing",
+            "read_by": "nobody: nothing changed"} | changes
+
+
+def refused(place):
+    session = FakeSession()
+    return download(place, session) == 2 and not session.calls
+
+
+@pytest.mark.parametrize("stop", ["late", "twice"])
+def test_d1_3_a_valid_decision_lifts_a_stop_once(place, clock, capsys, stop):
+    for _ in range(1 if stop == "late" else 2):
+        assert download(place, FakeSession(late_tiingo_row() if stop == "late" else CASES["tiingo"][0])) == 1
+    assert last_log(place)["outcome"] == (dl.LATE if stop == "late" else dl.REPEATED) and refused(place)
+    first = decision(place)
+    decide(place, first, commit=False)
+    assert refused(place)                                               # it is on the disk, not in a commit
+    decide(place, first)
+    assert download(place, FakeSession({("tiingo", "DBC"): Answer({}, 503)})) == 1      # it is used, and this one fails
+    log = dl.read_log(place / "data")
+    assert log[-2]["outcome"] == dl.STARTED and log[-2]["decision"] == dl.fingerprint(first)
+    assert last_log(place)["outcome"] == dl.TECHNICAL and refused(place)                # each entry allows one attempt
+    decide(place, first, first | {"cause": "the attempt before failed for a technical reason"})
+    assert download(place, FakeSession()) == 0
+
+
+def test_d1_3_a_decision_of_another_stop_is_not_valid(place, clock):
+    assert download(place, FakeSession(late_tiingo_row())) == 1
+    first = decision(place)
+    decide(place, first | {"stop_utc": "2026-12-24T09:00:00Z"})
+    assert refused(place)
+    decide(place, first)
+    assert download(place, FakeSession(late_tiingo_row())) == 1                         # a second stop
+    decide(place, first, first | {"cause": "for the first stop again"})
+    assert refused(place)
+    decide(place, first, decision(place))
+    assert download(place, FakeSession()) == 0
+
+
+@pytest.mark.parametrize("change", [{"cause": " "}, {"read_by": None}, {"decided_on": "tomorrow"}, {"extra": "x"}, "missing"])
+def test_d1_3_an_incomplete_decision_is_refused(place, clock, change):
+    assert download(place, FakeSession(late_tiingo_row())) == 1
+    entry = decision(place)
+    if change == "missing":
+        del entry["changed"]
+    else:
+        entry |= change
+    decide(place, entry)
+    assert refused(place)
+
+
+def test_d1_3_an_attempt_that_was_cut_does_not_lift_a_stop(place, clock):
+    assert download(place, FakeSession(late_tiingo_row())) == 1
+    dl.write_log(place / "data", dl.STARTED)
+    assert refused(place)
+
+
+def test_d1_3_the_file_of_the_repository_has_no_entry():
+    assert json.loads((REPO / dl.DECISIONS).read_text(encoding="utf-8")) == {"decisions": []}
+
+
+# --- addendum 2, D1.5, and L1 and L6 of the first review ----------------------------------------------
+
+def test_d1_5_another_kind_of_event_is_saved_apart_and_reported(place, capsys):
+    gains = {"x": {"amount": LATE_PRICE, "date": seconds(ts("2012-12-20"))}}
+    assert download(place, FakeSession(yahoo_with(lambda r: r["events"].update(capitalGains=gains)))) == 0
+    manifest = json.loads((place / "data" / dl.FOLDER / "manifest.json").read_text())
+    assert manifest["funds"]["EFA"]["yahoo"]["other_events"] == {"capitalGains": ["2012-12-20"]}
+    assert manifest["funds"]["SPY"]["yahoo"]["other_events"] == {}
+    text = capsys.readouterr().out
+    assert "1 event(s) of another kind (capitalGains)" in text and LATE not in text + everything_written(place)
+    assert audit(place) == 0
+    assert "capitalGains, 1: 2012-12-20" in (place / "audit" / "report.md").read_text()
+
+
+def test_l1_a_netrc_file_does_not_replace_the_key(tmp_path, monkeypatch):
+    (tmp_path / "netrc").write_text("machine api.tiingo.com login other password other\n")
+    monkeypatch.setenv("NETRC", str(tmp_path / "netrc"))
+    sent = []
+
+    class Listen(AngryAdapter):
+        def send(self, request, **kwargs):
+            sent.append(request.headers["Authorization"])
+            raise requests.ConnectionError
+    session = dl.new_session()
+    session.mount("https://", Listen())
+    with pytest.raises(fd.FundsError):
+        fd.fetch_tiingo_prices(session, "SPY", KEY)
+    assert sent == [f"Token {KEY}"]
+
+
+def test_l6_a_cut_after_saving_does_not_say_that_nothing_was_saved(place, monkeypatch, capsys):
+    rename = dl.os.replace
+
+    def cut(*args):
+        rename(*args)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(dl.os, "replace", cut)
+    assert download(place, FakeSession()) == 0
+    assert last_log(place)["outcome"] == dl.COMPLETE and "interrupted" in last_log(place)["detail"]
+    assert "nothing was saved" not in capsys.readouterr().out and refused(place)
+
+
 # --- addendum, B2: the audited prices -----------------------------------------------------------------
 
 def audit(place, **changed):
@@ -347,23 +587,29 @@ def test_b2_audited_prices_are_saved_complete_and_only_once(place, capsys):
     sums = {n: ra.hashlib.sha256(b).hexdigest() for n, b in saved.items()}
     assert json.loads((place / "audit" / "run.json").read_text())["audited_files"] == sums
     table = pd.read_parquet(folder / "SPY.parquet")
-    assert list(table.columns) == ["open", "close", "open_source", "close_source", "factor"] and table.notna().all().all()
+    assert list(table.columns) == ["open", "close", "open_source", "close_source", "open_trades", "factor"] and table.notna().all().all()
     assert (table["close"].to_numpy() == BASE["SPY"]["tiingo"]["close"].to_numpy()).all()
     assert not list((place / "data").glob("*.partial"))
     # the same audit again: nothing changes
     assert audit(place) == 0 and files_of(folder) == saved
     # another set: refused, and neither the saved prices nor the report change
     report = {n: b for n, b in files_of(place / "audit").items() if n != "resolutions.json"}
-    ex = min(d for d, (v, _) in BASE["EFA"]["events"].items() if v and d.year == 2013)
-    other = {"fund": "EFA", "date": fa.iso(ex), "dividend": 0.4321, "split": 1, "decided_on": "2026-12-24", "by": "issuer",
-             "reason": "invented", "source": "invented"}
+    record = issuer_entry("EFA", 2013, BASE["EFA"]["events"])
+    record["payments"][0]["amount"] = 0.4321
+    other = {"fund": "EFA", "date": record["payments"][0]["date"], "dividend": 0.4321, "split": 1, "cause": "issuer year"} | WHO
+    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
     capsys.readouterr()
-    assert audit(place, events=[other]) == 2 and "never overwritten" in capsys.readouterr().out
+    assert audit(place, events=[other], issuer_years=years + [record]) == 2 and "never overwritten" in capsys.readouterr().out
     assert files_of(folder) == saved
     assert {n: b for n, b in files_of(place / "audit").items() if n != "resolutions.json"} == report
     # an audit that no longer passes does not touch them either, and says so
+    assert json.loads((place / "audit" / "run.json").read_text())["passes"] is True
+    assert "DO NOT USE" not in (place / "audit" / "report.md").read_text()
     assert audit(place, issuer_years=[]) == 0 and files_of(folder) == saved
-    assert "WARNING" in capsys.readouterr().out
+    assert "DO NOT USE" in capsys.readouterr().out
+    text = [x for x in (place / "audit" / "report.md").read_text().splitlines() if x]                  # D3.2: it goes first
+    assert text[1].startswith("**DO NOT USE THE SAVED PRICES")
+    assert json.loads((place / "audit" / "run.json").read_text())["passes"] is False
 
 
 def test_b2_one_fund_that_does_not_pass_leaves_all_the_prices_unsaved(place):
@@ -497,7 +743,8 @@ def test_the_error_carries_nothing_of_the_answer(case):
 
 def test_strip_yahoo_keeps_only_the_allowed_fields():
     clean = fd.strip_yahoo(json.loads(YAHOO["SPY"]))
-    assert set(clean) == {"symbol", "currency", "timestamp", "open", "high", "low", "close", "volume", "dividends", "splits"}
+    assert set(clean) == {"symbol", "currency", "timestamp", "open", "high", "low", "close", "volume", "dividends", "splits",
+                          "other"} and clean["other"] == {}
     assert LATE not in json.dumps(clean) and LATE in YAHOO["SPY"]
 
 
