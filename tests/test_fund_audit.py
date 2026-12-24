@@ -1,5 +1,5 @@
 """Rules A3 to A10 of the Phase 8 M1 audit, on invented data (``experiments/phase-8-m1-audit-rules.md``), and
-its addenda 1 (B1 to B3) and 2 (D1 to D3). The numbers of B3 are in the names or the docstrings of their tests.
+its addenda 1 (B1 to B3), 2 (D1 to D3) and 3 (E1 and E2). The numbers of B3 are in the names or the docstrings of their tests.
 
 Each planted error of A11 has its own test, and ``test_healthy_*`` shows that the same data without it passes. The two errors
 of A11 that belong to the download (a late row and a late price) are in ``test_phase8_m1_download.py``.
@@ -36,17 +36,24 @@ def issuer(fund, years=fa.ISSUER_YEARS):
     return [issuer_entry(fund, y, BASE[fund]["events"]) for y in years]
 
 
-def ratio_of(d):
-    return fa.source_ratio(d["tiingo"], d["adjusted"].reindex(d["tiingo"].index))
+def scaled(d):
+    return fa.scaled_adjusted_close(d["adjusted"].reindex(d["tiingo"].index))
+
+
+def track_of(d):
+    """The check of A3 with the closes and events of Tiingo."""
+    t = d["tiingo"]
+    return fa.Track(t["close"], scaled(d), fa.table_events(t)[0], t.index)
 
 
 def run(d, fund="EFA", steps=True, name=None, ticker=None, **res):
     """``steps=False``: the source agrees with our adjustment on every day. An event without a cause gets the usual one."""
     res.setdefault("issuer_years", issuer(fund))
     res["events"] = [{"cause": "sources differ"} | e for e in res.get("events", [])]
-    ratio = ratio_of(d) if steps else pd.Series(1.0, index=d["tiingo"].index.unique())
+    one = d["tiingo"][~d["tiingo"].index.duplicated()]
+    adjusted = scaled(d) if steps else fa.scaled_adjusted_close(loop_adjusted(one["close"], fa.table_events(one)[0]))
     result, prices, _ = fa.audit_fund(fund, d["tiingo"], d["yahoo"], d["yahoo_events"], ticker=ticker or fund,
-                                   name=name or NAMES[fund], ratio=ratio, resolutions=fa.read_resolutions(res),
+                                   name=name or NAMES[fund], adjusted=adjusted, resolutions=fa.read_resolutions(res),
                                    sessions=SESSIONS)
     return result, prices
 
@@ -110,7 +117,7 @@ def test_factor_refuses_impossible_events():
 def test_step_against_the_adjusted_close_at_the_limit(size, caught):
     d = fresh("GLD")
     d["adjusted"][d["adjusted"].index >= D] /= 1 + size
-    steps = fa.Track(d["tiingo"], ratio_of(d)).steps()
+    steps = track_of(d).steps()
     before = SESSIONS[SESSIONS.get_loc(D) - 1]
     assert steps == ([(before, D)] if caught else [])
     result, _ = run(d, "GLD")
@@ -603,7 +610,8 @@ def test_a_step_explained_by_an_event_is_listed_and_the_one_of_the_owner_is_mark
         {"from": before, "to": fa.iso(ex), "by": f"event of {fa.iso(ex)}, resolved with the issuer"}]
     assert result["passes"] and result["adjusted_close_steps_unexplained"] == []
     result, _ = run(d, events=[entry | NO_RECORD])
-    assert result["passes"] and result["adjusted_close_steps_explained"][0]["by"] == f"event of {fa.iso(ex)}, SETTLED BY THE OWNER"
+    (step, *_) = result["adjusted_close_steps_explained"]
+    assert result["passes"] and step["by"] == f"event of {fa.iso(ex)}, SETTLED BY THE OWNER"
     late = an_ex_date(d, 2015)
     d["yahoo_events"][late] = (9.0, 1.0)
     other = entry | {"date": fa.iso(late), "dividend": d["events"][late][0]}
@@ -712,7 +720,8 @@ def test_one_error_with_the_issuer_opens_every_year():
 # --- resolutions --------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("change", [{"reason": ""}, {"source": None}, {"decided_on": "today"}, {"by": "program"},
-                                    {"fund": "QQQ"}, {"date": "2025-12-01"}, {"dividend": -1}, {"split": 0}, {"cause": "because"}, {"cause": None}])
+                                    {"fund": "QQQ"}, {"date": "2025-12-01"}, {"dividend": -1}, {"split": 0},
+                                    {"cause": "because"}, {"cause": None}])
 def test_an_incomplete_resolution_is_refused(change):
     good = {"fund": "EFA", "date": "2013-03-15", "dividend": 0.1, "split": 1, "cause": "step"} | WHO
     assert fa.read_resolutions({"events": [good]})["events"]
@@ -758,7 +767,7 @@ def all_funds(**changed):
     for f in fa.FUNDS:
         d = changed.get(f) or fresh(f)
         out[f] = {k: d[k] for k in ("tiingo", "yahoo", "yahoo_events")} | {
-            "ticker": f, "name": NAMES[f], "ratio": ratio_of(d)}
+            "ticker": f, "name": NAMES[f], "adjusted": scaled(d)}
     return out
 
 
@@ -779,7 +788,7 @@ def test_the_events_table_says_who_resolved_each_one():
         {"fund": "EFA", "date": fa.iso(a), "dividend": 0.4, "split": 1, "cause": "sources differ"} | WHO,
         {"fund": "EFA", "date": fa.iso(b), "dividend": 0, "split": 1, "cause": "sources differ"} | NO_RECORD]})
     *_, events = fa.audit_fund("EFA", d["tiingo"], d["yahoo"], d["yahoo_events"], ticker="EFA", name=NAMES["EFA"],
-                               ratio=ratio_of(d), resolutions=res, sessions=SESSIONS)
+                               adjusted=scaled(d), resolutions=res, sessions=SESSIONS)
     assert tuple(events.loc[a]) == (0.4, 1.0, "issuer") and tuple(events.loc[b]) == (0.0, 1.0, "owner")
     rest = events.drop([a, b])
     assert (rest["resolved_by"] == "").all() and dict(zip(rest.index, rest["dividend"])) == {
@@ -788,27 +797,30 @@ def test_the_events_table_says_who_resolved_each_one():
 
 # --- addendum 2, D1: what counts and what is kept -----------------------------------------------------
 
-def test_d1_1_a_day_counts_only_with_a_valid_open_and_close():
-    table = BASE["EFA"]["tiingo"].iloc[:8].copy()
-    for i, (field, value) in enumerate([("open", np.nan), ("close", np.nan), ("open", 0.0), ("close", -1.0), ("open", np.inf)]):
+def test_d1_1_and_e1_2_a_day_counts_only_if_it_is_complete():
+    bad = [(f, v) for f in ("open", "high", "low", "close") for v in (np.nan, 0.0, -1.0, np.inf)]
+    bad += [("volume", v) for v in (np.nan, -1.0, np.inf)]
+    table = BASE["EFA"]["tiingo"].iloc[:len(bad) + 3].copy()
+    for i, (field, value) in enumerate(bad):
         table.iloc[i, table.columns.get_loc(field)] = value
-    assert list(fa.priced_days(table)) == list(table.index[5:])
+    table.iloc[-1, table.columns.get_loc("volume")] = 0.0       # no volume is for C6: here it counts
+    assert list(fa.complete_days(table)) == list(table.index[-3:])
 
 
-def test_d1_4_the_saved_ratio_has_no_trace_of_what_was_paid_after_the_window():
+def test_e1_1_what_is_saved_has_no_trace_of_what_was_paid_after_the_window():
     d = fresh("SPY")
-    one = ratio_of(d)
+    one = scaled(d)
     for later in (0.5, 0.123456789, 1 / 3):                     # another product of later dividends and splits
-        other = fa.source_ratio(d["tiingo"], d["adjusted"] * later)
-        np.testing.assert_allclose(other, one, rtol=1e-12)
-    assert one.iloc[-1] == 1.0 and np.allclose(one, 1.0)
+        np.testing.assert_allclose(fa.scaled_adjusted_close(d["adjusted"] * later), one, rtol=1e-12)
+    assert one.iloc[-1] == 1.0
     d["adjusted"].iloc[-1] = np.nan                             # without the last one, the last that exists is used
-    assert np.isnan(ratio_of(d).iloc[-1]) and ratio_of(d).iloc[-2] == 1.0
+    assert np.isnan(scaled(d).iloc[-1]) and scaled(d).iloc[-2] == 1.0
+    assert scaled(d | {"adjusted": d["adjusted"] * np.nan}).isna().all()
 
 
 def test_d1_5_other_events_are_reported_and_not_used():
     d = fresh()
-    args = dict(ticker="EFA", name=NAMES["EFA"], ratio=ratio_of(d), sessions=SESSIONS,
+    args = dict(ticker="EFA", name=NAMES["EFA"], adjusted=scaled(d), sessions=SESSIONS,
                 resolutions=fa.read_resolutions({"issuer_years": issuer("EFA")}))
     result, _, events = fa.audit_fund("EFA", d["tiingo"], d["yahoo"], d["yahoo_events"], other_events={
         "capitalGains": ["2012-12-20"]}, **args)
@@ -831,6 +843,7 @@ EVENT_ENTRY = {"fund": "EFA", "date": fa.iso(D), "dividend": 0.1, "split": 1, "c
     ("events", EVENT_ENTRY, {"issuer"}),                        # the owner only with the reason: see below
     ("rate", {"date": fa.iso(D)}, {"H.15"}),
     ("days", {"fund": "EFA", "date": fa.iso(D), "field": "close", "use": "yahoo"}, {"owner"}),
+    ("confirmations", {"fund": "EFA", "date": fa.iso(D), "dividend": 0.1, "split": 1}, {"owner"}),
     ("names", {"fund": "EFA", "name": "x"}, {"owner"})])
 def test_d2_1_who_settles_what(kind, entry, allowed):
     for by in ("issuer", "owner", "H.15", "program"):
@@ -856,19 +869,23 @@ def test_d2_2_an_event_that_nobody_disputes_cannot_be_changed():
 
 
 def disputed(cause):
-    """``(data, date, true dividend, more resolutions)`` with exactly one cause on that date."""
+    """``(data, date, true dividend, more resolutions)`` with that cause on that date."""
     d = fresh()
     ex = an_ex_date(d)
     amount = d["events"][ex][0]
     more = {}
     if cause == "sources differ":
         del d["yahoo_events"][ex]
+    elif cause == fa.IMPOSSIBLE:
+        d["tiingo"].loc[ex, "dividend"] = 500.0
+        d["yahoo_events"][ex] = (500.0, 1.0)
     else:
         d["tiingo"].loc[ex, "dividend"] = 0.0
         del d["yahoo_events"][ex]
         if cause != "step":                                     # the source lost it too: there is no step
             adjusted = loop_adjusted(d["tiingo"]["close"], fa.table_events(d["tiingo"])[0])
             d["adjusted"] = adjusted
+            more["confirmations"] = [{"fund": "EFA", "date": fa.iso(ex), "dividend": amount, "split": 1} | OWNER]
     if cause == "issuer year":
         more["issuer_years"] = issuer("EFA", (2008, 2013, 2020))
     return d, ex, amount, more
@@ -881,7 +898,7 @@ def test_d2_2_each_cause_is_accepted_only_where_it_exists(cause):
     result, _ = run(d, events=[entry], **more)
     assert result["passes"], result["doubtful"]
     (case,) = result["events_resolved"]
-    assert (case["cause"], case["by"]) == (cause, "issuer")
+    assert (case["cause"], case["by"], case["confirmed"]) == (cause, "issuer", "confirmations" in more)
     assert case["changes_agreed_event"] is (cause != "sources differ")
     with pytest.raises(fa.ResolutionError, match="does not exist"):
         run(fresh(), events=[entry], **more)                    # the same resolution on healthy data
@@ -972,7 +989,7 @@ def test_d2_4_large_dividends_on_moving_days_pass_with_both_conventions(conventi
     record = [issuer_entry("VNQ", y, d["events"]) for y in fa.ISSUER_YEARS]
     result, _ = run(d, "VNQ", issuer_years=record)
     assert result["passes"] and result["adjusted_close_steps"] == 0
-    moves = ratio_of(d).pct_change().abs().dropna()             # the second one would have given false steps
+    moves = pd.Series(track_of(d)._ratio).pct_change().abs()    # the second one would have given false steps
     assert bool((moves > fa.ADJ_STEP).sum() > 10) is (convention != CONVENTIONS[0])
 
 
@@ -1025,6 +1042,166 @@ def test_d2_6_the_ends_at_the_exact_limit():
     assert fa.long_gaps(events, first, last) == []
     assert fa.long_gaps(events, first - one, last + one) == [(first - one, dates[0]), (dates[-1], last + one)]
 
+
+# --- addendum 3, E2 -----------------------------------------------------------------------------------
+
+def test_e2_1_an_absurd_dividend_is_doubtful_and_can_be_resolved():
+    d = fresh()
+    ex = an_ex_date(d)
+    true = d["events"][ex][0]
+    d["tiingo"].loc[ex, "dividend"] = 500.0
+    result, prices = run(d)
+    assert not result["passes"] and not result["failures"] and prices["factor"].isna().all()
+    assert fa.IMPOSSIBLE in {x["why"] for x in result["doubtful"] if x["date"] == fa.iso(ex)}
+    entry = {"fund": "EFA", "date": fa.iso(ex), "dividend": true, "split": 1, "cause": fa.IMPOSSIBLE} | WHO
+    result, prices = run(d, events=[entry])
+    assert result["passes"] and prices["factor"].notna().all()
+    result, _ = run(d, events=[entry | {"dividend": 400.0}])    # resolved with another impossible amount
+    assert not result["passes"] and fa.IMPOSSIBLE in {x["why"] for x in result["doubtful"]}
+
+
+def absurd_close(whole_row):
+    """The session before an ex-date has its close (or its four prices) divided by 1,000."""
+    d = fresh()
+    ex = an_ex_date(d)
+    before = SESSIONS[SESSIONS.get_loc(ex) - 1]
+    d["tiingo"].loc[before, ["open", "high", "low", "close"] if whole_row else ["close"]] /= 1000
+    return d, ex, before
+
+
+def test_e2_1_an_absurd_close_before_an_ex_date_is_resolved_with_the_close():
+    d, ex, before = absurd_close(whole_row=True)
+    result, _ = run(d)
+    assert not result["passes"] and not result["failures"] and what(result, "close") == {fa.iso(before)}
+    assert fa.IMPOSSIBLE in {x["why"] for x in result["doubtful"]}
+    days = [{"fund": "EFA", "date": fa.iso(before), "field": "close", "use": "yahoo"} | OWNER]
+    assert run(d, days=days)[0]["passes"]                       # the event was right: nothing else to resolve
+    entry = {"fund": "EFA", "date": fa.iso(ex), "dividend": d["events"][ex][0], "split": 1, "cause": fa.IMPOSSIBLE} | WHO
+    assert run(d, days=days, events=[entry])[0]["passes"]       # the issuer answered before the owner: still valid
+    assert not run(d, events=[entry])[0]["passes"]              # and without the close it settles nothing
+    d, ex, before = absurd_close(whole_row=False)               # only the close: A7 settles it with the ranges
+    result, prices = run(d)
+    assert result["passes"] and prices.at[before, "close_source"] == "yahoo"
+
+
+def test_e2_1_the_way_out_if_tiingo_used_the_absurd_close_in_its_own_adjustment():
+    d, ex, before = absurd_close(whole_row=True)
+    true = d["events"][ex][0]
+    events = {k: v for k, v in d["events"].items() if k != ex}  # its factor for that dividend was lost
+    d["adjusted"] = loop_adjusted(BASE["EFA"]["tiingo"]["close"], events)
+    d["adjusted"][before] /= 1000
+    days = [{"fund": "EFA", "date": fa.iso(before), "field": "close", "use": "yahoo"} | OWNER]
+    assert not run(d, days=days)[0]["passes"]
+    event = {"fund": "EFA", "date": fa.iso(ex), "dividend": true, "split": 1}
+    issuer_says = [event | {"cause": "step"} | WHO]
+    result, _ = run(d, days=days, events=issuer_says)
+    assert not result["passes"] and result["events_resolved"][0]["step"] == "REMAINS"
+    result, prices = run(d, days=days, events=issuer_says, confirmations=[event | OWNER])
+    assert result["passes"], result["doubtful"]
+    assert any("STEP CONFIRMED BY THE OWNER" in e["by"] for e in result["adjusted_close_steps_explained"])
+    np.testing.assert_allclose(prices["close"] * prices["factor"], BASE["EFA"]["adjusted"] / 0.97, rtol=1e-5)
+
+
+def test_e2_2_a_resolved_event_that_leaves_its_step_needs_that_exact_confirmation():
+    """The case of N3: ten times the true amount."""
+    d = fresh()
+    ex = an_ex_date(d)
+    true = d["events"][ex][0]
+    del d["yahoo_events"][ex]
+    event = {"fund": "EFA", "date": fa.iso(ex), "dividend": 10 * true, "split": 1}
+    result, _ = run(d, events=[event | WHO])
+    assert not result["passes"] and "has not confirmed" in " ".join(x["why"] for x in result["doubtful"])
+    for other in ({"dividend": 9 * true}, {"split": 2}, {"date": fa.iso(D)}):
+        assert not run(d, events=[event | WHO], confirmations=[event | OWNER | other])[0]["passes"]
+    result, _ = run(d, events=[event | WHO], confirmations=[event | OWNER])
+    assert result["passes"] and result["events_resolved"][0]["confirmed"]
+    result, _ = run(d, events=[event | WHO | {"dividend": true}], confirmations=[event | OWNER])      # corrected later
+    assert result["passes"] and not result["events_resolved"][0]["confirmed"]
+
+
+def test_e2_2_an_event_whose_step_cannot_be_checked_needs_it_too():
+    d = fresh()
+    first = SESSIONS[0]
+    d["yahoo_events"][first] = (0.3, 1.0)
+    event = {"fund": "EFA", "date": fa.iso(first), "dividend": 0.0, "split": 1}
+    result, _ = run(d, events=[event | WHO])
+    assert not result["passes"] and result["events_resolved"][0]["step"] == "cannot be checked"
+    assert run(d, events=[event | WHO], confirmations=[event | OWNER])[0]["passes"]
+
+
+def test_e2_4_a_close_on_which_both_sources_agree_explains_nothing():
+    """The case of N4: a dividend one session late in both sources, and no volume on the true ex-date."""
+    d = fresh()
+    ex = an_ex_date(d)
+    late = SESSIONS[SESSIONS.get_loc(ex) + 1]
+    amount = d["events"][ex][0]
+    d["tiingo"].loc[[ex, late], "dividend"] = [0.0, amount]
+    d["yahoo_events"][late] = d["yahoo_events"].pop(ex)
+    d["tiingo"].loc[ex, "volume"] = 0.0
+    result, _ = run(d)
+    assert not result["passes"] and set(result["adjusted_close_steps_unexplained"]) == {fa.iso(ex), fa.iso(late)}
+
+
+def test_e2_5_a_step_that_a_close_explains_is_not_a_cause():
+    """The case of N5: an invented dividend beside a wrong close."""
+    d = fresh()
+    spoil_close(d, [D])
+    assert run(d)[0]["passes"]
+    for day in (D, SESSIONS[SESSIONS.get_loc(D) + 1]):
+        event = {"fund": "EFA", "date": fa.iso(day), "dividend": 3.0, "split": 1}
+        with pytest.raises(fa.ResolutionError, match="does not exist"):
+            run(d, events=[event | {"cause": "step"} | WHO], confirmations=[event | OWNER])
+
+
+def test_n12_the_session_before_a_step_does_not_have_that_cause():
+    d, ex, amount, _ = disputed("step")
+    before = SESSIONS[SESSIONS.get_loc(ex) - 1]
+    entry = {"fund": "EFA", "date": fa.iso(before), "dividend": amount, "split": 1, "cause": "step"} | WHO
+    with pytest.raises(fa.ResolutionError, match="does not exist"):
+        run(d, events=[entry])
+
+
+@pytest.mark.parametrize("n, every_year", [(2, True), (3, False)])
+def test_e2_6_a_fund_with_fewer_than_three_payments_needs_every_year(n, every_year):
+    d = fresh()
+    keep = [k for k in d["events"] if k.month == 6 and k.year in (2009, 2013, 2017)][:n]
+    events = {k: d["events"][k] for k in keep}
+    d["tiingo"]["dividend"] = [events.get(k, (0.0, 1.0))[0] for k in d["tiingo"].index]
+    d["yahoo_events"] = dict(events)
+    d["adjusted"] = loop_adjusted(d["tiingo"]["close"], events)
+    years = [issuer_entry("EFA", y, events) for y in range(2006, 2026)]
+    result, _ = run(d, issuer_years=[y for y in years if y["year"] in fa.ISSUER_YEARS])
+    assert what(result, "issuer") == ({str(y) for y in range(2006, 2026)} - {"2008", "2020"} if every_year else set())
+    if every_year:
+        assert run(d, issuer_years=years)[0]["passes"]
+
+
+def test_e2_6_an_empty_gap_cannot_have_a_payment_inside():
+    """The case of N9."""
+    d, ex, amount, more = disputed("gap")
+    event = {"fund": "EFA", "date": fa.iso(ex), "dividend": amount, "split": 1, "cause": "gap"} | WHO
+    dates = sorted(k for k in d["events"])
+    i = dates.index(ex)
+    gap = {"fund": "EFA", "from": fa.iso(dates[i - 1]), "to": fa.iso(dates[i + 1])} | WHO
+    assert run(d, gaps=[gap])[0]["passes"]
+    with pytest.raises(fa.ResolutionError, match="payment inside"):
+        run(d, events=[event], gaps=[gap], confirmations=more["confirmations"])
+    with pytest.raises(fa.ResolutionError, match="payment inside"):
+        run(d, gaps=[gap], issuer_years=issuer("EFA", (2008, 2013, 2020)))
+
+
+def test_e2_7_days_without_high_low_or_volume_are_counted():
+    d = fresh()
+    d["tiingo"].loc[SESSIONS[100:103], ["high", "volume"]] = np.nan
+    d["yahoo"].loc[SESSIONS[200:202], "low"] = np.nan
+    d["yahoo"].loc[SESSIONS[300], "volume"] = 0.0               # no volume is C6, not a day without the number
+    result, _ = run(d)
+    assert result["days_without_high_low_or_volume"] == {"tiingo": 3, "yahoo": 2}
+    report, _ = fa.audit_all(all_funds(EFA=d), make_rate(), ALL_ISSUER)
+    assert "Days without high, low or volume: 3 in Tiingo, 2 in Yahoo" in fa.report_markdown(report)
+
+
+# --- addendum 2, D2.7 and D3 --------------------------------------------------------------------------
 
 def test_d2_7_payments_of_the_same_day_are_added():
     record = issuer("EFA")

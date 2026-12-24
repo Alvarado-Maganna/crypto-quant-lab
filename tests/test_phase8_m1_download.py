@@ -1,10 +1,11 @@
 """The download of Phase 8 M1 with invented answers: dates, key, late prices, all or nothing, incomplete answers
-and the audited prices (rules A2 and A11, B1 and B2 of the addendum 1, and D1 and D3 of the addendum 2).
+and the audited prices (rules A2 and A11; B1 and B2 of the addendum 1, D1 and D3 of the 2, and E1 and E2 of the 3).
 
 No test uses the network: ``NoNetwork`` fails the test if anything tries.
 """
 import json
 import logging
+import shutil
 import socket
 import subprocess
 import sys
@@ -171,12 +172,14 @@ def test_healthy_download_then_audit(place, capsys, caplog):
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["window"] == ["2006-01-01", "2025-11-30"] and manifest["edges"]["tiingo_SPY"] == {
         "first_is_first_session": True, "last_is_last_session": True}
-    assert "ratio" not in "".join(manifest["edges"]) and set(manifest["files"]) >= {f"tiingo_ratio_{f}.parquet" for f in fa.FUNDS}
-    assert pd.read_parquet(folder / "tiingo_ratio_SPY.parquet")["ratio"].iloc[-1] == 1.0
-    assert not any("adj" in c.lower() for p in folder.glob("*.parquet") for c in pd.read_parquet(p).columns)
+    names = {f"tiingo_adjusted_{f}.parquet" for f in fa.FUNDS}
+    assert "adjusted" not in "".join(manifest["edges"]) and set(manifest["files"]) >= names
+    assert all(pd.read_parquet(folder / n)["adjusted"].iloc[-1] == 1.0 for n in names)                # E1.1
+    assert not any("adj" in c.lower() for p in folder.glob("*.parquet") if p.name not in names for c in pd.read_parquet(p).columns)
     pd.testing.assert_frame_equal(pd.read_parquet(folder / "tiingo_SPY.parquet"), BASE["SPY"]["tiingo"], check_freq=False,
                                   check_index_type=False)
     assert [e["outcome"] for e in dl.read_log(place / "data")] == ["started", "complete"]
+    assert dl.read_log(place / "data")[0]["commit"] == "0" * 40                                       # E1.3
     # every request has both dates, and only Tiingo gets the key
     assert len(session.calls) == 22
     for url, params, headers, redirects in session.calls:
@@ -357,8 +360,34 @@ def test_d1_1_the_three_cases_of_h1_are_not_saved(place, source, fields, n):
     assert last_log(place)["incomplete"] == [case(f"{source}_EFA", "few sessions", ALL - n)]
 
 
-@pytest.mark.parametrize("source, field", [("yahoo", "open"), ("yahoo", "close"), ("tiingo", "open"), ("tiingo", "close"),
-                                           ("tiingo", "adjClose")])
+@pytest.mark.parametrize("source", ["yahoo", "tiingo"])
+def test_e1_2_the_cases_of_n2_are_not_saved(place, source):
+    """High, low and volume empty on every day."""
+    assert download(place, FakeSession(nulls(source, ("high", "low", "volume"), ALL))) == 1
+    assert_nothing_saved(place)
+    assert last_log(place)["incomplete"] == [case(f"{source}_EFA", "few sessions", 0)]
+
+
+@pytest.mark.parametrize("volume, saved", [(0, True), (-1, False)])
+def test_e1_2_a_volume_of_zero_counts(place, volume, saved):
+    rows = [r | {"volume": volume} if i < 1000 else r for i, r in enumerate(TIINGO["EFA"])]
+    assert (download(place, FakeSession({("tiingo", "EFA"): rows})) == 0) is saved
+
+
+def test_e1_1_an_absurd_value_spoils_nothing_else_of_what_is_saved(place):
+    """The case of N1: a dividend of 500 and a close divided by 1,000 on the session before it."""
+    i = next(k for k, r in enumerate(TIINGO["EFA"]) if r["divCash"] and r["date"] > "2013")
+    rows = [dict(r) for r in TIINGO["EFA"]]
+    rows[i]["divCash"], rows[i - 1]["close"] = 500.0, rows[i - 1]["close"] / 1000
+    healthy, spoiled = fd.parse_tiingo(TIINGO["EFA"]), fd.parse_tiingo(rows)
+    pd.testing.assert_series_equal(healthy[1], spoiled[1])
+    assert download(place, FakeSession({("tiingo", "EFA"): rows})) == 0
+    saved = pd.read_parquet(place / "data" / dl.FOLDER / "tiingo_adjusted_EFA.parquet")["adjusted"]
+    assert saved.notna().all() and (saved.to_numpy() == healthy[1].to_numpy()).all()
+
+
+@pytest.mark.parametrize("source, field", [("yahoo", "open"), ("yahoo", "close"), ("yahoo", "volume"), ("tiingo", "open"),
+                                           ("tiingo", "high"), ("tiingo", "low"), ("tiingo", "adjClose")])
 def test_d1_1_at_the_exact_limit(place, source, field):
     assert download(place, FakeSession(nulls(source, (field,), ALL - FEW))) == 1
     assert last_log(place)["incomplete"] == [case(f"{source}_EFA", "few sessions", FEW)]
@@ -394,6 +423,11 @@ def no_rows_and_late_dividend(r):
     r["events"]["dividends"]["x"] = {"amount": 0.5, "date": LATE_S}
 
 
+def late_other_and_symbol(r):
+    r["events"]["capitalGains"] = {"x": {"amount": 1, "date": LATE_S}}
+    r["meta"]["symbol"] = "EFAX"
+
+
 def late_row_and_broken_prices(r):
     r["timestamp"].append(LATE_S)
     r["timestamp"][3] = "x"
@@ -405,6 +439,7 @@ HIDDEN_LATE = {
     "no rows": yahoo_with(no_rows_and_late_dividend),
     "tiingo with an hour": {("tiingo", "EFA"): TIINGO["EFA"] + [TIINGO["EFA"][-1] | {"date": "2025-12-01T14:30:00.000Z"}]},
     "yahoo without prices": yahoo_with(late_row_and_broken_prices),
+    "another kind and wrong symbol": yahoo_with(late_other_and_symbol),
     "another kind of event": yahoo_with(lambda r: r["events"].update(capitalGains={"x": {"amount": 1, "date": LATE_S}})),
     "tiingo without columns": {("tiingo", "EFA"): [{"date": "2025-12-02T00:00:00.000Z"}, {"other": 1}]},
     "fred with another header": {("fred", None): FRED.replace("DGS3MO", "OTHER") + "2025-12-01,3.9\n"},
@@ -418,6 +453,12 @@ def test_d1_2_a_late_date_is_never_hidden_by_another_error(place, name):
     assert last_log(place)["outcome"] == dl.LATE and last_log(place)["detail"].endswith("1 date(s) after 2025-11-30")
     session = FakeSession()
     assert download(place, session) == 2 and not session.calls
+
+
+def test_n12_late_data_wins_over_the_same_incomplete_case_twice(place):
+    assert download(place, FakeSession(CASES["yahoo"][0])) == 1
+    assert download(place, FakeSession(CASES["yahoo"][0] | late_tiingo_row())) == 1
+    assert last_log(place)["incomplete"] == [CASES["yahoo"][1]] and last_log(place)["outcome"] == dl.LATE
 
 
 @pytest.mark.parametrize("change", [yahoo_with(lambda r: r["timestamp"].__setitem__(5, None)),
@@ -563,53 +604,150 @@ def test_l6_a_cut_after_saving_does_not_say_that_nothing_was_saved(place, monkey
 
 # --- addendum, B2: the audited prices -----------------------------------------------------------------
 
-def audit(place, **changed):
+def audit(place, save=False, **changed):
     """Run the audit with the record of the issuer; ``changed`` adds or replaces lists of resolutions."""
     out = place / "audit"
     out.mkdir(exist_ok=True)
-    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
-    (out / "resolutions.json").write_text(json.dumps({"issuer_years": years} | changed), encoding="utf-8")
-    return ra.main(data=place / "data", out=out)
+    if not save or changed:
+        years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
+        (out / "resolutions.json").write_text(json.dumps({"issuer_years": years} | changed), encoding="utf-8")
+    return ra.main(["--save"] if save else [], data=place / "data", out=out, repo=place)
+
+
+def commit_report(place):
+    git(place, "add", "audit")
+    git(place, "commit", "-q", "-m", "report")
 
 
 def files_of(folder):
     return {p.name: p.read_bytes() for p in folder.iterdir()} if folder.exists() else None
 
 
-def test_b2_audited_prices_are_saved_complete_and_only_once(place, capsys):
-    folder = place / "data" / ra.AUDITED
-    assert download(place, FakeSession()) == 0
-    assert audit(place, issuer_years=[]) == 0 and not folder.exists()                       # M1 does not pass
-    assert json.loads((place / "audit" / "run.json").read_text())["audited_files"] == {}
-    assert audit(place) == 0
+def run_json(place):
+    return json.loads((place / "audit" / "run.json").read_text())
+
+
+@pytest.fixture(scope="module")
+def ready(tmp_path_factory):
+    """A complete download, once for all the tests of this part. Each one works on its own copy."""
+    folder = tmp_path_factory.mktemp("ready")
+    (folder / ".env").write_text(f"TIINGO_API_KEY={KEY}\n", encoding="utf-8")
+    git(folder, "init", "-q")
+    git(folder, "commit", "-q", "--allow-empty", "-m", "start")
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(dl, "code_commit", lambda *a: "0" * 40)
+        assert download(folder, FakeSession()) == 0
+    return folder
+
+
+@pytest.fixture
+def got(ready, tmp_path):
+    return Path(shutil.copytree(ready, tmp_path / "place"))
+
+
+def test_e2_3_the_audit_never_saves_and_the_other_order_saves_once(got, capsys):
+    folder = got / "data" / ra.AUDITED
+    assert audit(got) == 0 and run_json(got)["passes"] is True and run_json(got)["audited_files"] == {}
+    assert not folder.exists() and "saves no prices" in capsys.readouterr().out
+    assert audit(got, save=True) == 2 and "not committed" in capsys.readouterr().out and not folder.exists()
+    commit_report(got)
+    report = {n: b for n, b in files_of(got / "audit").items() if n != "run.json"}
+    assert audit(got, save=True) == 0
     saved = files_of(folder)
     assert set(saved) == {f"{p}{f}.parquet" for f in fa.FUNDS for p in ("", "events_")}
-    sums = {n: ra.hashlib.sha256(b).hexdigest() for n, b in saved.items()}
-    assert json.loads((place / "audit" / "run.json").read_text())["audited_files"] == sums
+    assert run_json(got)["audited_files"] == {n: ra.hashlib.sha256(b).hexdigest() for n, b in saved.items()}
+    assert {n: b for n, b in files_of(got / "audit").items() if n != "run.json"} == report
     table = pd.read_parquet(folder / "SPY.parquet")
-    assert list(table.columns) == ["open", "close", "open_source", "close_source", "open_trades", "factor"] and table.notna().all().all()
-    assert (table["close"].to_numpy() == BASE["SPY"]["tiingo"]["close"].to_numpy()).all()
-    assert not list((place / "data").glob("*.partial"))
-    # the same audit again: nothing changes
-    assert audit(place) == 0 and files_of(folder) == saved
-    # another set: refused, and neither the saved prices nor the report change
-    report = {n: b for n, b in files_of(place / "audit").items() if n != "resolutions.json"}
+    assert list(table.columns) == ["open", "close", "open_source", "close_source", "open_trades", "factor"]
+    assert table.notna().all().all() and (table["close"].to_numpy() == BASE["SPY"]["tiingo"]["close"].to_numpy()).all()
+    assert not list((got / "data").glob("*.partial"))
+    commit_report(got)                                                  # both orders again: nothing changes
+    assert audit(got, save=True) == 0 and audit(got) == 0 and files_of(folder) == saved
+    assert set(run_json(got)["audited_files"]) == set(saved)
+    printed = capsys.readouterr()
+    assert not {f"{x:.2f}" for x in BASE["SPY"]["tiingo"]["close"]} & set(printed.out.split())
+
+
+def another_result():
+    """Resolutions of an audit that passes with another dividend."""
     record = issuer_entry("EFA", 2013, BASE["EFA"]["events"])
     record["payments"][0]["amount"] = 0.4321
-    other = {"fund": "EFA", "date": record["payments"][0]["date"], "dividend": 0.4321, "split": 1, "cause": "issuer year"} | WHO
+    event = {"fund": "EFA", "date": record["payments"][0]["date"], "dividend": 0.4321, "split": 1} | WHO
     years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
-    capsys.readouterr()
-    assert audit(place, events=[other], issuer_years=years + [record]) == 2 and "never overwritten" in capsys.readouterr().out
+    return {"events": [event | {"cause": "issuer year"}], "confirmations": [event | {"by": "owner"}],
+            "issuer_years": years + [record]}
+
+
+def test_b2_a_saved_set_is_never_replaced(got, capsys):
+    folder = got / "data" / ra.AUDITED
+    assert audit(got) == 0
+    commit_report(got)
+    assert audit(got, save=True) == 0
+    saved, report = files_of(folder), {n: b for n, b in files_of(got / "audit").items() if n != "resolutions.json"}
+    assert audit(got, **another_result()) == 2 and "never overwritten" in capsys.readouterr().out
     assert files_of(folder) == saved
-    assert {n: b for n, b in files_of(place / "audit").items() if n != "resolutions.json"} == report
-    # an audit that no longer passes does not touch them either, and says so
-    assert json.loads((place / "audit" / "run.json").read_text())["passes"] is True
-    assert "DO NOT USE" not in (place / "audit" / "report.md").read_text()
-    assert audit(place, issuer_years=[]) == 0 and files_of(folder) == saved
+    assert {n: b for n, b in files_of(got / "audit").items() if n != "resolutions.json"} == report
+    assert "DO NOT USE" not in (got / "audit" / "report.md").read_text()
+    assert audit(got, issuer_years=[]) == 0 and files_of(folder) == saved                             # D3.2
     assert "DO NOT USE" in capsys.readouterr().out
-    text = [x for x in (place / "audit" / "report.md").read_text().splitlines() if x]                  # D3.2: it goes first
+    text = [x for x in (got / "audit" / "report.md").read_text().splitlines() if x]
     assert text[1].startswith("**DO NOT USE THE SAVED PRICES")
-    assert json.loads((place / "audit" / "run.json").read_text())["passes"] is False
+    assert run_json(got)["passes"] is False and run_json(got)["audited_files"] == {}
+
+
+def test_e2_3_save_refuses_a_report_that_does_not_pass(got, capsys):
+    assert audit(got, issuer_years=[]) == 0
+    commit_report(got)
+    assert audit(got, save=True) == 2 and "does not pass" in capsys.readouterr().out
+    assert not (got / "data" / ra.AUDITED).exists()
+
+
+@pytest.mark.parametrize("change", ["data", "resolutions", "result", "report"])
+def test_e2_3_save_refuses_if_something_changed_after_the_report(got, capsys, change):
+    assert audit(got) == 0
+    if change == "report":
+        path = got / "audit" / "report.md"
+        path.write_text(path.read_text() + "one more line\n")
+    commit_report(got)
+    out, more = got / "audit" / "resolutions.json", {}
+    if change == "data":                                                # a volume, which leaves the same report
+        folder = got / "data" / dl.FOLDER
+        table = pd.read_parquet(folder / "tiingo_SPY.parquet")
+        table.iloc[5, table.columns.get_loc("volume")] += 1
+        table.to_parquet(folder / "tiingo_SPY.parquet")
+        manifest = json.loads((folder / "manifest.json").read_text())
+        manifest["files"]["tiingo_SPY.parquet"]["sha256"] = ra.sha256(folder / "tiingo_SPY.parquet")
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+    elif change == "resolutions":                                       # one space more: the same report too
+        out.write_text(out.read_text() + " ")
+    elif change == "result":
+        more = another_result()
+    before = files_of(got / "audit")
+    assert audit(got, save=True, **more) == 2
+    assert ("does not give" if change == "report" else "are not the ones") in capsys.readouterr().out
+    assert not (got / "data" / ra.AUDITED).exists()
+    assert {n: b for n, b in files_of(got / "audit").items() if n != "resolutions.json"} == {
+        n: b for n, b in before.items() if n != "resolutions.json"}
+
+
+def test_e2_2_a_wrong_amount_is_not_saved_and_can_be_corrected(got):
+    """The case of N3, from the first audit to the saved prices."""
+    folder = got / "data" / dl.FOLDER
+    events = pd.read_parquet(folder / "yahoo_events_EFA.parquet")
+    ex = min(d for d in events.index if d.year == 2013)
+    events.drop(ex).to_parquet(folder / "yahoo_events_EFA.parquet")
+    manifest = json.loads((folder / "manifest.json").read_text())
+    manifest["files"]["yahoo_events_EFA.parquet"]["sha256"] = ra.sha256(folder / "yahoo_events_EFA.parquet")
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    true = BASE["EFA"]["events"][ex][0]
+    event = {"fund": "EFA", "date": fa.iso(ex), "dividend": 10 * true, "split": 1, "cause": "sources differ"} | WHO
+    assert audit(got, events=[event]) == 0 and run_json(got)["passes"] is False
+    commit_report(got)
+    assert audit(got, save=True) == 2 and not (got / "data" / ra.AUDITED).exists()
+    assert audit(got, events=[event | {"dividend": true}]) == 0 and run_json(got)["passes"] is True
+    commit_report(got)
+    assert audit(got, save=True) == 0
+    assert pd.read_parquet(got / "data" / ra.AUDITED / "events_EFA.parquet").at[ex, "dividend"] == true
 
 
 def test_b2_one_fund_that_does_not_pass_leaves_all_the_prices_unsaved(place):
@@ -618,32 +756,37 @@ def test_b2_one_fund_that_does_not_pass_leaves_all_the_prices_unsaved(place):
     assert audit(place) == 0
     funds = json.loads((place / "audit" / "results.json").read_text())["funds"]
     assert [f for f in funds if not funds[f]["passes"]] == ["IEF"]
-    assert not (place / "data" / ra.AUDITED).exists()
+    commit_report(place)
+    assert audit(place, save=True) == 2 and not (place / "data" / ra.AUDITED).exists()
 
 
 @pytest.mark.parametrize("spoil", ["write", "rename"])
-def test_b2_a_failure_while_saving_leaves_nothing_and_shows_no_price(place, monkeypatch, capsys, spoil):
-    assert download(place, FakeSession()) == 0
+def test_b2_a_failure_while_saving_leaves_nothing_and_shows_no_price(got, monkeypatch, capsys, spoil):
+    assert audit(got) == 0
+    commit_report(got)
+    before = files_of(got / "audit")
 
     def fail(*args):
         raise OSError(f"price {LATE_PRICE}")
     with monkeypatch.context() as m:
         m.setattr(*((Path, "write_bytes") if spoil == "write" else (ra.os, "replace")), fail)
-        assert audit(place) == 1
-    assert sorted(p.name for p in (place / "data").iterdir()) == [dl.FOLDER, dl.LOG]
-    assert [p.name for p in (place / "audit").iterdir()] == ["resolutions.json"]
+        assert audit(got, save=True) == 1
+    assert sorted(p.name for p in (got / "data").iterdir()) == [dl.FOLDER, dl.LOG]
+    assert files_of(got / "audit") == before
     printed = capsys.readouterr()
     assert LATE not in printed.out + printed.err and "OSError" in printed.out
-    assert audit(place) == 0 and (place / "data" / ra.AUDITED).exists()
+    assert audit(got, save=True) == 0 and (got / "data" / ra.AUDITED).exists()
 
 
-def test_b2_a_damaged_saved_set_is_refused(place):
-    assert download(place, FakeSession()) == 0 and audit(place) == 0
-    folder = place / "data" / ra.AUDITED
-    (folder / "GLD.parquet").write_bytes(b"x")
-    assert audit(place) == 2 and (folder / "GLD.parquet").read_bytes() == b"x"
-    (folder / "GLD.parquet").unlink()
-    assert audit(place) == 2
+def test_b2_a_damaged_saved_set_is_refused(got):
+    assert audit(got) == 0
+    commit_report(got)
+    assert audit(got, save=True) == 0
+    path = got / "data" / ra.AUDITED / "GLD.parquet"
+    path.write_bytes(b"x")
+    assert audit(got) == 2 and audit(got, save=True) == 2 and path.read_bytes() == b"x"
+    path.unlink()
+    assert audit(got) == 2 and audit(got, save=True) == 2
 
 
 # --- A2.2: late data ----------------------------------------------------------------------------------
