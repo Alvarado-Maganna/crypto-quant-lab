@@ -1,12 +1,14 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3) and 2 (D2, D3).
-Output in ``experiments/phase-8-m1-audit/``:
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3) and
+3 (E2). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
 
-Only if the whole M1 passes, the final prices are saved in ``data/phase8_m1_audited/`` (never committed), all or nothing:
+**Saving the final prices** is another order, ``--save``, that the owner gives after reading and committing the report (E2.3).
+It works only if the whole M1 passes and the committed report comes out again from the same data and resolutions. It writes
+no new report. The prices go to ``data/phase8_m1_audited/`` (never committed), all or nothing:
 ``<fund>.parquet`` (raw open and close, their source, and the factor) and ``events_<fund>.parquet``. Their sha256 go to
 ``run.json``. A saved set is never overwritten: if an audit gives another one, the program refuses and writes nothing. If a
 later audit does not pass, the set stays and the report says first that it must not be used (D3.2). Later steps may use it
@@ -19,15 +21,18 @@ The audit can be run again after adding decisions; the download cannot.
 Usage (repo root)::
 
     .venv\\Scripts\\python.exe -X utf8 scripts/run_phase8_m1_audit.py
+    .venv\\Scripts\\python.exe -X utf8 scripts/run_phase8_m1_audit.py --save
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -39,6 +44,7 @@ for _p in (REPO_ROOT, REPO_ROOT / "scripts"):
 import pandas as pd  # noqa: E402
 
 import download_phase8_m1 as dl  # noqa: E402
+import run_power_map as rpm  # noqa: E402  (repository helpers)
 from src import fund_audit as fa  # noqa: E402
 from src.data.funds import error_place  # noqa: E402
 from src.validation import assert_no_holdout  # noqa: E402
@@ -71,31 +77,36 @@ def load(folder: Path) -> tuple[dict, pd.Series, dict]:
         funds[f] = {"tiingo": tables[f"tiingo_{f}"], "yahoo": tables[f"yahoo_{f}"],
                     "yahoo_events": {d: (a, b) for d, a, b in zip(events.index, events["dividend"], events["split"])},
                     "ticker": facts["tiingo"]["ticker"], "name": facts["tiingo"]["name"],
-                    "ratio": tables[f"tiingo_ratio_{f}"]["ratio"], "other_events": facts["yahoo"]["other_events"]}
+                    "adjusted": tables[f"tiingo_adjusted_{f}"]["adjusted"], "other_events": facts["yahoo"]["other_events"]}
     return funds, tables["fred_DGS3MO"]["rate"], manifest
 
 
-def same_set(blobs: dict, folder: Path) -> bool:
-    """Is the saved set the one of this audit? It compares contents, not bytes, and shows nothing."""
-    if {p.name for p in folder.iterdir()} != set(blobs):
-        return False
-    try:
-        return all(pd.read_parquet(io.BytesIO(b)).equals(pd.read_parquet(folder / n)) for n, b in blobs.items())
-    except Exception:                                                   # noqa: BLE001 (a damaged file)
-        return False
-
-
-def save_audited(final: dict, folder: Path) -> str:
-    """Save the final prices of an audit that passes: all or nothing, and never over another set (B2)."""
+def as_files(final: dict) -> dict:
+    """``{file name: bytes}`` of the final prices and events."""
     blobs = {}
     for f in fa.FUNDS:
         for name, table in ((f, final[f]["prices"]), (f"events_{f}", final[f]["events"])):
             assert_no_holdout(table, require_dev=True)
             blobs[f"{name}.parquet"] = table.to_parquet()
-    if folder.exists():
-        if not same_set(blobs, folder):
-            raise dl.Refused(f"{folder} has another set of audited prices, and it is never overwritten: the owner decides")
-        return "the audited prices were already saved, and they are the same"
+    return blobs
+
+
+def refuse_another_set(blobs: dict, folder: Path) -> None:
+    """A saved set is never overwritten: if there is one, it must be the one of this audit. It compares contents, not
+    bytes, and shows nothing."""
+    if not folder.exists():
+        return
+    same = {p.name for p in folder.iterdir()} == set(blobs)
+    try:
+        same = same and all(pd.read_parquet(io.BytesIO(b)).equals(pd.read_parquet(folder / n)) for n, b in blobs.items())
+    except Exception:                                                   # noqa: BLE001 (a damaged file)
+        same = False
+    if not same:
+        raise dl.Refused(f"{folder} has another set of audited prices, and it is never overwritten: the owner decides")
+
+
+def save_audited(blobs: dict, folder: Path) -> None:
+    """All or nothing."""
     partial = folder.with_name(folder.name + ".partial")
     shutil.rmtree(partial, ignore_errors=True)
     try:
@@ -105,53 +116,78 @@ def save_audited(final: dict, folder: Path) -> str:
         os.replace(partial, folder)
     finally:
         shutil.rmtree(partial, ignore_errors=True)
-    return f"audited prices saved: {len(blobs)} files in {folder}"
+
+
+def committed_run(texts: dict, facts: dict, out: Path, repo: Path) -> dict:
+    """``run.json`` of the last commit, if the committed report is ``texts`` and its data and resolutions are ``facts``."""
+    try:
+        old = {n: rpm.git(repo, "show", f"HEAD:{(out / n).relative_to(repo).as_posix()}") for n in [*texts, "run.json"]}
+    except subprocess.CalledProcessError:
+        raise dl.Refused("the report is not committed: read it and commit it first (E2.3)") from None
+    run = json.loads(old.pop("run.json"))
+    if any(run.get(k) != v for k, v in facts.items()):
+        raise dl.Refused("the data or the resolutions are not the ones of the committed report: audit again (E2.3)")
+    if old != texts:
+        raise dl.Refused("this audit does not give the committed report again (E2.3)")
+    return run
 
 
 def write_text(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT) -> int:
-    if argv:
-        print("This program takes no options.")
-        return 2
+def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_ROOT) -> int:
+    ap = argparse.ArgumentParser(description="Audit of Phase 8, M1")
+    ap.add_argument("--save", action="store_true", help="save the final prices of the report that is already committed")
+    save = ap.parse_args(argv or []).save
+    path, audited = out / RESOLUTIONS, data / AUDITED
     try:
         commit = dl.code_commit()
         funds, rate, manifest = load(data / dl.FOLDER)
-        path = out / RESOLUTIONS
-        raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        report, final = fa.audit_all(funds, rate, raw)
-        audited = data / AUDITED
+        raw = path.read_bytes() if path.exists() else b"{}"
+        report, final = fa.audit_all(funds, rate, json.loads(raw))
+        blobs = as_files(final) if report["passes"] else {}
         if report["passes"]:
-            note = save_audited(final, audited)
+            refuse_another_set(blobs, audited)
         elif audited.exists():
-            report["saved_prices_must_not_be_used"] = True
-            note = "WARNING: an earlier audit saved prices and this one does not pass. DO NOT USE THEM (D3.2)"
+            report["saved_prices_must_not_be_used"] = True              # D3.2
+        texts = {"report.md": fa.report_markdown(report), "results.json": json.dumps(report, indent=1, allow_nan=False) + "\n"}
+        facts = {"download": {k: manifest[k] for k in ("commit", "started_utc", "finished_utc", "window", "edges", "files")},
+                 "resolutions_sha256": hashlib.sha256(raw).hexdigest()}
+        if save:
+            if not report["passes"]:
+                raise dl.Refused("M1 does not pass: its prices are not saved (E2.3)")
+            run = committed_run(texts, facts, out, repo)
+            if not audited.exists():
+                save_audited(blobs, audited)
+            run |= {"saved_utc": dl.utc_now(), "saved_with_commit": commit}
         else:
-            note = "audited prices not saved: M1 does not pass"
+            run = {"passes": report["passes"], "commit": commit, "audited_utc": dl.utc_now(), **facts,
+                   "download_log": dl.read_log(data)}
+        saved = report["passes"] and audited.exists()
+        run["audited_files"] = {n: sha256(audited / n) for n in sorted(blobs)} if saved else {}
     except json.JSONDecodeError:
-        print("REFUSED: a JSON file is not well written (resolutions.json or the manifest)")
+        print("REFUSED: a JSON file is not well written (resolutions.json, the manifest or run.json)")
         return 2
     except (dl.Refused, fa.ResolutionError) as error:
         print(f"REFUSED: {error}")
         return 2
     except Exception as error:                                          # noqa: BLE001 (its text may hold prices)
-        print(f"STOPPED, no report was written: {error_place(error)}")
+        print(f"STOPPED, nothing was written in {out.name}: {error_place(error)}")
         return 1
-    out.mkdir(parents=True, exist_ok=True)
-    run = {"passes": report["passes"], "commit": commit, "audited_utc": dl.utc_now(), "download": {k: manifest[k] for k in (
-               "commit", "started_utc", "finished_utc", "window", "edges", "files")},
-           "download_log": dl.read_log(data), "resolutions_sha256": sha256(path) if path.exists() else None,
-           "audited_files": {p.name: sha256(p) for p in sorted(audited.glob("*.parquet"))}}
     write_text(out / "run.json", json.dumps(run, indent=1, allow_nan=False) + "\n")
-    write_text(out / "report.md", fa.report_markdown(report))
-    write_text(out / "results.json", json.dumps(report, indent=1, allow_nan=False) + "\n")
+    if save:
+        print(f"Audited prices saved: {len(blobs)} files in {audited}. Their sha256 are in run.json: commit it.")
+        return 0
+    for name, text in texts.items():
+        write_text(out / name, text)
     for f, r in report["funds"].items():
         print(f"  {f}: {'passes' if r['passes'] else 'DOES NOT PASS'} "
               f"({len(r['failures'])} failures, {len(r['doubtful'])} doubtful)")
-    print(f"  {note}")
-    print(f"M1 {'passes' if report['passes'] else 'STOPS'}. Report: {out / 'report.md'}")
+    if report.get("saved_prices_must_not_be_used"):
+        print("  WARNING: an earlier audit saved prices and this one does not pass. DO NOT USE THEM (D3.2)")
+    print(f"M1 {'passes' if report['passes'] else 'STOPS'}. This order saves no prices. Report: {out / 'report.md'}")
     return 0
 
 

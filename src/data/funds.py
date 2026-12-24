@@ -1,6 +1,6 @@
 """Requests to Tiingo, Yahoo and FRED for the seven funds and the 3-month rate (Phase 8, M1).
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3) and 2 (D1).
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3), 2 (D1) and 3 (E1).
 Nothing here prints, logs or writes a file.
 
 - **Dates.** Every request carries both dates, 2006-01-01 and 2025-11-30 (A2.1). Any row, dividend or split after the last
@@ -11,7 +11,7 @@ Nothing here prints, logs or writes a file.
   answer, a value, or the original exception, because some exceptions keep the whole answer inside.
 - **Yahoo (A2.6).** Its answer always brings the current price of the fund, which belongs to the holdout dates.
   ``strip_yahoo`` copies only the allowed fields into a new object, and the answer itself never leaves ``fetch_yahoo``.
-- **Tiingo.** Its adjusted close is used inside ``fetch_tiingo_prices`` and dropped there. Only ``source_ratio`` leaves (D1.4).
+- **Tiingo.** Its adjusted close is dropped inside ``fetch_tiingo_prices``. Only ``scaled_adjusted_close`` leaves (E1.1).
 
 Dates of Yahoo are Unix seconds. They are turned into the date of New York and stored at 00:00 UTC of that date (PF2).
 """
@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.fund_audit import END, PRICES, START, iso, priced_days, source_ratio
+from src.fund_audit import END, PRICES, START, complete_days, iso, scaled_adjusted_close
 from src.validation import assert_no_holdout
 
 TIINGO_PRICES = "https://api.tiingo.com/tiingo/daily/{fund}/prices"
@@ -175,8 +175,8 @@ def new_york_days(seconds) -> pd.DatetimeIndex:
 # --- Tiingo -------------------------------------------------------------------------------------------
 
 def parse_tiingo(rows: list) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:
-    """``(table, ratio, complete)``: raw rows with dividends and splits; ``source_ratio``; and the days that count in B1,
-    those with a valid open, close and adjusted close (D1.1)."""
+    """``(table, scaled, complete)``: raw rows with dividends and splits; ``scaled_adjusted_close``; and the days that count
+    in B1, which need a valid adjusted close too (D1.1)."""
     if not isinstance(rows, list):
         raise FundsError("Tiingo rows: the answer is not a list")
     if not rows:
@@ -190,8 +190,8 @@ def parse_tiingo(rows: list) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]
     adjusted = pd.Series(pd.to_numeric(raw["adjClose"]).to_numpy(dtype=float), index=index)
     order = index.argsort(kind="stable")
     table, adjusted = table.iloc[order], adjusted.iloc[order]
-    complete = priced_days(table).intersection(adjusted.index[(adjusted > 0) & (adjusted < float("inf"))])
-    return table, source_ratio(table, adjusted), complete
+    scaled = scaled_adjusted_close(adjusted)
+    return table, scaled, complete_days(table).intersection(scaled.dropna().index)
 
 
 def fetch_tiingo_prices(session, fund: str, key: str) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:

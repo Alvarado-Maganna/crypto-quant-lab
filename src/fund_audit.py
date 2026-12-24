@@ -1,8 +1,8 @@
 """Data audit of Phase 8, M1: pure functions, no network and no files.
 
 "The rules" always means ``experiments/phase-8-m1-audit-rules.md`` (A0 to A12) with its addendum 1,
-``experiments/phase-8-m1-audit-rules-addendum-1.md`` (B1 to B4), and its addendum 2, ``...-addendum-2.md`` (D1 to D5).
-Where they differ, the last one wins.
+``experiments/phase-8-m1-audit-rules-addendum-1.md`` (B1 to B4), and its addenda 2, ``...-addendum-2.md``
+(D1 to D5), and 3, ``...-addendum-3.md`` (E1 to E5). Where they differ, the last one wins.
 
 It computes no signal, weight, volatility, Sharpe ratio, average return or cumulative return (A0). Every threshold is
 written once below, as a constant next to the number of its rule.
@@ -23,6 +23,8 @@ also needs ``decided_on`` (YYYY-MM-DD), ``by``, ``reason`` and ``source``. ``by`
 - ``events`` ("issuer"; or "owner" if the issuer has no record, and then ``reason`` must contain "no record"):
   ``fund, date, dividend, split, cause``: what really happened that day; 0 and 1 mean nothing (A8). ``cause`` is one of
   ``CAUSES`` and must exist on that date (D2.2);
+- ``confirmations`` ("owner"): ``fund, date, dividend, split``: that resolved event, with exactly those numbers, is right
+  although it leaves a step, or the step cannot be checked (E2.2). If the event changes, it no longer applies;
 - ``issuer_years`` ("issuer"): ``fund, year, payments`` (list of ``{"date", "amount"}``; empty if it paid nothing) (A8).
   Amounts go in the units of the day of the payment, before any later split; whoever writes them checks it (B3, 19).
   Payments of the same day are added together (D2.7);
@@ -73,7 +75,7 @@ NO_PAYMENT_FUND = "GLD"                                                 # A8
 MAX_GAP_RATIO = 1.5                                                     # A8
 RATE_MAX_AGE_DAYS = 5                                                   # A9
 RATE_RANGE = (0.0, 8.0)                                                 # A9, percent
-MIN_COVERAGE = 0.95                                                     # B1 and D1.1: share of the expected sessions
+MIN_COVERAGE = 0.95                                                     # B1, D1.1, E1.2: share of the expected sessions
 LATE_SPLIT_AGREE = 0.995                                                # B2 (A7): share of the common sessions
 
 # C1. These words must all be in the name that Tiingo gives. If one is not, the fund is doubtful and the owner decides
@@ -90,10 +92,12 @@ DIFF_DECIMALS = 4
 EPS = 1e-9
 
 PRICES = ["open", "high", "low", "close"]
-RESOLUTION_KEYS = ("days", "names", "events", "issuer_years", "gaps", "rate")
-DECIDES = {"days": ("owner",), "names": ("owner",), "events": ("issuer", "owner"), "issuer_years": ("issuer",),
-           "gaps": ("issuer",), "rate": ("H.15",)}                      # D2.1
-CAUSES = ("sources differ", "step", "gap", "issuer year")               # D2.2
+RESOLUTION_KEYS = ("days", "names", "events", "confirmations", "issuer_years", "gaps", "rate")
+DECIDES = {"days": ("owner",), "names": ("owner",), "events": ("issuer", "owner"), "confirmations": ("owner",),
+           "issuer_years": ("issuer",), "gaps": ("issuer",), "rate": ("H.15",)}                      # D2.1
+IMPOSSIBLE = "impossible factor"                                        # E2.1
+CAUSES = ("sources differ", "step", "gap", "issuer year", IMPOSSIBLE)   # D2.2 and E2.1
+MIN_PAYMENTS = 3                                                        # B3 point 21 and E2.6
 INFORMATION = "for information"                                         # an open that does not trade (B2)
 NOTHING = (0.0, 1.0)                                                    # no dividend, no split
 
@@ -192,16 +196,22 @@ def calendar_conflicts(tables: dict, sessions: pd.DatetimeIndex) -> dict:
 
 # --- B1. incomplete answers ---------------------------------------------------------------------------
 
-def priced_days(table: pd.DataFrame) -> pd.DatetimeIndex:
-    """The days whose open and close are finite and above 0: the only ones that count in B1 (D1.1)."""
+def valid_range_and_volume(table: pd.DataFrame) -> np.ndarray:
+    """Rows with a high and a low that are finite and above 0, and a volume that is finite and not below 0 (E1.2)."""
+    hl, volume = table[["high", "low"]].to_numpy(dtype=float), table["volume"].to_numpy(dtype=float)
+    return (np.isfinite(hl) & (hl > 0)).all(axis=1) & np.isfinite(volume) & (volume >= 0)
+
+
+def complete_days(table: pd.DataFrame) -> pd.DatetimeIndex:
+    """The only days that count in B1: the four prices are finite and above 0, and the volume is valid (D1.1, E1.2)."""
     oc = table[["open", "close"]].to_numpy(dtype=float)
-    return table.index[(np.isfinite(oc) & (oc > 0)).all(axis=1)]
+    return table.index[(np.isfinite(oc) & (oc > 0)).all(axis=1) & valid_range_and_volume(table)]
 
 
 def low_coverage(dates: pd.DatetimeIndex, case: str, fund: str | None = None, sessions=None) -> dict | None:
     """``{"case", "found", "expected"}`` if ``dates`` has fewer than 95 % of the expected sessions; None if it is enough.
 
-    ``dates``: the priced days of a table, or those on which the rate has a value. Repeated days and days that are not
+    ``dates``: the complete days of a table, or those on which the rate has a value. Repeated days and days that are not
     sessions do not count. DBC counts from 2006-02-28.
     """
     sessions = expected_sessions() if sessions is None else sessions
@@ -258,10 +268,10 @@ def table_events(table: pd.DataFrame) -> tuple[dict, list]:
     return events, invalid
 
 
-def usable_closes(table: pd.DataFrame, events: dict) -> tuple[pd.Series, dict]:
-    """``(closes, events)``: the valid raw closes, one per day, and the events moved to the first of them on or after
-    their date (an event on a row without a valid close is applied on the next valid row)."""
-    close = table["close"][~table.index.duplicated()].astype(float)
+def usable_closes(close: pd.Series, events: dict) -> tuple[pd.Series, dict]:
+    """``(closes, events)``: the valid raw closes, and the events moved to the first of them on or after their date (an
+    event on a day without a valid close is applied on the next valid one)."""
+    close = close.astype(float)
     close = close[np.isfinite(close) & (close > 0)]
     moved: dict = {}
     for when in sorted(events):
@@ -272,53 +282,46 @@ def usable_closes(table: pd.DataFrame, events: dict) -> tuple[pd.Series, dict]:
     return close, moved
 
 
-def source_ratio(table: pd.DataFrame, source_adjusted: pd.Series) -> pd.Series:
-    """Our adjusted close (with the events of Tiingo) divided by the one of Tiingo, over its value on the last session
-    that has it (D1.4). That division removes every dividend and split paid after the window. NaN where there is no valid
-    adjusted close, and everywhere if the events of Tiingo give an impossible factor.
+def scaled_adjusted_close(adjusted: pd.Series) -> pd.Series:
+    """The adjusted close of Tiingo over its own value on the last session that has it (E1.1). NaN where it is not valid.
 
-    It is saved in ``data/`` and never shown. The adjusted close of Tiingo lives only inside this call and its caller.
+    The division removes every dividend and split paid after the window. Nothing else takes part, so an absurd value in
+    another column cannot spoil it. It is saved in ``data/`` and never shown; the column itself never leaves the memory.
     """
-    one = ~table.index.duplicated()
-    out = pd.Series(np.nan, index=table.index[one], name="ratio")
-    close, events = usable_closes(table, table_events(table[one])[0])
-    theirs = source_adjusted[one].reindex(close.index).astype(float)
-    try:
-        ratio = close * adjustment_factors(close, events) / theirs.where(np.isfinite(theirs) & (theirs > 0))
-    except ValueError:
-        return out
-    ratio = ratio.dropna()
-    if len(ratio):
-        out[ratio.index] = ratio / ratio.iloc[-1]
-    return out
+    one = adjusted[~adjusted.index.duplicated()].astype(float)
+    one = one.where(np.isfinite(one) & (one > 0)).rename("adjusted")
+    return one / one.dropna().iloc[-1] if one.notna().any() else one
 
 
 class Track:
-    """The saved ratio, session by session, to find the steps of A3.
+    """Our adjusted close over the one of Tiingo, session by session, to find the steps of A3 (E2.1).
 
-    ``table``: rows of Tiingo; ``ratio``: ``source_ratio``. With ``resolved``, a dictionary of the events as they were
-    resolved, the ratio is the one that those events would have given (D2.5). It raises ValueError if the events give an
-    impossible factor.
+    ``close``: raw closes; ``adjusted``: ``scaled_adjusted_close``; ``events``: the dividends and splits to apply. An event
+    whose factor is not a positive number is left out, and its date is in ``impossible``. ``checkable``: the days that
+    should have an adjusted close; those that lack it are in ``unchecked``.
     """
 
-    def __init__(self, table: pd.DataFrame, ratio: pd.Series, resolved: dict | None = None):
-        close, events = usable_closes(table, table_events(table[~table.index.duplicated()])[0])
-        ours = adjustment_factors(close, events)
-        r = ratio.reindex(close.index).astype(float)
-        if resolved is not None:
-            events = usable_closes(table, resolved)[1]
-            r = r * adjustment_factors(close, events) / ours
-        # D2.4: g with the previous close, over g with the close P of the ex-date, P / (P + D). 1 without a dividend.
-        convention = np.ones(len(close))
+    def __init__(self, close: pd.Series, adjusted: pd.Series, events: dict, checkable: pd.DatetimeIndex):
+        close, events = usable_closes(close, events)
         values = close.to_numpy()
+        # D2.4: g with the previous close, over g with the close P of the ex-date, P / (P + D). 1 without a dividend.
+        convention, self.impossible, possible = np.ones(len(close)), set(), {}
         for when, (dividend, split) in events.items():
             i = close.index.get_loc(when)
-            if i > 0 and dividend > 0:
-                other = values[i] / (values[i] + dividend) / split
-                convention[i] = event_factor(dividend, split, values[i - 1]) / other
+            if i == 0:
+                continue                                                # no earlier day exists: it changes nothing
+            try:
+                g = event_factor(dividend, split, values[i - 1])
+            except ValueError:
+                self.impossible.add(when)
+                continue
+            possible[when] = (dividend, split)
+            if dividend > 0:
+                convention[i] = g / (values[i] / (values[i] + dividend) / split)
+        r = close * adjustment_factors(close, possible) / adjusted.reindex(close.index)
         valid = (np.isfinite(r) & (r > 0)).to_numpy()
         self.days = close.index[valid]                                  # sessions with a ratio
-        self.unchecked = close.index[~valid]                            # a valid close without a valid adjusted close
+        self.unchecked = close.index[~valid].intersection(checkable)
         self._ratio = r.to_numpy()[valid]
         self._other = self._ratio * np.cumprod(convention)[valid]       # what it would be with the other convention
 
@@ -343,25 +346,32 @@ class Track:
         return bool(self._moves(i, j) <= ADJ_STEP + EPS)
 
 
-def step_left(after: Track | None, when, settled) -> str:
+def step_left(track: Track, when, moved_closes) -> str:
     """D2.5: the step of a day once its event has the resolved amount: "none", "REMAINS" or "cannot be checked".
 
-    Days whose close was resolved are skipped on both sides, because they have a step of their own.
+    ``moved_closes``: the days whose close has a step of its own. They are skipped on both sides.
     """
-    if after is None:
-        return "cannot be checked"
-    days = after.days[~after.days.isin(list(settled))]
+    days = track.days[~track.days.isin(list(moved_closes))]
     k = days.searchsorted(when)
-    if k == 0 or k == len(days):
+    if when in track.impossible or k == 0 or k == len(days):
         return "cannot be checked"
-    return "none" if after.comes_back(days[k - 1], days[k]) else "REMAINS"
+    return "none" if track.comes_back(days[k - 1], days[k]) else "REMAINS"
 
 
-def track_or_none(*args) -> Track | None:
-    try:
-        return Track(*args)
-    except ValueError:
-        return None
+def explain_with_closes(track: Track, moved_closes: dict, sessions: pd.DatetimeIndex, confirmed=()):
+    """D2.3 and E2.4: a function that gives, for a step ``(lo, hi)``, the closes that explain it.
+
+    A group of these closes in a row explains the steps around it only if the ratio comes back. If the owner confirmed
+    that the step of an event stays (E2.2), and that event is in the same stretch, the ratio does not need to come back.
+    """
+    back = []
+    for first, last in runs(moved_closes, sessions):
+        sides = track.around(first, last)
+        if sides and (track.comes_back(*sides) or any(sides[0] < d <= sides[1] for d in confirmed)):
+            back.append((first, last, *sides))
+    return lambda lo, hi: [
+        f"close of {iso(d)}, resolved: {moved_closes[d]}" for first, last, before, after in back
+        if before <= lo and hi <= after for d in sorted(moved_closes) if first <= d <= last]
 
 
 def runs(days, sessions: pd.DatetimeIndex) -> list[tuple]:
@@ -494,28 +504,32 @@ def long_gaps(events: dict, first=None, last=None) -> list[tuple]:
     one is looked at too (D2.6). The usual gap is always the one between payments.
     """
     dates = sorted(payments(events))
-    if len(dates) < 3:
+    if len(dates) < MIN_PAYMENTS:
         return []
     usual = float(np.median([(b - a).days for a, b in zip(dates, dates[1:])]))
     points = ([] if first is None else [first]) + dates + ([] if last is None else [last])
     return [(a, b) for a, b in zip(points, points[1:]) if (b - a).days > MAX_GAP_RATIO * usual + EPS]
 
 
-def cause_exists(cause: str, when, flags: dict, steps: list, unchecked, gaps: list, main: dict, checked: dict) -> bool:
-    """D2.2: is there, on that date, the cause that a resolution names?
+def cause_exists(cause: str, when, *, flags: dict, steps: list, impossible: set, gaps: list, main: dict,
+                 checked: dict) -> bool:
+    """D2.2: is there, on that date, the cause that a resolution names? Every argument is as if it were not resolved.
 
     - "sources differ": the comparison sent the date to the referee (``event_flags``). It includes a dividend and a split
-      on the same day and a payment of GLD, which go there even if both sources agree;
-    - "step": a step of A3 falls on it, or its close could not be checked;
+      on the same day and a payment of GLD, which go there even if both sources agree (E3);
+    - "step": a step of A3 that nothing else explains falls on it, or its close could not be checked (E2.5);
     - "gap": it lies inside a gap without payments;
-    - "issuer year": the record of the issuer for that year differs from Tiingo on that date.
+    - "issuer year": the record of the issuer for that year differs from Tiingo on that date;
+    - "impossible factor": the factor of its event is not a positive number (E2.1).
     """
     if cause == "sources differ":
         return when in flags
     if cause == "step":
-        return when in unchecked or any(lo < when <= hi for lo, hi in steps)
+        return any(lo < when <= hi or lo == hi == when for lo, hi in steps)
     if cause == "gap":
         return any(lo < when < hi for lo, hi in gaps)
+    if cause == IMPOSSIBLE:
+        return when in impossible
     a, b = payments(main).get(when), checked.get(when.year, {}).get(when)
     if when.year not in checked or a is None or b is None:
         return when.year in checked and a is not b
@@ -553,12 +567,12 @@ def read_resolutions(raw: dict | None) -> dict:
                     if not (isinstance(e["name"], str) and e["name"].strip()):
                         raise ValueError("the name cannot be empty")
                     key, value = (e["fund"], e["name"]), True
-                elif kind == "events":
+                elif kind in ("events", "confirmations"):
                     if not (_number(e["dividend"]) and e["dividend"] >= 0 and _number(e["split"]) and e["split"] > 0):
                         raise ValueError("dividend must be 0 or more and split above 0")
-                    if e["cause"] not in CAUSES:
+                    if kind == "events" and e["cause"] not in CAUSES:
                         raise ValueError(f"cause must be one of {CAUSES}")
-                    if e["by"] == "owner" and "no record" not in e["reason"].lower():
+                    if kind == "events" and e["by"] == "owner" and "no record" not in e["reason"].lower():
                         raise ValueError("the owner settles an event only if the reason says that the issuer has no record")
                     key, value = (e["fund"], day(e["date"])), (float(e["dividend"]), float(e["split"]))
                 elif kind == "issuer_years":
@@ -585,8 +599,8 @@ def read_resolutions(raw: dict | None) -> dict:
             out[kind][key] = value
             if kind == "events":
                 out["event_why"][key] = (e["by"], e["cause"])
-    late = [d for k in ("days", "events") for _, d, *_ in out[k] if d > END] + [d for d in out["rate"] if d > END] \
-        + [d for v in out["issuer_years"].values() for d in v if d > END] + [d for *_, d in out["gaps"] if d > END]
+    late = [d for k in ("days", "events", "confirmations") for _, d, *_ in out[k] if d > END] \
+        + [d for d in out["rate"] if d > END] + [d for v in out["issuer_years"].values() for d in v if d > END] + [d for *_, d in out["gaps"] if d > END]
     if late:
         raise ResolutionError(f"a resolution is dated after {iso(END)}")
     return out
@@ -614,12 +628,12 @@ def events_table(events: dict, decided_by: dict) -> pd.DataFrame:
 
 
 def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_events: dict, *, ticker: str, name: str,
-               ratio: pd.Series, resolutions: dict, sessions: pd.DatetimeIndex | None = None,
+               adjusted: pd.Series, resolutions: dict, sessions: pd.DatetimeIndex | None = None,
                other_events: dict | None = None) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     """Checks A5 to A8 of one fund. Returns ``(result, prices, events)``.
 
-    ``yahoo`` and ``yahoo_events`` come as Yahoo sends them, in the units of today. ``ratio``: output of
-    ``source_ratio``. ``other_events``: ``{kind: [dates]}``, only reported (D1.5). ``resolutions``: output of
+    ``yahoo`` and ``yahoo_events`` come as Yahoo sends them, in the units of today. ``adjusted``: output of
+    ``scaled_adjusted_close``. ``other_events``: ``{kind: [dates]}``, only reported (D1.5). ``resolutions``: output of
     ``read_resolutions``. ``prices`` has the audited raw ``open`` and ``close``, their source, ``open_trades`` (only those
     opens were resolved, so only they may be used to trade, D3.1) and the ``factor`` of A3 (NaN if it cannot be computed);
     ``events`` is ``events_table``.
@@ -692,7 +706,7 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
 
     disagreements, range_or_volume = [], []
     count = {"close": 0, "open": 0, "open_other_days": 0, "no_witness": 0}
-    settled = {d: "taken from Yahoo" for d in replaced}                 # days whose CLOSE was resolved (A3 uses closes)
+    moved_closes = {d: "taken from Yahoo" for d in replaced}            # E2.4: the only closes that explain a step of A3
     used = set()
     y_rows = {d: r for d, r in zip(y.index, y.to_dict("records"))}
 
@@ -738,8 +752,8 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
             if how == "doubtful":
                 use = ask_owner(when, field, "A7, step 3", ("tiingo", "yahoo") if b else ("tiingo",))
                 how = f"owner: {use}" if use else how
-            if field == "close" and how not in ("doubtful", "no witness"):
-                settled[when] = how
+            if field == "close" and b is not None and not same and how != "doubtful":
+                moved_closes[when] = how
             if how in ("yahoo", "owner: yahoo"):
                 take_yahoo(when, field, b)
             entry = {"date": iso(when), "what": field, "resolution": how,
@@ -770,7 +784,7 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
                 use = ask_owner(when, field, "the row taken from Yahoo fails C4 or C6", ("yahoo",))
                 how = f"owner: {use}" if use else "doubtful"
                 if field == "close" and not use:
-                    del settled[when]
+                    del moved_closes[when]
             range_or_volume.append({"date": iso(when), "what": field, "resolution": how, "diff_pct": None,
                                     "key_day": when in (is_last if field == "close" else is_first),
                                     "check": failed(range_ok, has_volume)})
@@ -790,11 +804,16 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     for a, b in long_gaps(events, *ends):                               # D2.6: also at both ends of the history
         if (fund, a, b) not in resolutions["gaps"]:
             doubtful.append({"date": iso(b), "what": "event", "why": f"long gap without payments since {iso(a)}"})
+    known = set(payments(events)) | {d for (f, _), p in resolutions["issuer_years"].items() if f == fund for d in p}
+    for f, a, b in resolutions["gaps"]:                                 # E2.6
+        if f == fund and any(a < d < b for d in known):
+            raise ResolutionError(f"{fund}: the gap from {iso(a)} to {iso(b)} is confirmed as empty and has a payment inside")
 
     # A8: the record of the issuer for 2008 and 2020, or for every year after one error
     checked = {yr: p for (f, yr), p in resolutions["issuer_years"].items() if f == fund}
     wrong = [yr for yr in ISSUER_YEARS if yr in checked and not same_payments(payments(t_events, yr), checked[yr])]
-    needed = range(sessions[0].year, sessions[-1].year + 1) if wrong else ISSUER_YEARS
+    few = fund != NO_PAYMENT_FUND and len(payments(events)) < MIN_PAYMENTS                  # E2.6
+    needed = range(sessions[0].year, sessions[-1].year + 1) if wrong or few else ISSUER_YEARS
     for yr in needed:
         if yr not in checked:
             doubtful.append({"date": str(yr), "what": "issuer", "why": "payments not checked with the issuer"})
@@ -802,42 +821,53 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         if not same_payments(payments(events, yr), checked[yr]):
             doubtful.append({"date": str(yr), "what": "issuer", "why": "payments differ from the record of the issuer"})
 
-    # A3: the steps, from the saved ratio with the closes and events of Tiingo (D1.4, D2.4)
-    track = track_or_none(tiingo, ratio)
-    if track is None:
-        failures.append("A3: the adjustment cannot be computed with the events of Tiingo")
-    after = track_or_none(tiingo, ratio, events) if track else None     # the same ratio with the events as resolved
-    steps, unchecked = (track.steps(), set(track.unchecked)) if track else ([], set())
+    # A3 (E2.1): the check, with the closes and events as they stand after the resolutions
+    def a3(events_now, close=prices["close"]):
+        return Track(close, adjusted, events_now, t.index)
 
-    # D2.3: a resolved close explains the steps around it only if the ratio comes back
-    back = []
-    for lo, hi in runs(settled, sessions):
-        sides = track.around(lo, hi) if track else None
-        if sides and (track.comes_back(*sides) or after is not None and after.comes_back(*sides)):
-            back.append((lo, hi, *sides))
-    explained, unexplained = [], []
-    for lo, hi in [*steps, *((d, d) for d in sorted(unchecked))]:
+    def pairs(track):
+        return track.steps() + [(d, d) for d in track.unchecked]
+
+    track, original = a3(events), a3(t_events)                          # original: with the events of Tiingo
+    for when in sorted(track.impossible):
+        doubtful.append({"date": iso(when), "what": "event", "why": IMPOSSIBLE})
+
+    # D2.2, D2.5 and E2.2: each resolved event has a cause, and its step disappears or the owner confirms that it stays
+    raw_impossible = a3(t_events, t["close"]).impossible
+    resolved, confirmed = [], set()
+    for when, (by, cause) in sorted(decided_why.items()):
+        without = {**t_events, **decided, when: t_events.get(when, NOTHING)}               # as if it were not resolved
+        before = a3(without)
+        closes = explain_with_closes(before, moved_closes, sessions)
+        if not cause_exists(cause, when, flags=flags, steps=[p for p in pairs(before) if not closes(*p)],
+                            impossible=before.impossible | raw_impossible, main=t_events, checked=checked,
+                            gaps=long_gaps(t_events, *ends) + long_gaps(without, *ends)):
+            raise ResolutionError(f"{fund}: the event of {iso(when)} names the cause '{cause}', which does not exist that day")
+        (d1, s1), (d2, s2) = t_events.get(when, NOTHING), y_events.get(when, NOTHING)
+        agreed = when not in invalid and (d1 > 0) == (d2 > 0) and dividends_agree(d1, d2) and math.isclose(s1, s2, rel_tol=EPS)
+        step = step_left(track, when, moved_closes)
+        if step != "none":
+            if resolutions["confirmations"].get((fund, when)) == decided[when]:
+                confirmed.add(when)
+            else:
+                doubtful.append({"date": iso(when), "what": "event",
+                                 "why": f"step with the resolved event: {step}. The owner has not confirmed it"})
+        resolved.append({"date": iso(when), "by": by, "cause": cause, "step": step, "confirmed": when in confirmed,
+                         "changes_agreed_event": agreed and decided[when] != (d1, s1)})
+
+    # Every step, and what explains it: a resolved event that made it disappear, a confirmed one, or closes (E2.4)
+    now, closes = set(pairs(track)), explain_with_closes(track, moved_closes, sessions, confirmed)
+    steps, explained, unexplained = sorted(set(original.steps()) | set(track.steps())), [], []
+    for lo, hi in sorted(now | set(pairs(original))):
         why = [f"event of {iso(d)}, " + ("resolved with the issuer" if decided_by[d] == "issuer" else "SETTLED BY THE OWNER")
-               for d in sorted(decided) if lo < d <= hi or lo == hi == d]
-        why += [f"close of {iso(d)}, resolved: {settled[d]}" for r0, r1, before, next_ in back if before <= lo and hi <= next_
-                for d in sorted(settled) if r0 <= d <= r1]
+               + (", STEP CONFIRMED BY THE OWNER" if d in confirmed else "") for d in sorted(decided)
+               if (lo < d <= hi or lo == hi == d) and ((lo, hi) not in now or d in confirmed or lo == hi)]
+        why += closes(lo, hi)
         if why:
             explained.append({"from": iso(lo), "to": iso(hi), "by": "; ".join(why)})
         else:
             unexplained.append(iso(hi))
             doubtful.append({"date": iso(hi), "what": "event", "why": "step against the adjusted close of Tiingo (A3)"})
-
-    # D2.2 and D2.5: each resolved event has a cause, and what its amount does to the step
-    resolved = []
-    for when, (by, cause) in sorted(decided_why.items()):
-        without = {**t_events, **decided, when: t_events.get(when, NOTHING)}               # as if it were not resolved
-        gaps = long_gaps(t_events, *ends) + long_gaps(without, *ends)
-        if not cause_exists(cause, when, flags, steps, unchecked, gaps, t_events, checked):
-            raise ResolutionError(f"{fund}: the event of {iso(when)} names the cause '{cause}', which does not exist that day")
-        (d1, s1), (d2, s2) = t_events.get(when, NOTHING), y_events.get(when, NOTHING)
-        agreed = when not in invalid and (d1 > 0) == (d2 > 0) and dividends_agree(d1, d2) and math.isclose(s1, s2, rel_tol=EPS)
-        resolved.append({"date": iso(when), "by": by, "cause": cause, "step": step_left(after, when, settled),
-                         "changes_agreed_event": agreed and decided[when] != (d1, s1)})
 
     extra = [k for k in resolutions["days"] if k[0] == fund and k not in used]
     if extra:
@@ -846,7 +876,7 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     # A3: the factor, with the events as they were resolved
     prices["open_source"], prices["close_source"] = source["open"], source["close"]
     prices["open_trades"], prices["factor"] = prices.index.isin(trading_opens), np.nan
-    if prices["close"].notna().all():
+    if prices["close"].notna().all() and not track.impossible:         # an impossible event is doubtful, not a failure (E2.1)
         try:
             prices["factor"] = adjustment_factors(prices["close"], events)
         except ValueError:
@@ -872,7 +902,9 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         "payments_used": len(payments(events)), "splits_used": sum(s != 1.0 for _, s in events.values()),
         "events_resolved": resolved, "issuer_years_checked": sorted(checked),
         "yahoo_other_events": {k: list(v) for k, v in sorted((other_events or {}).items())},
-        "adjusted_close_days_compared": len(track.days) if track else 0, "adjusted_close_steps": len(steps),
+        "days_without_high_low_or_volume": {"tiingo": int((~valid_range_and_volume(t)).sum()),
+                                            "yahoo": int((~valid_range_and_volume(wit["rows"])).sum())},
+        "adjusted_close_days_compared": len(track.days), "adjusted_close_steps": len(steps),
         "adjusted_close_steps_unexplained": unexplained, "adjusted_close_steps_explained": explained,
     }
     return result, prices, events_table(events, decided_by)
@@ -900,8 +932,8 @@ def audit_rate(rate: pd.Series, sessions: pd.DatetimeIndex, resolutions: dict) -
 
 def audit_all(funds: dict, rate: pd.Series, raw_resolutions: dict | None = None) -> tuple[dict, dict]:
     """``(report, final)`` of the seven funds. ``funds[ticker]`` has the keyword arguments of ``audit_fund``
-    ``tiingo, yahoo, yahoo_events, ticker, name, ratio, other_events``. ``final[ticker]`` is ``{"prices", "events"}``: what is
-    saved, only if the whole M1 passes, and never shown (B2)."""
+    ``tiingo, yahoo, yahoo_events, ticker, name, adjusted, other_events``. ``final[ticker]`` is ``{"prices", "events"}``:
+    what is saved, only if the whole M1 passes and by another order (E2.3), and never shown."""
     if set(funds) != set(FUNDS):
         raise ValueError(f"the audit needs exactly these funds: {FUNDS}")
     res = read_resolutions(raw_resolutions)
@@ -938,8 +970,8 @@ def report_markdown(report: dict) -> str:
     rate = report["rate"]
     out = ["# Phase 8, M1. Data audit", "",
            "Written by `scripts/run_phase8_m1_audit.py` with the rules of `experiments/phase-8-m1-audit-rules.md` and "
-           "its addenda 1 and 2. It has counts, dates, pass or fail, and the size without sign of the differences between sources. It has no price "
-           "and no return.", "",
+           "its addenda 1, 2 and 3. It has counts, dates, pass or fail, and the size without sign of the differences "
+           "between sources. It has no price and no return.", "",
            f"**Result: {'M1 passes' if report['passes'] else 'M1 STOPS'}.**", ""]
     if report.get("saved_prices_must_not_be_used"):                     # D3.2
         out[2:2] = ["**DO NOT USE THE SAVED PRICES. An earlier audit saved them in `data/`, and this audit does not pass.**", ""]
@@ -972,6 +1004,8 @@ def report_markdown(report: dict) -> str:
                 f"- Days taken from Yahoo: {some(r['replaced_days'])}. Missing in both: {some(r['missing_in_both'])}",
                 f"- Days without witness: {r['days_without_witness']}. Opens of other days that differ (for information): "
                 f"{r['open_disagreements_other_days']}",
+                f"- Days without high, low or volume: {r['days_without_high_low_or_volume']['tiingo']} in Tiingo, "
+                f"{r['days_without_high_low_or_volume']['yahoo']} in Yahoo",
                 f"- Split after the window undone in Yahoo: {'yes' if r['later_split_undone'] else 'no'}",
                 f"- Payments used: {r['payments_used']}. Splits used: {r['splits_used']}. Events resolved: "
                 f"{some(e['date'] for e in r['events_resolved'])}. Years checked with the issuer: {some(r['issuer_years_checked'])}",
@@ -981,8 +1015,10 @@ def report_markdown(report: dict) -> str:
         out += [f"- Other events of Yahoo, not used: {_ascii(k)}, {len(v)}: {some(v)}" for k, v in
                 r["yahoo_other_events"].items()]
         if r["events_resolved"]:
-            out += ["", "Events resolved:", "", "| Date | By | Cause | Step with the resolved amount |", "|---|---|---|---|"]
-            out += [f"| {e['date']} | {e['by']} | {e['cause']} | {e['step']} |" for e in r["events_resolved"]]
+            out += ["", "Events resolved:", "", "| Date | By | Cause | Step with the resolved amount | "
+                    "Confirmed by the owner |", "|---|---|---|---|---|"]
+            out += [f"| {e['date']} | {e['by']} | {e['cause']} | {e['step']} | {'yes' if e['confirmed'] else '-'} |"
+                    for e in r["events_resolved"]]
         for title, rows in (
                 ("RESOLVED EVENTS THAT CHANGE ONE ON WHICH BOTH SOURCES AGREED",
                  [e for e in r["events_resolved"] if e["changes_agreed_event"]]),

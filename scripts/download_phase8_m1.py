@@ -1,7 +1,8 @@
 """The single download of Phase 8, M1: seven funds from Tiingo and Yahoo, and DGS3MO from FRED.
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3) and 2 (D1). Without
-``--launch`` it only shows the plan: it opens no connection, reads no key and writes nothing. The owner launches it.
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3), 2 (D1) and 3
+(E1). Without ``--launch`` it only shows the plan: it opens no connection, reads no key and writes nothing. The owner
+launches it.
 
 - **All or nothing.** Everything is kept in memory until the last answer has passed its checks. Then it is written to
   ``data/phase8_m1.partial``, which is renamed to ``data/phase8_m1`` at the end.
@@ -13,7 +14,8 @@ Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B
   ``experiments/phase-8-m1-audit/launch-decisions.json``, written by the owner and committed. An entry has ``stop_utc`` (the
   ``utc`` of the stop in the log), ``decided_on`` (YYYY-MM-DD), ``cause``, ``changed`` (or "nothing") and ``read_by``. The
   attempt writes in the log which entry it used, and that entry is not valid again.
-- **Log.** Each attempt leaves its UTC time, its outcome and its incomplete tables (counts only) in ``data/phase8_m1_attempts.jsonl``.
+- **Log.** Each attempt leaves its UTC time, the commit of the code (E1.3), its outcome and its incomplete tables
+  (counts only) in ``data/phase8_m1_attempts.jsonl``.
 - **Nothing sensitive on the screen.** It prints counts and dates. Errors show their type or their HTTP code, never an
   answer, a price or the key.
 
@@ -45,7 +47,7 @@ import requests  # noqa: E402
 
 import run_power_map as rpm  # noqa: E402  (repository helpers)
 from src.data import funds as fd  # noqa: E402
-from src.fund_audit import END, FUNDS, START, expected_sessions, day, iso, low_coverage, no_payment, priced_days  # noqa: E402
+from src.fund_audit import END, FUNDS, START, complete_days, day, expected_sessions, iso, low_coverage, no_payment  # noqa: E402
 
 DATA = REPO_ROOT / "data"
 FOLDER = "phase8_m1"
@@ -55,7 +57,7 @@ PAUSE_S = 1.0
 TECHNICAL, LATE, STARTED, COMPLETE = "technical failure", "late data", "started", "complete"
 REPEATED = "same incomplete answer twice"               # B1: no longer a technical failure
 RULES = ["experiments/phase-8-m1-audit-rules.md", "experiments/phase-8-m1-audit-rules-addendum-1.md",
-         "experiments/phase-8-m1-audit-rules-addendum-2.md"]
+         "experiments/phase-8-m1-audit-rules-addendum-2.md", "experiments/phase-8-m1-audit-rules-addendum-3.md"]
 DECISIONS = "experiments/phase-8-m1-audit/launch-decisions.json"        # D1.3
 DECISION_FIELDS = {"stop_utc", "decided_on", "cause", "changed", "read_by"}
 
@@ -181,7 +183,7 @@ def collect(session, key: str, incomplete: list, sleep=time.sleep) -> tuple[dict
     if rate is not None:
         got(name, rate.to_frame("rate"))
         note(name, low_coverage(rate.dropna().index, "few values"))
-    # D1.1: a session of a price table counts only if it has prices, and in Tiingo also an adjusted close
+    # D1.1 and E1.2: only the complete sessions of a price table count, and in Tiingo they need an adjusted close too
     for f in FUNDS:
         name = f"yahoo_{f}"
         answer = ask(name, "few sessions", lambda: fd.fetch_yahoo(session, f), f)
@@ -190,7 +192,7 @@ def collect(session, key: str, incomplete: list, sleep=time.sleep) -> tuple[dict
             got(name, table)
             for kind, days in facts[f]["yahoo"]["other_events"].items():                # D1.5
                 print(f"  {name}: {len(days)} event(s) of another kind ({kind}), saved apart and not used")
-            note(name, low_coverage(priced_days(table), "few sessions", f), no_payment(f, [d for d, _ in events.values()]))
+            note(name, low_coverage(complete_days(table), "few sessions", f), no_payment(f, [d for d, _ in events.values()]))
             tables[f"yahoo_events_{f}"] = pd.DataFrame(
                 [events[d] for d in sorted(events)], columns=["dividend", "split"], dtype=float,
                 index=pd.DatetimeIndex(pd.to_datetime(sorted(events), utc=True), name="date"))
@@ -198,9 +200,9 @@ def collect(session, key: str, incomplete: list, sleep=time.sleep) -> tuple[dict
         name = f"tiingo_{f}"
         answer = ask(name, "few sessions", lambda: fd.fetch_tiingo_prices(session, f, key), f)
         if answer is not None:
-            table, ratio, complete = answer
+            table, scaled, complete = answer
             got(name, table)
-            tables[f"tiingo_ratio_{f}"] = ratio.to_frame("ratio")       # D1.4
+            tables[f"tiingo_adjusted_{f}"] = scaled.to_frame()          # E1.1
             note(name, low_coverage(complete, "few sessions", f), no_payment(f, table["dividend"]))
         facts[f]["tiingo"] = fd.fetch_tiingo_meta(session, f, key)
         sleep(PAUSE_S)
@@ -218,7 +220,7 @@ def edges(tables: dict) -> dict:
     out = {}
     for name, t in tables.items():
         if name.startswith(("tiingo_", "yahoo_")) and "events" not in name \
-                and "ratio" not in name:
+                and "adjusted" not in name:
             out[name] = {"first_is_first_session": bool(t.index[0] == sessions[0]),
                          "last_is_last_session": bool(t.index[-1] == sessions[-1])}
     return out
@@ -247,7 +249,7 @@ def save(tables: dict, manifest: dict, data: Path) -> None:
 def launch(data: Path, env_file: Path, *, commit: str, decision: str | None = None, session=None, sleep=time.sleep) -> int:
     """One attempt. Whatever happens, it leaves a line in the log, and no traceback that could hold data."""
     seen = {(c["table"], c["case"]) for e in read_log(data) for c in e.get("incomplete", [])}
-    write_log(data, STARTED, **({"decision": decision} if decision else {}))
+    write_log(data, STARTED, commit=commit, **({"decision": decision} if decision else {}))
     start, incomplete = utc_now(), []
     try:
         key = fd.read_env_key(env_file)
