@@ -1,4 +1,4 @@
-Follows docs/evaluation-protocol.md v1.3 — complete its checklist.
+Follows docs/evaluation-protocol.md v2.0 — complete its checklist.
 # Experiment <ID>: <title>
 
 <!--
@@ -15,7 +15,7 @@ them only outputs, execution counts and metadata may change.
 ## 0. Header
 
 - **Experiment ID:** <NN>
-- **Protocol version:** v1.3 *(the version this card follows)*
+- **Protocol version:** v2.0 *(the version this card follows)*
 - **Title:**
 - **Date created:** YYYY-MM-DD
 - **Status:** draft | pre-registered | running | done | abandoned *(abandoned experiments are still logged, with the reason)*

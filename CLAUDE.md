@@ -12,7 +12,7 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 
 1. **Hypothesis before code.** Every strategy starts with: "I believe X happens because of economic/behavioral reason Y."
 2. **Real costs, always:** maker/taker fees, spread, slippage, and funding on perpetuals.
-3. **Out-of-sample or it doesn't count:** walk-forward, purged cross-validation with embargo, and a final test period that is not touched until the end.
+3. **Out-of-sample or it doesn't count:** walk-forward, purged cross-validation with embargo (the embargo belongs to the k-fold; a walk-forward always trains before it tests), and a final test period that is not touched until the end.
 4. **Hunt biases:** look-ahead, survivorship, data snooping / overfitting from testing many variants (use the Deflated Sharpe Ratio when relevant).
 5. **Always compare against simple benchmarks:** buy & hold, a simple model, and random selection. A complex model must beat the simple ones.
 6. **Log everything, including failures,** in `experiments/` (one file per strategy, see `experiments/TEMPLATE.md`).
@@ -32,7 +32,7 @@ Instructions for Claude Code in this repository. Read this file at the start of 
 - `experiments/sealed-files.json` lists them; `python -X utf8 scripts/check_seals.py` tells whether one changed, and the test suite runs the same check. `.claude/settings.json` also stops the editing tools on them.
 - Never get around that block (for example, editing a sealed file from a script) unless the owner's prompt names the file and says why it changes.
 - When the owner's prompt does change one, its sha256 in the list changes in the same commit, and the commit message says why.
-- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only the text from the line `## 6.` on is free, for dated notes (sections 5b and 5c stay sealed). Card 33 is the exception: it is frozen and nothing in it changes.
+- A card that is sealed: only Status, Related notebook(s) and sections 6-9 may change (protocol 8.1.c). When it is closed it enters the list, and then only sections 6-9 are free, for dated notes (5b, 5c and anything after section 9 stay closed). The seal check only reads the text before the line `## 6.`, so the reviewer looks at the rest. Card 33 is the exception: it is frozen and nothing in it changes.
 - `trial-counter.md`, `holdout-log.md` and the results notes in the `append_only` group: old lines are never rewritten or removed; corrections are dated notes.
 - A notebook that already ran is not edited or run again. It reproduces from its run commit, not from HEAD (`docs/backtester.md`, section 11). The list covers experiment 22 onward; this rule covers all of them.
 
@@ -88,6 +88,7 @@ Each notebook ends with a **"Key takeaways"** section: 3–5 conclusions, each b
 - The `reviewer` subagent (`.claude/agents/reviewer.md`) checks code quality **and** financial mistakes: look-ahead, missing costs, overfitting, data leakage, timezone/unit errors. Every PR with code, a card or a rule needs it before the owner merges. The owner's prompt says when to launch it, because it uses many tokens; if a PR is ready and it has not run, say so in the first line of the report.
 - After a card run, the comparison of the pre-run and run commits that protocol 8.1.b asks of the reviewer is always part of the review.
 - Save its findings word for word. Do not fix them in the same prompt unless the prompt says so.
+- Reviews and reports that go into the repo use paths relative to the repo, never a local path with a user name: the repo is public. Ask the reviewer for that.
 - A control or test is only trusted after it catches errors planted on purpose, in a temporary copy.
 
 ## Stack
@@ -97,4 +98,4 @@ Do not install new packages without explaining what they are for and getting con
 
 ## Owner reports
 
-Any read-only report, review or summary meant for the owner is also saved, unchanged, as a Markdown file in the owner's Downloads folder (C:\Users\Ivan Alejandro\Downloads\<name>.md), outside the repo, and its full path is given at the end of the answer. Reports are in simple Spanish, start with what did not match, and label each figure as measured, estimated or assumed.
+Any read-only report, review or summary meant for the owner is also saved, unchanged, as a Markdown file in the owner's Downloads folder (`Downloads\<name>.md`), outside the repo, and its full path is given at the end of the answer. Reports are in simple Spanish, start with what did not match, and label each figure as measured, estimated or assumed.

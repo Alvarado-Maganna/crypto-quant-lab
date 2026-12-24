@@ -523,20 +523,27 @@ def test_report_protocol_stamp(full_report):
     assert full_report.settings["protocol version"] == "1.3" and full_report.search is None
 
 
-def test_protocol_version_matches_protocol_and_template():
-    """TC16 (phase 7 plan): the code stamp, the protocol header and the card template name one version.
+# (protocol version, code version) declared on purpose. Protocol v2.0 is written before its code: the pair becomes
+# ("2.0", "2.0") when the code meets 8.4.c and section 13 of the protocol (report.PROTOCOL_VERSION moves then).
+DECLARED_VERSIONS = ("2.0", "1.3")
 
-    The protocol has exactly one line starting with "**Version x.y"; x.y must equal ``report.PROTOCOL_VERSION``.
-    The first line of experiments/TEMPLATE.md and its "Protocol version" field must both say "v" + that version."""
-    v = report.PROTOCOL_VERSION
+
+def test_protocol_version_matches_protocol_and_template():
+    """TC16 (phase 7 plan; phase 8 v2.0): the protocol header and the card template name one version, and the pair
+    (protocol version, code version) is exactly ``DECLARED_VERSIONS``.
+
+    The protocol has exactly one line starting with "**Version x.y". The first line of experiments/TEMPLATE.md and
+    its "Protocol version" field must both say "v" + that version. ``report.PROTOCOL_VERSION`` is the code version.
+    A change to any one of the three versions alone makes this test fail."""
     proto = (REPO / "docs" / "evaluation-protocol.md").read_text(encoding="utf-8").splitlines()
     found = [m.group(1) for line in proto if (m := re.match(r"\*\*Version (\d+\.\d+)\b", line))]
-    assert found == [v]
+    assert len(found) == 1
     template = (REPO / "experiments" / "TEMPLATE.md").read_text(encoding="utf-8").splitlines()
     first = re.fullmatch(r"Follows docs/evaluation-protocol\.md v(\d+\.\d+) — complete its checklist\.", template[0])
-    assert first is not None and first.group(1) == v
+    assert first is not None and first.group(1) == found[0]
     field = [m.group(1) for line in template if (m := re.match(r"- \*\*Protocol version:\*\* v(\d+\.\d+)\b", line))]
-    assert field == [v]
+    assert field == found
+    assert (found[0], report.PROTOCOL_VERSION) == DECLARED_VERSIONS
 
 
 def test_drawdown_and_n5_with_missing_days():

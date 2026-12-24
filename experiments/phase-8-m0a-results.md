@@ -40,6 +40,10 @@ Share of worlds labelled "indications", in %, with the Wilson 95 % interval:
 - **N4.** A false pass there can come from the volatility cap and not from the signal (addendum 1, A2).
 - The study used N = 13 for the DSR. The counter of the sealed list takes E1 to 15, so the real bar is slightly stricter than
   the one measured: fewer false passes and fewer good strategies recognized.
+- Note added later on 2026-12-23, after the review of protocol v2.0: the sealed list finally takes E1 to 19, with costs of
+  0.34 % per side and one more condition, beating the basket from 2013 on. The three make the real bar stricter than the
+  one measured here
+  (for the comparison with the basket, almost surely: the rule trades more than its basket).
 - Volatilities, correlations, drift changes and costs are assumed. Real markets can behave differently.
 - The false-pass rate is that of **one** attempt with a fixed rule. Trying several and keeping the best would raise it.
 

@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-**Version 1.3 — 2026-12-21** (version 1.2: 2026-12-11; version 1.1: 2026-12-10; version 1.0: 2026-12-06)
+**Version 2.0 — 2026-12-23** (version 1.3: 2026-12-21; version 1.2: 2026-12-11; version 1.1: 2026-12-10; version 1.0: 2026-12-06)
 
 This document says what every experiment MUST report before its result counts. It is normative: it does not
 compute anything new, and every number in it comes from a notebook that already ran.
@@ -20,6 +20,7 @@ How to read it:
 - **[v1.2]**: added or changed in version 1.2 (section 12 and the lines that point to it).
 - **[v1.3]**: added or changed in version 1.3. Each change sits in the rule it changes;
   row V3 of the table below lists them.
+- **[v2.0]**: added or changed in version 2.0 (section 13, rule 8.4.c and the lines that point to them).
 
 Code is cited by its real name in `src/`. Where a rule has no helper yet, the text says **"no function yet"**:
 the rule still applies, and the notebook computes it inline.
@@ -72,6 +73,7 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 | D1 | 2.3.a, 4.3.a, 5.4.a, 6 (benchmarks 3 and 4) | "No function yet" replaced by the function that now exists (`backtest.run(..., cost_scale=2)`, `report.walk_forward_optimism`, `report.dsr_usdt_decomposition`, `report.shuffle_blocks`, `report.random_sharpes` + `report.max_of_n`) | the functions were added in Phase 4 (M2–M3) | `experiments/review-m8-f4.md`, finding 15 |
 | V2 | 0, 1, 2, 3, 4, 5.3.h, 6, 11, new 12 | Version 1.2: rules for intraday bars (I1–I10), pooled coins (PC1–PC4), kill switch (KS1), text fixes (TX1 5.3.h `ValueError`, TX2 known-answer tests, TX3 `upper_bound_only`), pointers and checklist items. Meta-rule: the protocol changed after seeing Phase 5 results → +1 trial to the Binance BTCUSDT spot directional counter (≥ 32 → ≥ 33), once; Binance ETHUSDT spot directional counter opened at ≥ 1; carry counter unchanged (pooling rules apply to directional experiments only). Written and committed before any 4h, 1h or ETH prices or returns were loaded for research. | Phase 6 needs intraday and pooling rules | experiments/phase-6-plan.md |
 | V3 | 0, 2, 2.2.d, 3.2, 4.3.b, 5.1, 5.2, 5.2.e, 5.2.f (new), 5.5, 10 (rule 8, new), 11, 12 (I9) | Version 1.3: scope extended to Phase 7; a resize is not a round trip; synthetic-only studies add 0 trials; refitted benchmarks add 1 each; old counter values replaced by a pointer to the running record; how a new counter opens; the same coin on another exchange uses the same counter; holdout closed by default for a rule without the label "indications" or "pass", with its window fixed when the rule is frozen. No threshold changes and no card is re-graded. Meta-rule: written after seeing Phase 6 results → +1 trial to each open counter (directional BTC ≥ 64 → ≥ 65; directional ETH ≥ 12 → ≥ 13; delta-neutral carry ≥ 1 → ≥ 2). Written before any Phase 7 run and before any real data is loaded for Phase 7. | Phase 7 needs its scope and these definitions fixed before its first run | `experiments/phase-7-plan.md`; `experiments/phase-6-summary.md`, section 5 |
+| V4 | 0, 5.5, 8.4.c (new), 11, 13 (new) | Version 2.0: rules for baskets of several markets (PF0–PF14): trading-day calendar, cash that earns interest, excess returns, one counter for traditional markets, the same basket at equal risk as benchmark, a minimum sample in months, a comparison with the basket chosen by a study with invented markets, a volatility cap with its alarm. For every other experiment, the labels "indications" and "pass" also require a net Sharpe above their benchmark (8.4.c). No card is re-graded. Meta-rule: written after seeing Phase 7 results → +1 trial to each open counter (directional BTC ≥ 67 → ≥ 68; directional ETH ≥ 13 → ≥ 14; delta-neutral carry ≥ 2 → ≥ 3); the new counter "traditional markets, long only" opens at ≥ 18 (PF6). Written before any Phase 8 price is downloaded. | Phase 8 needs rules for baskets, and the labels had a gap (8.4.c) | `experiments/phase-8-plan.md`; `experiments/phase-8-m0a-results.md` |
 
 **Files touched by v1.1** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`,
 `docs/model-catalog.md` (dated notes only), `docs/backtester.md` (new), `README.md`, `src/report.py` (docstrings only).
@@ -79,6 +81,10 @@ whose cards keep their v1.0 labels. No v1.0 rule is deleted; where one is replac
 **Files touched by v1.3** (besides this protocol): `experiments/trial-counter.md`, `experiments/holdout-log.md`,
 `docs/model-catalog.md` (dated note only), `README.md`. The code constant `PROTOCOL_VERSION` (`src/report.py`) and its
 tests move to "1.3" in a later pull request, before any report is generated under v1.3.
+
+**Files touched by v2.0** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`, `CLAUDE.md`,
+`README.md` and the test that compares the versions. The code follows in later pull requests, before any report is generated under v2.0: `PROTOCOL_VERSION`, the label condition of 8.4.c and the
+basket engine of section 13.
 
 ---
 
@@ -90,8 +96,8 @@ tests move to "1.3" in a later pull request, before any report is generated unde
 
 - **Strategy**: a rule that decides, from past data only, how much to hold at each bar.
 - **Benchmark**: a simple reference strategy that the strategy must beat (section 6).
-- This protocol applies to every **strategy experiment of Phases 4–7** (see the roadmap in the
-  [README](../README.md)). [v1.3] (v1.2: Phases 4–6.)
+- This protocol applies to every **strategy experiment of Phases 4–8** (see the roadmap in the
+  [README](../README.md)). [v2.0] (v1.3: Phases 4–7; v1.2: Phases 4–6.) Baskets of several markets follow section 13.
 - An experiment **passes** this protocol when:
   1. it meets every MUST rule below, **and**
   2. it gives a verdict on its main hypothesis (section 8).
@@ -101,8 +107,8 @@ tests move to "1.3" in a later pull request, before any report is generated unde
   rule may open the holdout depends on its label (section 10, rule 8).
 - Phase 2 builds the tools (metrics, costs, validation). **No strategy has been approved by this protocol.**
   The SMA rules of notebooks 17–19 are teaching examples, not candidates *[post-inspection]*.
-- [v1.1, v1.3] **Scope of v1.3** *[owner]*: spot, and perpetuals **at 1x without leverage** only (section 2.2), as in
-  v1.0. An experiment with leverage needs a later version.
+- [v1.1, v1.3, v2.0] **Scope of v2.0** *[owner]*: spot, perpetuals **at 1x without leverage** (section 2.2), and long-only
+  baskets of exchange-traded funds without leverage (section 13). An experiment with leverage needs a later version.
 - Each write-up in `experiments/` starts from [`experiments/TEMPLATE.md`](../experiments/TEMPLATE.md) and completes
   the checklist of section 11.
 - Changes to this protocol follow section 5.5.
@@ -584,6 +590,10 @@ V (b) the 95% range of the rest (**−29 to 577 USDT**) includes 0, so the part 
   adds 1 trial to **each** open counter: directional BTC ≥ 64 → ≥ 65, directional ETH ≥ 12 → ≥ 13, delta-neutral carry
   ≥ 1 → ≥ 2. Versions 1.1 and 1.2 added it only to the directional BTC counter; they are not recomputed. It changes no
   threshold and does not re-grade experiments 22–36.
+- [v2.0] Applied: version 2.0 was written after seeing the results of Phase 7. Rule 8.4.c applies to every experiment outside
+  section 13, so it adds 1 trial to **each** open counter: directional BTC ≥ 67 → ≥ 68, directional ETH ≥ 13 → ≥ 14,
+  delta-neutral carry ≥ 2 → ≥ 3. The counter of PF6 opens with this version and already counts it. It does not
+  re-grade experiments 22–38.
 
 Why: changing the rules after seeing a result is one more try at making it pass.
 
@@ -731,6 +741,11 @@ Why: a verdict that flips with a reasonable change of method is not reliable.
 - **8.4.b** Compare the strategy with the benchmark named in the hypothesis (buy & hold if none
   *[post-inspection]*). If the **Sharpe difference** and the **final-balance difference** have **opposite signs**,
   the conclusion MUST be marked **"mixed"** next to the verdict (e.g. "confirmed, mixed").
+- **8.4.c** [v2.0] **A label needs to beat the benchmark.** In every experiment outside section 13, the phase labels
+  "indications" and "pass" also require a net Sharpe **above** that of the benchmark of 8.4.b on the same days. "Not mixed" stays as it was.
+  This adds a condition to `experiments/phase-5-plan.md`, D10, for cards sealed after v2.0.
+  Why: "not mixed" only asks that the two differences do not have opposite signs, so a rule worse than its benchmark in Sharpe
+  **and** in money was not mixed and could be labelled "indications".
 
 Why: in notebook 17 the SMA(20) had a higher Sharpe than buy & hold (**0.98 vs 0.88**) but ended with less money
 (**17,617 vs 20,754 USDT**).
@@ -857,6 +872,8 @@ Copy this list into the experiment write-up and tick every box. An unticked box 
 - [ ] **[v1.3]** The card states the protocol version it follows.
 - [ ] **[v1.3]** Resizes are not counted as round trips and are reported apart (2, 4.3.b).
 - [ ] **[v1.3]** Synthetic-only study: no real series loaded, seed declared, 0 trials, no label (5.1).
+- [ ] **[v2.0]** A label "indications" or "pass" has a net Sharpe above its benchmark (8.4.c), or above its basket (13, PF9).
+- [ ] **[v2.0]** Basket experiment: section 13 followed, with excess returns, 252 days and the alarm quoted from the study. PF14, PF0, PF8, PF7 and PF9 take the place of the items of this list on 1,000 USDT, the walk-forward, the minimum sample, the four benchmarks and firmness; 5.4 does not apply.
 
 ---
 
@@ -909,3 +926,129 @@ Sections 0–11 are unchanged for 1d single-coin experiments, except I9, KS1, TX
 **TX2. Known-answer tests.** A known-answer test checks the machinery, not an edge. Its firmness is "not applicable (known-answer test)", it gets no label and it adds 0 trials.
 
 **TX3. `upper_bound_only`.** Every DSR result is written "DSR ≤ x" (5.3.g). The report sets `upper_bound_only` only when the DSR passes with a counter that is a floor (≥ N).
+
+## 13. Baskets of several markets [v2.0]
+
+**Basket experiment**: one account that holds several markets at once, with weights between 0 and 1 that sum to at
+most 1. Long only, no leverage. For these experiments this section governs where it differs from sections 0–12.
+
+**PF0. Validation** *[owner]*. A basket card has one fixed variant and chooses nothing on the data, so 4.1 and 4.3.a
+do not apply. The whole window of the card is graded as one period, and the optimism is written "not applicable (no
+selection: fixed rule, N = 1)". Published studies had already seen part of that window, so the card also fixes a
+**later window** of at least 10 years that starts after the last month of data of the main studies of its rule
+(named in its sealed list), and the comparison with the basket must hold there too (PF9). It is read from the same
+accounts, without a new start.
+Why: otherwise one famous episode that the literature already knew could earn the label. The holdout (section 10) is
+still the only data that no one has seen.
+
+**PF1. Blocks.** For a basket, development starts on the first day of data of each market; the date 2017-08-17 of 1.1
+is that of the crypto data. It ends on 2025-11-30, as in 1.1, and no price after that day is downloaded. The seen
+block and the holdout keep their dates and rules (1.1 and section 10). Market history is public: the results that the
+authors had read are listed in the sealed list. The commit that freezes a rule fixes its holdout window (section 10,
+rule 8).
+
+**PF2. Calendar.** One row per trading day of the common exchange calendar. Sharpe ratios are annualized with **252**,
+not 365. Lengths in years use calendar days. Each trading day is stored at 00:00 UTC of its own date. That timestamp
+only labels the date: the open and the close of the day are used only as PF4 says. A missing trading day is reported
+by the data audit (PF13), never filled in silence.
+
+**PF3. Cash and excess returns.** Money outside the markets earns the 3-month U.S. Treasury rate on an investment
+basis (constant maturity, Federal Reserve H.15; series DGS3MO in FRED). From one trading day to the next the cash
+return is y / 100 × n / 365, where n is the number of calendar days between them and y is the last value dated on or
+before the first of the two. Every Sharpe ratio, the DSR and every comparison between accounts use **daily returns
+minus that rate**. Balances, drawdowns and the kill switch use the full account, interest included.
+Why: over long periods the interest on cash and bonds would otherwise look like skill.
+
+**PF4. Execution.** Decisions use closes up to the last trading day of the month and trade at the open of the next
+trading day. From that last close to that open the account still has its old weights; from the open on, the new ones.
+Returns include dividends and splits, and the open and the close of a day carry the same adjustment factor. The card
+states the source. At a monthly open, in this order: the cash held since the last close earns its interest, the
+account is valued at the open, the cost is taken out, and the target weights apply to what is left. Inside a month the
+weights **drift** with prices; nothing is traded until the next open of a month, when the account returns to its
+target weights. The basket of PF7 follows the same steps.
+
+**PF5. Costs.** At each monthly open the account pays for the sum, over the markets, of the absolute difference
+between the target weight and the drifted weight, first purchase included. Cash pays nothing, and there is no exit
+cost at the end, for any account. The card states the rate; without a better source it is **0.34 % per side**: 0.29 %
+of broker fee with VAT and 0.05 % of spread and slippage (both ASSUMED). It is run also at ×2. Taxes, currency
+exchange and withholdings are listed on the card and are not part of the grade.
+
+**PF6. Counter.** All long-only exposure to markets outside crypto shares **one** counter, "traditional markets, long
+only", whatever the basket, the funds or the signal. It opens at **≥ 18**: 1 as a floor; 1 because published figures
+of these markets had been looked at while planning Phase 8 (the sealed list declares them); 1 for this version,
+written after reading them; and 15 for published rules whose results had been read (5.2.f), listed in the sealed list.
+Long-short results are another return stream: they are listed and not counted, except the study that uses the same
+signal as the candidate. A basket that holds a coin needs a later version.
+
+**PF7. Benchmarks.** They replace the four of section 6.
+1. **The same basket, always held**: same markets, base weights, rebalancing dates and cost rule. It is compared **at
+   equal risk**, mixing the more volatile account with cash: r_mix = c + k (r − c), with c the cash return and k the
+   constant ratio of the two standard deviations of daily excess returns over the window that is compared (computed
+   again for the later window of PF0). Such a mix does not change the Sharpe ratio of excess returns, so this is the
+   comparison of the two excess Sharpe ratios. The final balances at equal risk are reported too.
+2. **Random timing**: the whole table of target weights, after the cap, is moved in time in a circle by 12, 13, ..., T
+   − 13 months (T = graded months), keeping the markets together. A shift by s applies the target weights of graded
+   month m in graded month (m + s) mod T, as in the study (`experiments/phase-8-m0a-decisions-addendum-1.md`, O1).
+   A shifted account starts each month at the shifted target weights, drifts like the others, and pays in that month
+   the same fraction of its value that the original account paid with those weights, so it pays the same list of cost
+   fractions, in another order. With several variants, each shift keeps the best of them. The
+   percentile is strictly below. This is weaker than the maximum of N random strategies of D10. It is what the study
+   measured, and the choice is deliberate.
+3. **The basket at full weight**, for information: its final balance and worst drawdown.
+4. **The basket with the same volatility cap and no signal**, for information, 0 trials: its excess Sharpe ratio. It
+   tells how much of a difference comes from the cap and how much from the signal. The card says it next to its label.
+
+**PF8. Minimum sample.** It replaces 4.3.b: at least **10 years** and at least **30 different months** in which some
+market enters or leaves, against the month before; entering from cash in the first graded month counts. Several
+changes in one month count once. Resizes do not count. The number is estimated before the run, from the signal alone.
+Why: round trips that overlap count zero under PC2, so a basket that is always invested could never be graded.
+
+**PF9. Labels.** For baskets they replace rules 2 and 3 of `experiments/phase-5-plan.md`, D10.
+- **indications**: PF8 is met; DSR ≥ 0.80, with the V (b) of 5.3.e for a single variant; percentile against random
+  timing ≥ 90; excess Sharpe with costs × 2 > 0; mean daily excess return without the best block of 12 months > 0
+  (blocks from the first graded month, the best one by compounded excess return, the earliest in a tie; months left
+  over at the end stay out of this condition only); **and the excess Sharpe ratio is above that of the basket** (PF7,
+  point 1) **in the whole window and in the later window of PF0**.
+- Except where a condition names the later window, every condition, including the bootstrap of "pass", is measured on
+  the whole window.
+- **pass**: "confirmed", DSR ≥ 0.95, every condition of "indications", and an excess Sharpe ratio above that of the
+  basket in at least 95 % of the bootstrap samples (circular blocks of 3 calendar months, 500 samples, the same months
+  for both; a sample with standard deviation 0 counts as not above; the card declares the seed).
+- The **verdict** of a basket card (8.2) is "confirmed" if every condition of "indications" is met, "inconclusive" if
+  PF8 is not met after the run, and "refuted" otherwise. Here "refuted" means that those conditions were not met; it
+  is not evidence that the rule has no skill. Firmness (8.3.c) is not computed.
+- In rule 1 of D10, PF8 takes the place of 4.3.b. If the count made before the run falls short, the card is "not run —
+  N5 by design" and its label is "not evaluable".
+- "Mixed" (8.4.b) is reported and decides nothing.
+
+Why: a study with invented markets chose the comparison with the basket, with a rule written before it
+(`experiments/phase-8-m0a-results.md`). In its four worlds without skill it let through at most 4.74 % (point
+estimate; the upper end of the 95 % interval is 5.17 %) and it recognized 40 % of the good rules of its reference
+world, with N = 13 and costs of 0.29 %. "Nothing" therefore says little about a rule. The condition on the later
+window, the higher counter and the higher cost came after that study: they make the label harder (for the comparison
+with the basket, almost surely: the rule trades more than its basket). The 95 % of "pass" was not measured there
+*[owner]*.
+
+**PF10. Volatility cap and alarm.** They are set together *[owner]*: a cap of **10 %** a year, which only reduces
+weights, and the kill switch at a drawdown of **30 %** (12, KS1). The card quotes how often a healthy strategy would
+touch that alarm, from the same study. Changing one means revisiting the other. **In a backtest the alarm does not
+stop the account** *[owner]*: the whole history is graded, and the card reports the first date of each episode in
+which the alarm would have sounded; an episode ends when the account makes a new peak. There
+the drawdown is measured at each daily close, and a new peak is a close strictly above every earlier one. In paper and
+live operation it does stop it, and it is checked once per trading day, with the close.
+
+**PF11. Range of worst drawdowns.** For information, each card reports the median and the 95th percentile of the worst
+drawdown over 1,000 reorderings of its own monthly returns, in blocks of 3 calendar months with a declared seed. The
+blocks start at the first graded month and do not overlap, the months left over form one shorter block, and the blocks
+are permuted without replacement. It is the same variant: 0 trials.
+
+**PF12. Paper trading.** Paper shows that the lab can **operate** a rule: orders, costs, dates and rules followed. A
+few months do not show an edge. How close paper must be to the simulation is written before paper starts.
+
+**PF13. Before sealing and before running.** Every candidate goes through the same written filter of published
+evidence, fixed before reading. The card names the evidence against it and states how much money the rule can take
+before it moves its own prices. A data audit in which no rule is computed comes before any run, and what to do with
+each missing or doubtful price is decided there, before the rule is known.
+
+**PF14. Money.** Accounts start with 1,000 U.S. dollars, the currency of the funds on their listing exchange. The view
+in Mexican pesos is not graded.
