@@ -1,4 +1,4 @@
-"""Addenda 5 and 6 of the Phase 8 M1 audit on invented data: the third witness (H2 to H4, J1 to J7), H6, and the information that the owner
+"""Addenda 5 to 7 of the Phase 8 M1 audit on invented data: the third witness (H2 to H4, J1 to J7, K1 to K3), H6, and the information that the owner
 asked for apart. Each rule has a case that passes and one that does not. The files (H1) are in ``test_phase8_m1_witness.py``.
 """
 import json
@@ -65,7 +65,7 @@ def test_without_the_witness_the_result_does_not_mention_it():
     report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER)
     assert "third_witness" not in report
     text = fa.report_markdown(report)
-    assert "addenda 1 to 4" in text and "hird witness" not in text
+    assert "addenda 1 to 7" in text and "hird witness" not in text and "not sessions" not in text
 
 
 def test_the_committed_report_comes_out_of_the_committed_result():
@@ -550,7 +550,7 @@ def test_j2_2_the_exact_limit_of_a_file(wrong, below):
     w.iloc[:wrong, w.columns.get_loc("close")] = 11.0
     x = fa.ThirdWitness(w, t, y, lambda index: np.ones(len(index)), SESSIONS[:1000], {"EFA_1.csv": w})
     assert x.files == {"EFA_1.csv": {"control_closes": 1000, "agrees": 1000 - wrong, "agrees_pct": (1000 - wrong) / 10,
-                                     "another_fund": below}}
+                                     "below_half": below, "other_funds": {}, "is_of": []}}
 
 
 def test_j2_2_only_the_control_closes_with_a_price_and_the_better_units():
@@ -561,21 +561,121 @@ def test_j2_2_only_the_control_closes_with_a_price_and_the_better_units():
     halves = second / 2                                                 # one file in each kind of units
     x = fa.ThirdWitness(pd.concat([first, halves]), t, y, lambda index: np.full(len(index), 2.0), SESSIONS[:1000],
                         {"a": first, "b": halves, "c": w.iloc[:10]})
-    assert [(v["control_closes"], v["agrees"], v["another_fund"]) for v in x.files.values()] == \
+    assert [(v["control_closes"], v["agrees"], v["below_half"]) for v in x.files.values()] == \
         [(100, 100, False), (100, 100, False), (0, 0, False)] and x.files["c"]["agrees_pct"] is None
 
 
-def test_j2_2_one_part_of_three_is_of_another_fund(healthy):
+def test_j2_2_one_part_of_three_is_of_another_fund():
     good, other = good_witness(), good_witness("EEM")
     a, b = WINDOW[900], WINDOW[1800]
     files = {"EFA_1.csv": good[good.index < a], "EFA_2.csv": other[(other.index >= a) & (other.index < b)],
              "EFA_3.csv": good[good.index >= b]}
-    result, _ = run(fresh(), pd.concat(files.values()), files=files)
-    assert {n: x["another_fund"] for n, x in result["witness"]["files"].items()} == \
+    report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER, {f: good_witness(f) for f in fa.FUNDS}
+                             | {"EFA": pd.concat(files.values())}, {"EFA": files})
+    result = report["funds"]["EFA"]
+    assert {n: x["below_half"] for n, x in result["witness"]["files"].items()} == \
         {"EFA_1.csv": False, "EFA_2.csv": True, "EFA_3.csv": False} and not result["witness"]["close"]["valid"]
-    text = text_of(healthy, result)
-    assert "another fund (J2): EFA_2.csv. Only they" in text and text.count("BELOW 50%: it is of another fund") == 1
+    text = fa.report_markdown(report)
+    assert "control closes (J2): EFA_2.csv. At that share" in text and "- EFA_2.csv: it is of EEM: it agrees on at least 99%" in text
+    assert text.count("it is of ") == 2 and "it may be of another fund" not in text     # in the summary and in the fund
     assert run(fresh(), good)[0]["passes"]
+
+
+# --- K1 and K2. whose is a file below 50 %, and what happens then --------------------------------------
+
+NOBODY = "below 50 %: it may be of another fund, or adjusted in another way"
+
+
+def with_files(**wrong):
+    """The whole audit with one file for each fund: the right ones, except those of ``wrong``."""
+    rows = {f: good_witness(f) for f in fa.FUNDS} | wrong
+    report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER, rows, {f: {f"{f}_1.csv": w} for f, w in rows.items()})
+    return report, fa.report_markdown(report), {f: r["witness"]["files"][f"{f}_1.csv"] for f, r in report["funds"].items()}
+
+
+def test_k1_the_file_of_efa_received_as_spy_is_identified():
+    report, text, files = with_files(SPY=good_witness("EFA"))
+    x = files["SPY"]
+    assert x["below_half"] and x["is_of"] == ["EFA"] and list(x["other_funds"]) == [f for f in fa.FUNDS if f != "SPY"]
+    assert x["other_funds"]["EFA"] == {"control_closes": 2831, "agrees": 2831, "agrees_pct": 100.0}
+    assert all(c["agrees_pct"] < 50 for f, c in x["other_funds"].items() if f != "EFA")
+    assert text.count("it is of EFA: it agrees on at least 99%") == 2 and "It can be repeated once" in text and NOBODY not in text
+    assert "EFA 2831 of 2831 (100.00 %)" in text
+    # the other six are not compared with anybody, and the witness settles nothing in SPY
+    assert all(not y["below_half"] and y["other_funds"] == {} and y["is_of"] == [] for f, y in files.items() if f != "SPY")
+    assert not report["funds"]["SPY"]["witness"]["close"]["valid"] and report["funds"]["EFA"]["witness"]["close"]["valid"]
+
+
+@pytest.mark.parametrize("units", [1, 2])
+def test_k1_the_other_fund_is_tried_in_its_own_two_units(units):
+    w = good_witness("SPY")
+    w[w.index < SPLIT_DAY] /= units
+    assert with_files(GLD=w)[2]["GLD"]["is_of"] == ["SPY"]
+
+
+def test_k1_seven_right_files_adjusted_for_dividends_are_not_of_another_fund():
+    wrong = {}
+    for f in fa.FUNDS:
+        factor = (BASE[f]["adjusted"] / BASE[f]["tiingo"]["close"]).loc[:fa.WITNESS_END]
+        wrong[f] = good_witness(f).mul(factor, axis=0)
+    report, text, files = with_files(**wrong)
+    assert all(x["below_half"] and x["is_of"] == [] and len(x["other_funds"]) == 6 for x in files.values())
+    assert text.count(NOBODY) == 14 and "it is of " not in text and "can be repeated" not in text
+    assert not any(r["witness"]["close"]["valid"] for r in report["funds"].values())
+
+
+def test_k1_and_k2_a_fund_that_is_not_one_of_the_seven():
+    w = good_witness("EFA")
+    w[["open", "close"]] = 300 + 50 * np.random.default_rng(5).random((len(w), 2))
+    _, text, files = with_files(VNQ=w)
+    assert files["VNQ"]["below_half"] and files["VNQ"]["is_of"] == []
+    assert f"- VNQ_1.csv: {NOBODY}. It is not repeated" in text and "can be repeated" not in text
+    assert "it is not repeated again and no other source is looked for" in text and "M1 stops (K2)" in text
+
+
+def test_k2_is_said_only_if_there_is_a_file_below_50_percent():
+    _, text, files = with_files()
+    assert not any(x["below_half"] for x in files.values())
+    assert "control closes (J2): none. At that share" in text and "K2" not in text and "K1" not in text
+
+
+def flat_funds(edit, own=0):
+    """EFA at 10 USD and SPY at 20, 1,000 control closes each. ``edit``: changes the file, which is the one of EFA received as
+    SPY. Its first ``own`` closes are the ones of SPY."""
+    t, y, w = flat()
+    s = t * 2
+    w.iloc[:own] = 20.0
+    edit(w)
+    thirds = {"SPY": fa.ThirdWitness(w, s, s.copy(), lambda index: np.ones(len(index)), SESSIONS[:1000], {"SPY_1.csv": w}),
+              "EFA": third(t.copy(), t, y)}
+    fa.find_the_fund(thirds, {"SPY": {"SPY_1.csv": w}})
+    return thirds["SPY"].files["SPY_1.csv"]
+
+
+@pytest.mark.parametrize("absent, wrong, found", [(0, 10, True), (0, 11, False), (200, 8, True), (200, 9, False)])
+def test_k1_the_exact_limit_of_99_percent_over_the_closes_with_a_price(absent, wrong, found):
+    def edit(w):
+        w.iloc[:absent, 1] = np.nan
+        w.iloc[absent:absent + wrong, 1] = 11.0
+    x = flat_funds(edit)
+    assert x["other_funds"]["EFA"]["control_closes"] == 1000 - absent and x["below_half"]
+    assert x["is_of"] == (["EFA"] if found else [])
+
+
+@pytest.mark.parametrize("own, compared", [(499, True), (500, False)])
+def test_k1_a_file_at_50_percent_is_not_compared_with_the_others(own, compared):
+    x = flat_funds(lambda w: None, own)
+    assert x["below_half"] is compared and bool(x["other_funds"]) is compared and x["is_of"] == []
+
+
+def test_k1_without_a_control_close_of_the_other_fund_it_is_not_of_it():
+    t, y, w = flat()
+    s = t * 2
+    thirds = {"SPY": fa.ThirdWitness(w, s, s.copy(), lambda index: np.ones(len(index)), SESSIONS[:1000], {"a": w}),
+              "EFA": third(t.copy(), t, y + 1)}                         # the two sources of EFA never agree
+    fa.find_the_fund(thirds, {"SPY": {"a": w}})
+    x = thirds["SPY"].files["a"]
+    assert x["other_funds"] == {"EFA": {"control_closes": 0, "agrees": 0, "agrees_pct": None}} and x["is_of"] == []
 
 
 # --- K3. the years checked with the issuer ------------------------------------------------------------
@@ -602,6 +702,36 @@ def test_k3_an_error_in_2007_opens_every_year_of_eem():
     assert {x["date"] for x in result["doubtful"]} == {str(y) for y in range(2006, 2026)} - {"2008", "2020"}
 
 
+# --- rows on days that are not sessions, and "both" (L-8 of the seventh review) -----------------------
+
+def test_the_rows_on_a_holiday_are_counted_and_change_nothing(healthy):
+    d, w = dispute(0.005), good_witness()
+    closed = pd.DatetimeIndex(["2007-01-02", "2007-12-25", "2010-01-02"], tz="UTC")     # special closing, holiday, Saturday
+    assert not closed.isin(SESSIONS).any()
+    extra = pd.concat([w, pd.DataFrame({"open": 777.77, "close": 777.77}, index=closed)]).sort_index()
+    (a, p), (b, q) = run(d, w, files={"x": w}), run(d, extra, files={"x": extra})
+    assert (a["witness"].pop("rows_not_sessions"), b["witness"].pop("rows_not_sessions")) == (0, 3) and a == b
+    pd.testing.assert_frame_equal(p, q)
+    text = text_of(healthy, run(d, extra)[0])
+    assert "- Rows on days that are not sessions: 3. They are not used" in text and "777.77" not in text
+
+
+def test_the_sessions_before_the_first_row_of_dbc_are_not_closed_days():
+    first = good_witness("SPY").iloc[:5]                                # January 2006, before DBC starts in Tiingo
+    result, _ = run(fresh("DBC"), pd.concat([first, good_witness("DBC")]), "DBC")
+    assert result["witness"]["rows_not_sessions"] == 0
+
+
+def test_both_is_not_counted_as_settled_where_the_witness_is_not_valid(healthy):
+    d, w = dispute(0.0008), good_witness()
+    w.loc[D, "close"] *= 1.0004
+    assert "| EFA | yes | yes | 1 | 1, 1 of them both | 0 (25) |" in text_of(healthy, run(d, w)[0])
+    w.loc[SESSIONS[100:140], "close"] *= 1.05                           # more than 1 % of the control closes
+    result, _ = run(d, w)
+    assert result["witness"]["close"]["disputes"]["both"]["days"] == 1 and not result["witness"]["close"]["valid"]
+    assert "| EFA | NO | yes | 1 | 0 | 1 (25) |" in text_of(healthy, result)
+
+
 def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     assert SESSIONS[1000] < ts("2009-12-31") < SESSIONS[1059]
     d = spoil(fresh(), "tiingo", SESSIONS[1000:1060], 1.006)
@@ -614,7 +744,7 @@ def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     n = result["witness"]["without_witness"]["close"]
     assert n >= 60 and f"| EFA | yes | yes | {n} ABOVE THE LIMIT | {n} | 0 (25) | 1 | 1 | 0 (11) | {n} | 1 |" in text
     assert "less strict than the rules the funds failed, and it was decided knowing that they failed" in text
-    assert fa.FIRST_AUDIT in text and "addenda 1 to 6" in text
+    assert fa.FIRST_AUDIT in text and "addenda 1 to 7" in text
 
 
 def test_h2_the_report_says_if_it_is_valid_and_never_rounds_up(healthy):
@@ -633,9 +763,11 @@ def test_the_report_with_the_witness_has_no_price():
         changed[f] = spoil(spoil(fresh(f), "tiingo", days, 1.013), "tiingo", days, 1.013, "open")
         witnesses[f].loc[days[:9], "close"] *= 1.1
         witnesses[f].loc[days[9:15], "close"] = changed[f]["tiingo"].loc[days[9:15], "close"]
-    report, _ = fa.audit_all(all_funds(**changed), make_rate(), ALL_ISSUER, witnesses)
+    witnesses["SPY"], witnesses["IEF"] = good_witness("EFA"), good_witness("IEF") * 1.01                # K1: one of each kind
+    report, _ = fa.audit_all(all_funds(**changed), make_rate(), ALL_ISSUER, witnesses, {f: {f: w} for f, w in witnesses.items()})
     text = fa.report_markdown(report)
     assert text.isascii() and json.dumps(report, allow_nan=False)
+    assert "it is of EFA" in text and NOBODY in text
     decimals = list(numbers_in(report))
     assert {k for k, _ in decimals} == {"diff_pct", "sessions_pct", "agrees_pct"}
     allowed = {f"{v:.3f}" for k, v in decimals if k == "diff_pct"} | {f"{v:.2f}" for k, v in decimals if k != "diff_pct"}

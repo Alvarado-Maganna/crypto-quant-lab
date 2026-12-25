@@ -1,7 +1,7 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
-3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6) and 6 (J1 to J4, J7). Output in ``experiments/phase-8-m1-audit/``:
+3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6), 6 (J1 to J4, J7) and 7 (K1 to K3). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
@@ -9,9 +9,9 @@ Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (
 **Which data it audits.** Only the files whose sha256 are in the last commit, in ``download.json`` of the same folder, which
 was written before the audit. This program never writes in ``data/phase8_m1/``.
 
-**The third witness (addenda 5 and 6).** It is used only if ``witness.json`` of the same folder is in the last commit. Then the files
+**The third witness (addenda 5 to 7).** It is used only if ``witness.json`` of the same folder is in the last commit. Then the files
 of ``data/phase8_m1_witness/`` must be exactly those, and their sha256 are checked before any is opened. Without that commit,
-the audit is the one of addenda 1 to 4.
+the audit is the one of addenda 1 to 4, with the years of the issuer of K3.
 
 **Saving the final prices** is another order, ``--save``, that the owner gives after reading and committing the report (E2.3).
 It works only if the whole M1 passes, ``resolutions.json`` is the one of the last commit (F4, R4) and the committed report

@@ -404,8 +404,12 @@ def test_j2_2_and_j3_reach_the_report_of_the_program(seen, capsys):
     commit_record(seen)
     assert audit(seen) == 0
     text = (seen / "audit" / "report.md").read_text()
-    assert "another fund (J2): SPY_1.csv, EFA_1.csv. Only they" in text and text.count("BELOW 50%") == 2
-    capsys.readouterr()
+    assert "- SPY_1.csv: it is of EFA" in text and "- EFA_1.csv: it is of SPY" in text and "(J2): SPY_1.csv, EFA_1.csv. At" in text
+    shown = capsys.readouterr().out + text + (seen / "audit" / "results.json").read_text() + (seen / "audit" / "run.json").read_text()
+    prices = {f"{x:.2f}" for f in fa.FUNDS for x in BASE[f]["tiingo"][["open", "close"]].to_numpy().ravel()}
+    percents = {f"{x['agrees_pct']:.2f}" for r in json.loads((seen / "audit" / "results.json").read_text())["funds"].values()
+                for file in r["witness"]["files"].values() for x in (file, *file["other_funds"].values())}
+    assert not (set(re.findall(r"\d+\.\d+", shown)) - percents - {"100.00"}) & prices
     day = [{"fund": "GLD", "date": "2010-03-02", "field": "close", "use": "tiingo", "decided_on": "2026-12-24", "by": "owner",
             "reason": "x", "source": "x"}]
     assert audit(seen, days=day) == 2 and "no price is chosen by hand" in capsys.readouterr().out

@@ -3,7 +3,8 @@
 "The rules" always means ``experiments/phase-8-m1-audit-rules.md`` (A0 to A12) with its addendum 1,
 ``experiments/phase-8-m1-audit-rules-addendum-1.md`` (B1 to B4), and its addenda 2, ``...-addendum-2.md``
 (D1 to D5), 3, ``...-addendum-3.md`` (E1 to E5), 4, ``...-addendum-4.md`` (F1 to F5), 5, ``...-addendum-5.md``
-(H0 to H6), and 6, ``...-addendum-6.md`` (J1 to J7). Where they differ, the last one wins.
+(H0 to H6), 6, ``...-addendum-6.md`` (J1 to J7), and 7, ``...-addendum-7.md`` (K1 to K5). Where they differ, the last
+one wins.
 
 It computes no signal, weight, volatility, Sharpe ratio, average return or cumulative return (A0). Every threshold is
 written once below, as a constant next to the number of its rule.
@@ -39,8 +40,8 @@ also needs ``decided_on`` (YYYY-MM-DD), ``by``, ``reason`` and ``source``. ``by`
 The file is public. It may have amounts and factors of the record of the issuer, which is public too, and never a price of
 Tiingo or Yahoo nor an amount copied from them (D2.8).
 
-**The third witness (addenda 5 and 6).** Optional. Without it, the audit is the one of addenda 1 to 4 and its result has no field
-about a witness. With it, ``ThirdWitness`` looks at the closes and at the opens that trade on which Tiingo and Yahoo
+**The third witness (addenda 5 to 7).** Optional. Without it, the audit is the one of addenda 1 to 4 with K3, and its result has
+no field about a witness. With it, ``ThirdWitness`` looks at the closes and at the opens that trade on which Tiingo and Yahoo
 disagree, and it can only choose between their two prices: its own price is never used.
 
 **What a result may contain (A0).** Counts, dates, pass or fail, and ``diff_pct``: the size, without sign, of a difference
@@ -80,6 +81,7 @@ MAX_CLOSE_DISAGREE = 0.005                                              # A7: sh
 MAX_OPEN_DISAGREE = 0.05                                                # A7: share of the months
 KEEP_MAIN_DIFF = 0.01                                                   # A7, step 2
 DIVIDEND_TOL = (0.001, 0.005)                                           # A8: USD, share of the amount
+ADDENDA = 7                                                             # the last addendum that this code follows
 ISSUER_YEARS = (2008, 2020)                                             # A8: for the seven funds
 MORE_ISSUER_YEARS = {"EEM": (2007,)}                                    # K3: the year of its group (WITNESS_GROUPS)
 NO_PAYMENT_FUND = "GLD"                                                 # A8
@@ -92,7 +94,7 @@ WITNESS_END = pd.Timestamp("2017-03-31", tz="UTC")                      # H1: it
 WITNESS_COVERAGE = 0.95                                                 # H2.2 and J1: share of the sessions of its window
 WITNESS_CLOSES = 0.99                                                   # H2.2 and J1: share of the control closes with a price
 WITNESS_OPENS = 0.95                                                    # H2.3 and J1: share of the control opens with a price
-WITNESS_OTHER_FUND = 0.50                                               # J2.2: below it, a file is of another fund
+WITNESS_OTHER_FUND = 0.50                                               # J2.2 and K1: below it, the owner may have to repeat a file
 WITNESS_GROUPS = {"EEM": ("2007-02-22", "2007-08-17"), "VNQ": ("2008-08-08", "2008-09-18"),
                   "DBC": ("2008-08-11", "2008-11-24")}                  # H4
 NEAR_SESSIONS = 20                      # not in addendum 5: information that the owner asked for on 2026-12-24
@@ -579,7 +581,7 @@ class ThirdWitness:
 
     The control days of a price are those on which ``t`` and ``y`` agree. How many sessions have a price and how often it
     agrees are measured apart, for closes and for opens (J1): a control day without a price says nothing about the second.
-    The days in dispute take no part in the agreement. ``files``: ``{name: rows}`` of each file, for J2.2.
+    The days in dispute take no part in the agreement. ``files``: ``{name: rows}`` of each file, for J2.2 and K1.
     """
 
     def __init__(self, table: pd.DataFrame, t: pd.DataFrame, y: pd.DataFrame, units, sessions: pd.DatetimeIndex,
@@ -587,14 +589,14 @@ class ThirdWitness:
         if not table.index.is_unique or len(table) and (table.index.min() < START or table.index.max() > WITNESS_END):
             raise ValueError("the witness has a repeated day or a row outside its dates (H1)")
         self.sessions = sessions[sessions <= WITNESS_END]
-        raw = table[["open", "close"]].astype(float).reindex(self.sessions)
-        raw = raw.where(np.isfinite(raw) & (raw > 0))
+        self.not_sessions = int((~table.index.isin(expected_sessions(START, WITNESS_END))).sum())       # counted, never used
         self.main = t.reindex(self.sessions)
         both = self.sessions[self.sessions.isin(t.index) & self.sessions.isin(y.index)]
         self.control = {f: both[agree(t.loc[both, f], y.loc[both, f], tol).to_numpy(bool)] for f, tol in TOLERANCES.items()}
         # H2.1: raw, or adjusted for splits if that agrees on more control closes. No other correction
-        factor = pd.Series(units(raw.index), index=raw.index, dtype=float)
-        options = {"raw": raw, "adjusted for splits": raw.mul(factor, axis=0)}
+        self.split_factor = factor = pd.Series(units(self.sessions), index=self.sessions, dtype=float)
+        options = self._options(table)
+        raw = options["raw"]
         self.units_agree = {name: len(self._agrees(prices, "close")) for name, prices in options.items()}
         self.units = "adjusted for splits" if self.units_agree["adjusted for splits"] > self.units_agree["raw"] else "raw"
         self.prices = options[self.units]
@@ -606,14 +608,27 @@ class ThirdWitness:
         self.valid = {f: self.found[f] >= WITNESS_COVERAGE * len(self.sessions) - EPS
                       and 0 < len(self.priced[f]) and len(self.agrees[f]) >= share * len(self.priced[f]) - EPS
                       for f, share in (("close", WITNESS_CLOSES), ("open", WITNESS_OPENS))}                      # J1
-        # J2.2: each file apart, in the better of the two units for that file. It settles nothing
+        # J2.2: each file apart. It settles nothing. ``other_funds`` and ``is_of`` are filled by ``find_the_fund`` (K1)
         self.files = {}
         for name, rows in (files or {}).items():
-            days = self.priced["close"].isin(rows.index).sum()
-            best = max(self._agrees(prices, "close").isin(rows.index).sum() for prices in options.values())
-            self.files[name] = {"control_closes": int(days), "agrees": int(best), "agrees_pct": percent_down(int(best), int(days)),
-                                "another_fund": bool(best < WITNESS_OTHER_FUND * days - EPS)}
+            x = self.count_file(rows)
+            self.files[name] = x | {"below_half": x["agrees"] < WITNESS_OTHER_FUND * x["control_closes"] - EPS,
+                                    "other_funds": {}, "is_of": []}
         self.disputes: list[tuple] = []                                 # (day, price, side, equal to Tiingo, equal to Yahoo)
+
+    def _options(self, table: pd.DataFrame) -> dict:
+        """The prices of ``table`` on the sessions, in each of the two units of H2.1. A price that is not above 0 is none."""
+        raw = table[["open", "close"]].astype(float).reindex(self.sessions)
+        raw = raw.where(np.isfinite(raw) & (raw > 0))
+        return {"raw": raw, "adjusted for splits": raw.mul(self.split_factor, axis=0)}
+
+    def count_file(self, rows: pd.DataFrame) -> dict:
+        """On how many control closes of this fund a file has a price, and on how many it agrees with Tiingo, in the better of
+        the two units for that file (J2.2). The file may be the one of another fund (K1)."""
+        options, days = self._options(rows), self.control["close"]
+        n = int(options["raw"].loc[days, "close"].notna().sum())
+        k = max(len(self._agrees(prices, "close")) for prices in options.values())
+        return {"control_closes": n, "agrees": k, "agrees_pct": percent_down(k, n)}
 
     def _agrees(self, prices: pd.DataFrame, field: str) -> pd.DatetimeIndex:
         days = self.control[field]
@@ -650,7 +665,7 @@ class ThirdWitness:
     def summary(self, fund: str) -> dict:
         """What the report says about it (H4 and J2). It decides nothing."""
         out = {"units": self.units, "control_closes_by_units": self.units_agree, "sessions": len(self.sessions),
-               "files": self.files}
+               "rows_not_sessions": self.not_sessions, "files": self.files}
         for f in TOLERANCES:
             n, k = len(self.priced[f]), len(self.agrees[f])
             out[f] = {"valid": self.valid[f], "sessions_with_price": self.found[f],
@@ -664,6 +679,19 @@ class ThirdWitness:
                                  "inside": self._near(self.sessions[i:j]),
                                  "after": self._near(self.sessions[j:j + NEAR_SESSIONS])}
         return out
+
+
+def find_the_fund(thirds: dict, witness_files: dict) -> None:
+    """K1: a file below 50 % in its own fund is compared with the control closes of the other six. ``is_of``: the fund whose
+    control closes it repeats, with the percentage of H2.2. Without one, nobody knows whose it is and it is not repeated.
+    ``thirds``: the ``ThirdWitness`` of each fund, whose ``files`` are filled here."""
+    for fund, third in thirds.items():
+        for name, x in third.files.items():
+            if x["below_half"]:
+                rows = witness_files[fund][name]
+                x["other_funds"] = {f: other.count_file(rows) for f, other in thirds.items() if f != fund}
+                x["is_of"] = [f for f, c in x["other_funds"].items()
+                              if 0 < c["control_closes"] and c["agrees"] >= WITNESS_CLOSES * c["control_closes"] - EPS]
 
 
 # --- A8. events ---------------------------------------------------------------------------------------
@@ -853,7 +881,8 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
                adjusted: pd.Series, resolutions: dict, sessions: pd.DatetimeIndex | None = None,
                other_events: dict | None = None,
                witness: pd.DataFrame | None = None,
-               witness_files: dict | None = None) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
+               witness_files: dict | None = None,
+               thirds: dict | None = None) -> tuple[dict, pd.DataFrame, pd.DataFrame]:
     """Checks A5 to A8 of one fund. Returns ``(result, prices, events)``.
 
     ``yahoo`` and ``yahoo_events`` come as Yahoo sends them, in the units of today. ``adjusted``: output of
@@ -861,7 +890,8 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     ``read_resolutions``. ``prices`` has the audited raw ``open`` and ``close``, their source, ``open_trades`` (only those
     opens were resolved, so only they may be used to trade, D3.1) and the ``factor`` of A3 (NaN if it cannot be computed);
     ``events`` is ``events_table``. ``witness``: the rows of the third witness as they came, or None (addendum 5);
-    ``witness_files``: ``{name: rows}`` of each of its files.
+    ``witness_files``: ``{name: rows}`` of each of its files; ``thirds``: a dictionary where the ``ThirdWitness`` of the fund
+    is left, for ``find_the_fund``.
     Neither of them ever goes into a report.
     """
     for table in (tiingo, yahoo):
@@ -919,6 +949,8 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
 
     third = None if witness is None else \
         ThirdWitness(witness, t, y, lambda index: split_units(index, undone) * later, sessions, witness_files)
+    if third is not None and thirds is not None:
+        thirds[fund] = third
 
     # A6: missing days
     missing = sessions.difference(t.index)
@@ -1249,17 +1281,19 @@ def audit_all(funds: dict, rate: pd.Series, raw_resolutions: dict | None = None,
     ``tiingo, yahoo, yahoo_events, ticker, name, adjusted, other_events``. ``final[ticker]`` is ``{"prices", "events"}``:
     what is saved, only if the whole M1 passes and by another order (E2.3), and never shown. ``witnesses[ticker]``: the rows
     of the third witness, for the seven funds; None if there is no witness (addendum 5). ``witness_files[ticker]``: the same
-    rows file by file, ``{name: rows}`` (J2.2)."""
+    rows file by file, ``{name: rows}`` (J2.2 and K1)."""
     if set(funds) != set(FUNDS) or witnesses is not None and set(witnesses) != set(FUNDS):
         raise ValueError(f"the audit needs exactly these funds: {FUNDS}")
     res = read_resolutions(raw_resolutions)
     sessions = expected_sessions()
-    results, final = {}, {}
+    results, final, thirds = {}, {}, {}
     for fund in FUNDS:
         results[fund], prices, events = audit_fund(fund, resolutions=res, sessions=sessions,
                                                     witness=witnesses[fund] if witnesses else None,
-                                                    witness_files=(witness_files or {}).get(fund), **funds[fund])
+                                                    witness_files=(witness_files or {}).get(fund), thirds=thirds,
+                                                    **funds[fund])
         final[fund] = {"prices": prices, "events": events}
+    find_the_fund(thirds, witness_files or {})                          # K1: it needs the seven funds
     conflicts = calendar_conflicts({(f, s): funds[f][s] for f in FUNDS for s in ("tiingo", "yahoo")}, sessions)
     has = {f: set(x["prices"].index[x["prices"]["close"].notna()]) for f, x in final.items()}
     month_ok = all(LATEST_START in has[f] for f in FUNDS) and DAY_WITHOUT_LATE_FUND not in has[LATE_START_FUND]
@@ -1271,7 +1305,7 @@ def audit_all(funds: dict, rate: pd.Series, raw_resolutions: dict | None = None,
         stops.append("A4: the first graded month is not March 2007")
     if not rate_result["passes"]:
         stops.append("A9: the rate does not meet its checks")
-    report = {"passes": not stops, "stops": stops, "sessions_expected": len(sessions),
+    report = {"passes": not stops, "stops": stops, "addenda": ADDENDA, "sessions_expected": len(sessions),
               "first_graded_month": FIRST_GRADED_MONTH if month_ok else None, "calendar_conflicts": conflicts,
               "rate": rate_result, "funds": results}
     if witnesses:
@@ -1334,19 +1368,32 @@ def witness_overview(report: dict) -> list[str]:
             cells += [above(w["without_witness"][p], limit), f"{w['settled'][p]}{f', {both} of them both' if both else ''}", f"{above(r[f'{p}_disagreements'], limit)} ({limit})"]
         out.append(f"| {' | '.join(map(str, cells + list(w['prices_of_yahoo'].values())))} |")
     files = {n: x for r in report["funds"].values() for n, x in r.get("witness", {}).get("files", {}).items()}
-    low = [n for n, x in files.items() if x["another_fund"]]
+    low = {n: x for n, x in files.items() if x["below_half"]}
     if files:
-        out += ["", f"Files that agree with Tiingo on fewer than {WITNESS_OTHER_FUND:.0%} of their control closes, so they are of "
-                f"another fund (J2): {', '.join(low) or 'none'}. Only they can be asked for again, if the owner decides it in "
-                "writing. At that share or more, a file is never repeated."]
+        out += ["", f"Files that agree with Tiingo on fewer than {WITNESS_OTHER_FUND:.0%} of their control closes (J2): "
+                f"{', '.join(low) or 'none'}. At that share or more, a file is never repeated."]
+    if low:
+        out += [""] + [f"- {n}: {whose(x)}" for n, x in low.items()]
+        out += ["", "If a second file is not valid either, it is not repeated again and no other source is looked for. The witness "
+                "settles nothing in that fund, the result of the first audit stands there, and if the fund is above a limit or has "
+                "a doubtful price, M1 stops (K2)."]
     return out + [""]
 
 
+def whose(x: dict) -> str:
+    """What is said of a file below 50 % (K1)."""
+    if x["is_of"]:
+        return (f"it is of {' and '.join(x['is_of'])}: it agrees on at least {WITNESS_CLOSES:.0%} of those control closes. It can be "
+                "repeated once, only if the owner decides it in writing, with a commit, before the download (J2, K1)")
+    return (f"below {100 * WITNESS_OTHER_FUND:.0f} %: it may be of another fund, or adjusted in another way. It is not repeated, and "
+            "no other adjustment is tried (K1)")
+
+
 def witness_section(r: dict) -> list[str]:
-    """What the report says about the third witness in one fund (H2, H4, J1 and J2). Counts only."""
+    """What the report says about the third witness in one fund (H2, H4, J1, J2 and K1). Counts only."""
     w = r["witness"]
     pct = lambda x: "-" if x is None else f"{x:.2f} %"                  # noqa: E731
-    out = ["", "Third witness (addenda 5 and 6):", "",
+    out = ["", "Third witness (addenda 5 to 7):", "",
            f"- Units: {w['units']}. Control closes in agreement: "
            + ", ".join(f"{n} taken as {u}" for u, n in w["control_closes_by_units"].items())]
     for f, name, share in (("close", "closes", WITNESS_CLOSES), ("open", "opens", WITNESS_OPENS)):
@@ -1356,8 +1403,11 @@ def witness_section(r: dict) -> list[str]:
                    f"and agrees on {x['agrees']} of the {x['control_days_with_price']} control {name} with a price "
                    f"({pct(x['agrees_pct'])}, at least {share:.0%}). Control {name} in all: {x['control_days']}")
     out += [f"- File {name}: it agrees on {x['agrees']} of its {x['control_closes']} control closes with a price "
-            f"({pct(x['agrees_pct'])}){', BELOW ' + format(WITNESS_OTHER_FUND, '.0%') + ': it is of another fund' if x['another_fund'] else ''}"
+            f"({pct(x['agrees_pct'])})" + (f". {whose(x)}. Control closes of the other funds: "
+                                           + ", ".join(f"{f} {c['agrees']} of {c['control_closes']} ({pct(c['agrees_pct'])})"
+                                                       for f, c in x["other_funds"].items()) if x["below_half"] else "")
             for name, x in w["files"].items()]
+    out.append(f"- Rows on days that are not sessions: {w['rows_not_sessions']}. They are not used")
     out += ["", "| Days in dispute | Tiingo only | equal to the cent | Yahoo only | equal to the cent | Both | equal to Tiingo | "
             "equal to Yahoo | Neither | No price |", "|---|---|---|---|---|---|---|---|---|---|"]
     rows = [("Closes, all", w["close"]["disputes"]), ("First opens, all", w["open"]["disputes"])]
@@ -1391,7 +1441,7 @@ def report_markdown(report: dict) -> str:
     rate, third = report["rate"], report.get("third_witness", False)
     out = ["# Phase 8, M1. Data audit", "",
            "Written by `scripts/run_phase8_m1_audit.py` with the rules of `experiments/phase-8-m1-audit-rules.md` and "
-           f"its addenda 1 to {6 if third else 4}. It has counts, dates, pass or fail, and the size without sign of the differences "
+           f"its addenda 1 to {report.get('addenda', 4)}. It has counts, dates, pass or fail, and the size without sign of the differences "
            "between sources. It has no price and no return.", "",
            f"**Result: {'M1 passes' if report['passes'] else 'M1 STOPS'}.**", ""]
     if report.get("saved_prices_must_not_be_used"):                     # D3.2
