@@ -2,7 +2,7 @@
 
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
 3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6), 6 (J1 to J4, J7), 7 (K1 to K3),
-8 (L1) and 9 (M2, M4). Output in ``experiments/phase-8-m1-audit/``:
+8 (L1), 9 (M2, M4) and 10 (N1, N4, N5, N7). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
@@ -24,7 +24,9 @@ later audit does not pass, the set stays and the report says first that it must 
 only with a ``run.json`` that has ``"passes": true``, and to trade only the opens marked ``open_trades`` (D3.1).
 
 ``resolutions.json``, in the same folder, holds what the issuer or the owner decided (format: ``src/fund_audit.py``). This
-program reads it and never writes it. While a decision is missing, its case stays "doubtful" and the fund does not pass.
+program reads it and never writes it. It must be the one of the last commit, and so must ``issuer-payments.json`` if it exists: if
+not, the audit stops before any file of data is opened (N7). While a decision is missing, its case stays "doubtful" and the fund
+does not pass.
 The audit can be run again after adding decisions; the download cannot.
 
 Usage (repo root)::
@@ -63,6 +65,7 @@ from src.validation import assert_no_holdout  # noqa: E402
 
 OUT = REPO_ROOT / "experiments" / "phase-8-m1-audit"
 RESOLUTIONS = "resolutions.json"
+ISSUER_PAYMENTS = "issuer-payments.json"
 DOWNLOAD = "download.json"
 AUDITED = "phase8_m1_audited"
 WITNESS = "witness.json"
@@ -77,6 +80,14 @@ def committed(path: Path, repo: Path) -> bytes | None:
     """The bytes of a file in the last commit; None if it is not there."""
     done = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path.relative_to(repo).as_posix()}"], capture_output=True)
     return done.stdout if done.returncode == 0 else None
+
+
+def as_committed(path: Path, repo: Path) -> bytes | None:
+    """N7: the bytes of a file of decisions or records, which must be the ones of the last commit; None if it is in neither."""
+    raw = path.read_bytes() if path.exists() else None
+    if raw != committed(path, repo):
+        raise dl.Refused(f"{path.name} is not the one of the last commit: commit it first (N7)")
+    return raw
 
 
 def check_download(folder: Path, record: bytes | None, name: str = DOWNLOAD) -> None:
@@ -195,12 +206,13 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
     path, audited = out / RESOLUTIONS, data / AUDITED
     try:
         commit = dl.code_commit()
+        raw = as_committed(path, repo) or b"{}"
+        as_committed(out / ISSUER_PAYMENTS, repo)
         funds, rate, manifest = load(data / dl.FOLDER, committed(out / DOWNLOAD, repo))
         record = committed(out / WITNESS, repo)
         witnesses, witness_files = load_witness(data / WITNESS_FOLDER, record)
         if record is None and ((out / WITNESS).exists() or (data / WITNESS_FOLDER).exists()):
             print(f"  NOTE: {WITNESS} is not committed, so the third witness is not used (H1)")
-        raw = path.read_bytes() if path.exists() else b"{}"
         report, final = fa.audit_all(funds, rate, json.loads(raw), witnesses, witness_files)
         blobs = as_files(final) if report["passes"] else {}
         if report["passes"]:
@@ -215,9 +227,7 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
         if save:
             if not report["passes"]:
                 raise dl.Refused("M1 does not pass: its prices are not saved (E2.3)")
-            run = committed_run(texts, facts, out, repo)
-            if committed(path, repo) != raw:                            # F4, R4
-                raise dl.Refused(f"{RESOLUTIONS} is not the one of the last commit: commit it first")
+            run = committed_run(texts, facts, out, repo)                # F4, R4: as_committed already checked the resolutions
             if not audited.exists():
                 save_audited(blobs, audited, sleep)
             run |= {"saved_utc": dl.utc_now(), "saved_with_commit": commit}

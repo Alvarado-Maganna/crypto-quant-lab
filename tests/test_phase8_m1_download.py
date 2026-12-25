@@ -204,6 +204,7 @@ def test_healthy_download_then_audit(place, capsys, caplog):
     assert json.loads((out / "results.json").read_text())["passes"] is False
     years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
     (out / "resolutions.json").write_text(json.dumps({"issuer_years": years}), encoding="utf-8")
+    commit_resolutions(place)
     assert ra.main(data=place / "data", out=out, repo=place) == 0
     assert json.loads((out / "results.json").read_text())["passes"] is True
     # nothing secret or late anywhere: files, screen, log records, report
@@ -649,12 +650,19 @@ def audit(place, save=False, sleep=lambda s: None, **changed):
     if not save or changed:
         years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
         (out / "resolutions.json").write_text(json.dumps({"issuer_years": years} | changed), encoding="utf-8")
+        commit_resolutions(place)
     return ra.main(["--save"] if save else [], data=place / "data", out=out, repo=place, sleep=sleep)
+
+
+def commit_resolutions(place):
+    """N7: the audit asks for them in the last commit."""
+    git(place, "add", "audit/resolutions.json")
+    git(place, "commit", "-q", "--allow-empty", "-m", "resolutions")
 
 
 def commit_report(place):
     git(place, "add", "audit")
-    git(place, "commit", "-q", "-m", "report")
+    git(place, "commit", "-q", "--allow-empty", "-m", "report")
 
 
 def files_of(folder):
@@ -714,7 +722,7 @@ def another_result():
     event = {"fund": "EFA", "date": record["payments"][0]["date"], "dividend": 0.4321, "split": 1} | WHO
     years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
     return {"events": [event | {"cause": "issuer year"}], "confirmations": [event | {"by": "owner"}],
-            "issuer_years": years + [record]}
+            "issuer_years": [e for e in years if (e["fund"], e["year"]) != ("EFA", 2013)] + [record]}
 
 
 def test_b2_a_saved_set_is_never_replaced(got, capsys):
@@ -856,6 +864,7 @@ def test_f4_r4_save_needs_the_committed_resolutions(got, capsys, change):
         commit_report(got)
         path.write_text(text)
     else:
+        git(got, "rm", "-q", "--cached", "audit/resolutions.json")
         git(got, "add", "audit/report.md", "audit/results.json", "audit/run.json")
         git(got, "commit", "-q", "-m", "report without the decisions")
     assert audit(got, save=True) == 2 and "resolutions.json is not the one" in capsys.readouterr().out
@@ -1105,12 +1114,37 @@ def test_the_audit_reads_only_the_data_that_were_committed(got, capsys, monkeypa
     assert {n: b for n, b in files_of(got / "audit").items()} == report
 
 
+@pytest.mark.parametrize("name", ["resolutions.json", "issuer-payments.json"])
+def test_n7_a_record_that_is_not_in_the_last_commit_stops_the_audit_before_any_price(got, capsys, monkeypatch, name):
+    out = got / "audit"
+    (out / "resolutions.json").write_text("{}")
+    commit_resolutions(got)
+    opened = []
+
+    def stop(*args):
+        opened.append(1)
+        raise dl.Refused("the data would be opened here")
+    monkeypatch.setattr(ra, "load", stop)
+    run = lambda: (opened.clear(), ra.main(data=got / "data", out=out, repo=got))[1]                       # noqa: E731
+    assert run() == 2 and opened                                        # all in order: it goes on to the data
+    (out / name).write_text('{"funds": {}, "x": 1}' if name.startswith("issuer") else '{"gaps": []}')
+    for _ in range(2):
+        assert run() == 2 and not opened and f"{name} is not the one of the last commit" in capsys.readouterr().out
+        git(got, "add", f"audit/{name}")                                # added is not committed
+    git(got, "commit", "-q", "-m", "x")
+    assert run() == 2 and opened
+    (out / name).unlink()                                               # in the commit and not on the disk
+    capsys.readouterr()
+    assert run() == 2 and not opened and name in capsys.readouterr().out
+
+
 def test_the_audit_refuses_resolutions_that_are_not_well_written(place, capsys):
     assert download(place, FakeSession()) == 0
     out = place / "audit"
     register(place)
     for text in ("{", json.dumps({"days": [{"fund": "SPY"}]})):
         (out / "resolutions.json").write_text(text)
+        commit_resolutions(place)
         assert ra.main(data=place / "data", out=out, repo=place) == 2 and len(list(out.iterdir())) == 2
 
 
