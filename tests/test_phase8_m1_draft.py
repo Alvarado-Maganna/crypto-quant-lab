@@ -1,4 +1,5 @@
-"""The draft of the resolutions of Phase 8 M1 (addendum 9, M2 to M6, and addendum 10, N1, N4 and N6), with invented payments. It adds nothing without a record."""
+"""The draft of the resolutions of Phase 8 M1 (addenda 9, M2 to M6, 10, N1, N4 and N6, and 11, P2), with invented payments.
+It adds nothing without a record."""
 import json
 from datetime import date
 
@@ -48,7 +49,7 @@ def named(draft):
 
 FOUR = ("SPY", "EFA", "EEM", "IEF")
 EVERY = {("issuer_years", f, y) for f in FOUR for y in range(2006, 2026)}
-FIXED = {("issuer_years", f, y) for f in ("DBC", "GLD") for y in (2008, 2020)} | {("gaps", "DBC", "2018-12-24"), ("gaps", "DBC", "2022-12-19")} | {
+FIXED = {("issuer_years", "GLD", y) for y in (2008, 2020)} | {("issuer_years", "DBC", y) for y in range(2006, 2023)} | {("gaps", "DBC", "2018-12-24"), ("gaps", "DBC", "2022-12-19")} | {
     ("issuer_totals", "VNQ", d) for d in ("2008-01-31", "2009-01-31", "2020-01-31", "2021-01-31")}
 
 
@@ -82,7 +83,7 @@ def test_the_fixed_records_are_the_ones_of_the_prompt():
     sec = "https://www.sec.gov/Archives/edgar/data/"
     first, second = (next(e for e in draft["issuer_years"] if (e["fund"], e["year"]) == ("DBC", y)) for y in (2008, 2020))
     gold = [e for e in draft["issuer_years"] if e["fund"] == "GLD"]
-    assert first["payments"] == [{"date": "2008-12-15", "amount": 0.34}] and "2008-12-17" in first["reason"] and "derived" in first["reason"]
+    assert first["payments"] == [{"date": "2008-12-15", "amount": 0.34, "decimals": 2}] and "2008-12-17" in first["reason"] and "derived" in first["reason"]
     assert "000119312509035871" in first["source"] and second["payments"] == [] and "000156459021009012" in second["source"]
     long, short = draft["gaps"]
     assert (long["from"], short["from"]) == ("2008-12-15", "2019-12-23")
@@ -103,11 +104,31 @@ def test_the_fixed_records_are_the_ones_of_the_prompt():
     assert all(e["by"] == "issuer" for es in draft.values() for e in es)
 
 
+def test_p2_every_year_of_dbc_is_the_one_of_the_prompt():
+    draft, left, _ = dr.make_draft(results({"DBC": ["2008", "2020"]}), {"funds": {}})
+    sec = "https://www.sec.gov/Archives/edgar/data/1328237/"
+    k2008, k2010, k2013 = "000119312509035871/d10k.htm", "000119312511049988/d10k.htm", "000119312514080467/d643148d10k.htm"
+    k2018, k2020, k2022 = ("000156459019005072/dbc-10k_20181231.htm", "000156459021009012/dbc-10k_20201231.htm",
+                           "000156459023002358/dbc-10k_20221231.htm")
+    paid = {2006: ("2006-12-18", 0.61, 2, k2008), 2007: ("2007-12-17", 0.76, 2, k2008), 2008: ("2008-12-15", 0.34, 2, k2008),
+            2018: ("2018-12-24", 0.18853, 5, k2018), 2019: ("2019-12-23", 0.25383, 5, k2020), 2022: ("2022-12-19", 0.14467, 5, k2022)}
+    nothing = {2009: k2010, 2010: k2010, 2011: k2013, 2012: k2013, 2013: k2013, 2014: k2018, 2015: k2018, 2016: k2018, 2017: k2018,
+               2020: k2020, 2021: k2022}
+    found = {e["year"]: e for e in draft["issuer_years"]}
+    assert set(found) == set(range(2006, 2023)) == set(paid) | set(nothing) and not left
+    for y, (when, amount, decimals, source) in paid.items():
+        assert found[y]["payments"] == [{"date": when, "amount": amount, "decimals": decimals}] and "derived" in found[y]["reason"]
+        assert found[y]["source"].endswith(sec + source)
+    for y, source in nothing.items():
+        assert found[y]["payments"] == [] and found[y]["source"].endswith(sec + source) and str(y) in found[y]["reason"]
+    assert [y for y in found if "does not say expressly that it was the only one" in found[y]["reason"]] == [2022]
+
+
 def test_m3_the_edges_of_the_gaps_of_dbc_come_from_their_record_dates():
     assert [dr.ex_date(d) for d in ("2018-12-26", "2019-12-24", "2022-12-20")] == ["2018-12-24", "2019-12-23", "2022-12-19"]
     other = {"DBC": ["2008-12-15 2018-12-21", "2019-12-23 2023-12-18"]}
     draft, left, _ = dr.make_draft(results(other), {"funds": {}})       # other dates than the ones that were read
-    assert not any(draft.values()) and len(left) == 2
+    assert not draft["gaps"] and len(left) == 2
 
 
 def test_n6_the_split_of_eem():
@@ -143,8 +164,8 @@ def test_a_date_that_the_table_does_not_cover_is_left_without_a_record():
 
 def test_nothing_without_a_record_is_added():
     assert dr.make_draft(results({}), record())[0] == {k: [] for k in fa.RESOLUTION_KEYS}
-    draft, left, _ = dr.make_draft(results({"SPY": ["2008"], "VNQ": ["2009"], "GLD": ["2009"], "DBC": ["2018"]}), {"funds": {}})
-    assert not any(draft.values()) and len(left) == 23
+    draft, left, _ = dr.make_draft(results({"SPY": ["2008"], "VNQ": ["2009"], "GLD": ["2009"], "DBC": ["2023"]}), {"funds": {}})
+    assert named(draft) == {("issuer_years", "DBC", y) for y in range(2006, 2023)} and len(left) == 23
     done = {"funds": {"SPY": {"doubtful": [{"date": "2008-01-02", "what": "close", "why": "A7, step 3"},
                                            {"date": "2010", "what": "issuer", "why": "payments differ from the record of the issuer"}],
                               "issuer_years_checked": [y for y in range(2006, 2026) if y != 2015]}}}
@@ -181,7 +202,7 @@ def test_the_draft_of_the_committed_result_covers_the_28_cases_and_the_new_years
               for f, x in ends.items()}
     draft, left, gaps = dr.make_draft(committed, record(**tables))
     assert not left and len(gaps) == 10 and not any("WARNING" in x for x in gaps)
-    assert {k: len(v) for k, v in draft.items() if v} == {"events": 1, "issuer_years": 84, "issuer_totals": 4, "gaps": 12}
+    assert {k: len(v) for k, v in draft.items() if v} == {"events": 1, "issuer_years": 99, "issuer_totals": 4, "gaps": 12}
 
 
 # --- the whole way: invented payments, the draft, and the whole audit ---------------------------------
@@ -207,8 +228,8 @@ def invented():
     for a, b, total in (t for x, _ in dr.VNQ_TOTALS.values() for t in x):
         inside = [d for d in vnq if a <= d <= b]
         vnq |= {d: round(total / len(inside), 6) for d in inside}
-    dbc = {"2006-12-18": 0.5, "2007-12-17": 0.6, "2008-12-15": 0.34, "2018-12-24": 0.2, "2019-12-23": 0.25, "2022-12-19": 0.15,
-           "2023-12-18": 0.9, "2024-12-23": 0.8}
+    dbc = {dr.ex_date(record): float(amount) for amount, record, _ in dr.DBC_PAID.values()} | {"2023-12-18": 0.9, "2024-12-23": 0.8}
+    dbc["2006-12-18"] = 0.6149                                          # P2: the document says 0.61
     efa = {"2006-12-21": 0.9, "2007-12-24": 1.1} | {after(f"{y}-{m}-20"): 0.5 for y in range(2008, 2026) for m in ("06", "12") if (y, m) != (2025, "12")}
     funds = {"EFA": paying("EFA", efa), "EEM": eem(3.0003), "VNQ": paying("VNQ", vnq), "IEF": paying("IEF", monthly | december), "DBC": paying("DBC", dbc)}
     return funds | {"SPY": fresh("SPY")}
@@ -227,10 +248,11 @@ def test_the_whole_draft_with_invented_payments_passes_the_whole_audit():
     draft, left, gaps = dr.make_draft(json.loads(json.dumps(first)), tables_of(funds))
     assert not left and not first["passes"] and any(x["fund"] == "IEF" for x in draft["gaps"]) and any(x["fund"] == "EFA" for x in draft["gaps"])
     assert named(draft) >= EVERY | FIXED | {("events", "EEM", "2008-07-24")}
+    fa.check_the_two_records(fa.read_resolutions(json.loads(json.dumps(draft))), tables_of(funds))                             # P4
     report, _ = fa.audit_all(all_funds(**funds), make_rate(), json.loads(json.dumps(draft)))
     assert report["passes"], [(f, r["failures"], r["doubtful"]) for f, r in report["funds"].items() if not r["passes"]]
     text = fa.report_markdown(report)
-    assert "Cases: 0." in text and "addenda 1 to 10" in text and fa.WEAKER_UNITS in text and fa.WEAKER_TOTALS in text
+    assert "Cases: 0." in text and "addenda 1 to 11" in text and fa.WEAKER_ROUNDED in text and fa.WEAKER_UNITS in text and fa.WEAKER_TOTALS in text
     # one payment of the issuer that differs in 2010 is seen by the same way
     tables = tables_of(funds)
     paid = next(p for p in tables["funds"]["EFA"]["payments"] if p["ex_date"][:4] == "2010")

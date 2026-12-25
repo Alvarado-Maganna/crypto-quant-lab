@@ -1,7 +1,8 @@
 """Writes a draft of the resolutions of Phase 8, M1, from the records of the issuers. No network, no price, no amount of Tiingo
 or Yahoo.
 
-Rules: addendum 9 (M2 to M6), addendum 10 (N1, N4 and N6) and A8 of the rules. It reads two files of ``experiments/phase-8-m1-audit/``:
+Rules: addendum 9 (M2 to M6), addendum 10 (N1, N4 and N6), addendum 11 (P2) and A8 of the rules. It reads two
+files of ``experiments/phase-8-m1-audit/``:
 
 - ``results.json``, of the last audit: only the cases that wait for an issuer (``doubtful``) and
   the years already checked;
@@ -12,6 +13,7 @@ has a record:
 
 - every year of those four funds, from 2006 to 2025 (N1), and their gaps, if the table of the issuer covers all the dates. A gap
   with a payment inside is not confirmed: the draft says it and adds nothing;
+- every year of DBC from 2006 to 2022 (P2), with how many decimals its document gives for each amount;
 - the pending cases of DBC, GLD and VNQ and the split of EEM, whose records are written here with their source. Claude read them
   in a chat with the owner, and this program does not open them.
 
@@ -41,16 +43,28 @@ from src.data.funds import error_place  # noqa: E402
 FOLDER = REPO_ROOT / "experiments" / "phase-8-m1-audit"
 PAYMENTS, RESULTS, DRAFT = "issuer-payments.json", "results.json", "resolutions-draft.json"
 WRITTEN = "2026-12-24"                                                  # the day of addendum 9 and of its records
-WRITTEN_10 = "2026-12-25"                                               # the day of addendum 10 and of its records
+WRITTEN_10 = "2026-12-25"                                               # the day of addenda 10 and 11 and of their records
 GAP = re.compile(r"long gap without payments since (\d{4}-\d{2}-\d{2})")
 
 SPLIT_SOURCE = ("Factor: letter of iShares, Inc. to the SEC, 2008-10-27, "
                 "https://sec.gov/Archives/edgar/data/930667/000119312508216881/0001193125-08-216881.txt. "
                 "Day: notice 08-158 of CME Clearing")
-DBC_2008_RECORD_DATE = "2008-12-17"
-DBC_2008 = "10-K of 2008, https://www.sec.gov/Archives/edgar/data/1328237/000119312509035871/d10k.htm"
 SEC = "https://www.sec.gov/Archives/edgar/data/"
+DBC_2008 = f"10-K of 2008, {SEC}1328237/000119312509035871/d10k.htm"
+DBC_2010 = f"10-K of 2010, {SEC}1328237/000119312511049988/d10k.htm"
+DBC_2013 = f"10-K of 2013, {SEC}1328237/000119312514080467/d643148d10k.htm"
+DBC_2018 = f"10-K of 2018, {SEC}1328237/000156459019005072/dbc-10k_20181231.htm"
 DBC_2020 = f"10-K of 2020, {SEC}1328237/000156459021009012/dbc-10k_20201231.htm"
+DBC_2022 = f"10-K of 2022, {SEC}1328237/000156459023002358/dbc-10k_20221231.htm"
+
+# P2. The years of DBC with a payment: {year: (amount, with the decimals of the document; record date; source)}
+DBC_PAID = {2006: ("0.61", "2006-12-20", DBC_2008), 2007: ("0.76", "2007-12-19", DBC_2008), 2008: ("0.34", "2008-12-17", DBC_2008),
+            2018: ("0.18853", "2018-12-26", DBC_2018), 2019: ("0.25383", "2019-12-24", DBC_2020),
+            2022: ("0.14467", "2022-12-20", DBC_2022)}
+# P2. The years for which its reports say that nothing was paid: {year: source}
+DBC_NOTHING = ({y: DBC_2010 for y in (2009, 2010)} | {y: DBC_2013 for y in (2011, 2012, 2013)}
+               | {y: DBC_2018 for y in (2014, 2015, 2016, 2017)} | {2020: DBC_2020, 2021: DBC_2022})
+DBC_ONLY_ONE = "The report of 2022 describes one distribution that year, and it does not say expressly that it was the only one"
 
 # The two long gaps of DBC: {(from, to): (record dates that give an edge, what the records say, source)}
 DBC_GAPS = {
@@ -58,14 +72,12 @@ DBC_GAPS = {
         {"2018-12-24": "2018-12-26"},
         "The records show no distribution from 2009 to 2017. The one of 2018 has the record date 2018-12-26, which gives the ex-date "
         "2018-12-24 (M3)",
-        f"10-K of 2010, {SEC}1328237/000119312511049988/d10k.htm; 10-K of 2013, {SEC}1328237/000119312514080467/d643148d10k.htm; "
-        f"10-K of 2018, {SEC}1328237/000156459019005072/dbc-10k_20181231.htm"),
+        f"{DBC_2010}; {DBC_2013}; {DBC_2018}"),
     ("2019-12-23", "2022-12-19"): (
         {"2019-12-23": "2019-12-24", "2022-12-19": "2022-12-20"},
         "The records show no distribution in 2020 and 2021. The one of 2019 has the record date 2019-12-24 and the one of 2022 has "
-        "2022-12-20, which give the ex-dates 2019-12-23 and 2022-12-19 (M3). The report of 2022 describes one distribution that year, "
-        "and it does not say expressly that it was the only one",
-        f"{DBC_2020}; 10-K of 2022, {SEC}1328237/000156459023002358/dbc-10k_20221231.htm"),
+        f"2022-12-20, which give the ex-dates 2019-12-23 and 2022-12-19 (M3). {DBC_ONLY_ONE}",
+        f"{DBC_2020}; {DBC_2022}"),
 }
 # M5 and N4: {year: (fiscal years read, source)}
 GLD_YEARS = {
@@ -104,9 +116,10 @@ def pending(results: dict) -> list[dict]:
 
 
 def new_years(results: dict) -> list[dict]:
-    """N1: the years of the four funds that no audit asked for yet, as cases. Not the ones that are already checked."""
+    """N1 and P2: the years of the four funds and of DBC that no audit asked for yet, as cases. Not the ones that are already checked."""
     asked = {(c["fund"], c["date"]) for c in pending(results)}
-    return [{"fund": f, "date": str(y), "what": "issuer", "why": fa.NOT_CHECKED} for f in fa.EVERY_YEAR_FUNDS if f in results["funds"]
+    return [{"fund": f, "date": str(y), "what": "issuer", "why": fa.NOT_CHECKED} for f in (*fa.EVERY_YEAR_FUNDS, fa.ROUNDED_FUND)
+            if f in results["funds"]
             for y in fa.issuer_years(f) if (f, str(y)) not in asked and y not in results["funds"][f].get("issuer_years_checked", [])]
 
 
@@ -143,12 +156,15 @@ def resolve(case: dict, table: Table | None) -> tuple[str, list[dict]] | str:
     fund, date, why = case["fund"], case["date"], case["why"]
     if case["what"] == "issuer" and why == fa.NOT_CHECKED:
         year = {"fund": fund, "year": int(date)}
-        if (fund, date) == ("DBC", "2008"):
-            when = ex_date(DBC_2008_RECORD_DATE)
-            return "issuer_years", [year | {"payments": [{"date": when, "amount": 0.34}]} | issuer(
-                f"The record gives the record date, {DBC_2008_RECORD_DATE}. The ex-date is derived from it (M3)", DBC_2008)]
-        if (fund, date) == ("DBC", "2020"):
-            return "issuer_years", [year | {"payments": []} | issuer("The record says that nothing was distributed in 2020", DBC_2020)]
+        if fund == fa.ROUNDED_FUND and int(date) in DBC_PAID:           # P2
+            amount, record, source = DBC_PAID[int(date)]
+            paid = {"date": ex_date(record), "amount": float(amount), "decimals": len(amount.split(".")[1])}
+            return "issuer_years", [year | {"payments": [paid]} | issuer(
+                f"The record gives the record date, {record}. The ex-date is derived from it (M3)"
+                + (f". {DBC_ONLY_ONE}" if date == "2022" else ""), source, WRITTEN_10)]
+        if fund == fa.ROUNDED_FUND and int(date) in DBC_NOTHING:
+            return "issuer_years", [year | {"payments": []} | issuer(
+                f"The record says that nothing was distributed in {date}", DBC_NOTHING[int(date)], WRITTEN_10)]
         if fund == fa.NO_PAYMENT_FUND and date in GLD_YEARS:
             fiscal, source = GLD_YEARS[date]
             return "issuer_years", [year | {"payments": [], "fiscal_years": fiscal} | issuer(
@@ -162,7 +178,8 @@ def resolve(case: dict, table: Table | None) -> tuple[str, list[dict]] | str:
         if not table.covers_year(int(date)):
             return "the table of the issuer does not cover the whole year"
         paid = [{"date": fa.iso(d), "amount": v} for d, v in table.payments if d.year == int(date)]
-        units = " The amounts are as the table shows them: the audit decides their units before the split (M2)" if fund == "EEM" else ""
+        units = (" The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)"
+                 if fund == fa.UNITS_FUND else "")
         until = f" until {fa.iso(fa.END)}" if int(date) == fa.END.year else ""
         return "issuer_years", [year | {"payments": paid} | issuer(
             f"All the payments of that year{until} in the table of distributions of the issuer.{units}", table.source, table.decided_on)]
@@ -242,7 +259,7 @@ def main(*, folder: Path = FOLDER) -> int:
     except Exception as error:                                          # noqa: BLE001 (a damaged file)
         print(f"STOPPED, nothing was written: {error_place(error)}")
         return 1
-    print(f"Draft written in {DRAFT}. It has the pending cases and the years of N1, not what resolutions.json already has.")
+    print(f"Draft written in {DRAFT}. It has the pending cases and the years of N1 and P2, not what resolutions.json already has.")
     for kind, entries in draft.items():
         for e in entries:
             print(f"  {kind}: {e['fund']} {e.get('year') or e.get('date') or e['from'] + ' to ' + e['to']}")
