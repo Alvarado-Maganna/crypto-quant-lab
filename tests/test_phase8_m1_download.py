@@ -144,6 +144,16 @@ def everything_written(place):
     return "\n".join(out)
 
 
+def register(place):
+    """Commit ``download.json`` for the data that are now in ``place``, as it was done with the real ones."""
+    folder, out = place / "data" / dl.FOLDER, place / "audit"
+    out.mkdir(exist_ok=True)
+    files = json.loads((folder / "manifest.json").read_text())["files"]
+    (out / ra.DOWNLOAD).write_text(json.dumps({"manifest_sha256": ra.sha256(folder / "manifest.json"), "files": files}))
+    git(place, "add", f"audit/{ra.DOWNLOAD}")
+    git(place, "commit", "-q", "--allow-empty", "-m", "data")
+
+
 def assert_nothing_saved(place):
     assert [p.name for p in (place / "data").iterdir()] == [dl.LOG]
 
@@ -189,11 +199,12 @@ def test_healthy_download_then_audit(place, capsys, caplog):
         assert ("Authorization" in headers) is url.startswith("https://api.tiingo.com/") and KEY not in url + str(params)
     # the audit reads those files; without the record of the issuer nothing passes, and with it everything does
     out = place / "audit"
-    assert ra.main(data=place / "data", out=out) == 0
+    register(place)
+    assert ra.main(data=place / "data", out=out, repo=place) == 0
     assert json.loads((out / "results.json").read_text())["passes"] is False
     years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
     (out / "resolutions.json").write_text(json.dumps({"issuer_years": years}), encoding="utf-8")
-    assert ra.main(data=place / "data", out=out) == 0
+    assert ra.main(data=place / "data", out=out, repo=place) == 0
     assert json.loads((out / "results.json").read_text())["passes"] is True
     # nothing secret or late anywhere: files, screen, log records, report
     printed = capsys.readouterr()
@@ -570,6 +581,7 @@ def test_d1_5_another_kind_of_event_is_saved_apart_and_reported(place, capsys):
     assert manifest["funds"]["SPY"]["yahoo"]["other_events"] == {}
     text = capsys.readouterr().out
     assert "1 event(s) of another kind (capitalGains)" in text and LATE not in text + everything_written(place)
+    register(place)
     assert audit(place) == 0
     assert "capitalGains, 1: 2012-12-20" in (place / "audit" / "report.md").read_text()
 
@@ -630,14 +642,14 @@ def test_l6_a_cut_after_saving_does_not_say_that_nothing_was_saved(place, monkey
 
 # --- addendum, B2: the audited prices -----------------------------------------------------------------
 
-def audit(place, save=False, **changed):
+def audit(place, save=False, sleep=lambda s: None, **changed):
     """Run the audit with the record of the issuer; ``changed`` adds or replaces lists of resolutions."""
     out = place / "audit"
     out.mkdir(exist_ok=True)
     if not save or changed:
         years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
         (out / "resolutions.json").write_text(json.dumps({"issuer_years": years} | changed), encoding="utf-8")
-    return ra.main(["--save"] if save else [], data=place / "data", out=out, repo=place)
+    return ra.main(["--save"] if save else [], data=place / "data", out=out, repo=place, sleep=sleep)
 
 
 def commit_report(place):
@@ -663,6 +675,7 @@ def ready(tmp_path_factory):
     with pytest.MonkeyPatch.context() as m:
         m.setattr(dl, "code_commit", lambda *a: "0" * 40)
         assert download(folder, FakeSession()) == 0
+    register(folder)
     return folder
 
 
@@ -744,13 +757,14 @@ def test_e2_3_save_refuses_if_something_changed_after_the_report(got, capsys, ch
         manifest = json.loads((folder / "manifest.json").read_text())
         manifest["files"]["tiingo_SPY.parquet"]["sha256"] = ra.sha256(folder / "tiingo_SPY.parquet")
         (folder / "manifest.json").write_text(json.dumps(manifest))
+        register(got)
     elif change == "resolutions":                                       # one space more: the same report too
         out.write_text(out.read_text() + " ")
     elif change == "result":
         more = another_result()
     before = files_of(got / "audit")
     assert audit(got, save=True, **more) == 2
-    assert ("does not give" if change == "report" else "are not the ones") in capsys.readouterr().out
+    assert ("does not give" if change == "report" else "are not the ones of the committed report") in capsys.readouterr().out
     assert not (got / "data" / ra.AUDITED).exists()
     assert {n: b for n, b in files_of(got / "audit").items() if n != "resolutions.json"} == {
         n: b for n, b in before.items() if n != "resolutions.json"}
@@ -765,6 +779,7 @@ def test_e2_2_a_wrong_amount_is_not_saved_and_can_be_corrected(got):
     manifest = json.loads((folder / "manifest.json").read_text())
     manifest["files"]["yahoo_events_EFA.parquet"]["sha256"] = ra.sha256(folder / "yahoo_events_EFA.parquet")
     (folder / "manifest.json").write_text(json.dumps(manifest))
+    register(got)
     true = BASE["EFA"]["events"][ex][0]
     event = {"fund": "EFA", "date": fa.iso(ex), "dividend": 10 * true, "split": 1, "cause": "sources differ"} | WHO
     assert audit(got, events=[event]) == 0 and run_json(got)["passes"] is False
@@ -779,6 +794,7 @@ def test_e2_2_a_wrong_amount_is_not_saved_and_can_be_corrected(got):
 def test_b2_one_fund_that_does_not_pass_leaves_all_the_prices_unsaved(place):
     rows = [r for r in TIINGO["IEF"] if r["date"][:10] not in ("2012-05-08", "2012-05-09")]         # two in a row
     assert download(place, FakeSession({("tiingo", "IEF"): rows})) == 0
+    register(place)
     assert audit(place) == 0
     funds = json.loads((place / "audit" / "results.json").read_text())["funds"]
     assert [f for f in funds if not funds[f]["passes"]] == ["IEF"]
@@ -802,6 +818,50 @@ def test_b2_a_failure_while_saving_leaves_nothing_and_shows_no_price(got, monkey
     printed = capsys.readouterr()
     assert LATE not in printed.out + printed.err and "OSError" in printed.out
     assert audit(got, save=True) == 0 and (got / "data" / ra.AUDITED).exists()
+
+
+@pytest.mark.parametrize("blocked, code", [(2, 0), (99, 1)], ids=["for a moment", "always"])
+def test_a_folder_that_windows_blocks_is_tried_again(got, monkeypatch, capsys, blocked, code):
+    """The second attempt of the download ended because Windows did not allow the folder to be renamed."""
+    assert audit(got) == 0
+    commit_report(got)
+    before, real, tries, waits = files_of(got / "audit"), ra.os.replace, [], []
+
+    def replace(a, b):
+        tries.append(a)
+        if len(tries) <= blocked:
+            raise PermissionError(f"price {LATE_PRICE}")
+        real(a, b)
+    with monkeypatch.context() as m:
+        m.setattr(ra.os, "replace", replace)
+        assert audit(got, save=True, sleep=waits.append) == code
+    names = {p.name for p in (got / "data").iterdir()}
+    if code == 0:
+        assert len(waits) == 2 and names == {dl.FOLDER, dl.LOG, ra.AUDITED}
+        assert set(run_json(got)["audited_files"]) == set(files_of(got / "data" / ra.AUDITED))
+    else:                                                       # it gives up after some seconds, with nothing half done
+        assert len(waits) == 5 and sum(waits) < 60 and names == {dl.FOLDER, dl.LOG} and files_of(got / "audit") == before
+    printed = capsys.readouterr()
+    assert LATE not in printed.out + printed.err
+
+
+@pytest.mark.parametrize("change", ["edited", "never committed"])
+def test_f4_r4_save_needs_the_committed_resolutions(got, capsys, change):
+    """The case of R4: the report and run.json are committed, and the resolutions are not."""
+    assert audit(got) == 0
+    path = got / "audit" / "resolutions.json"
+    if change == "edited":                                      # an older text is in the commit
+        text = path.read_text()
+        path.write_text("{}")
+        commit_report(got)
+        path.write_text(text)
+    else:
+        git(got, "add", "audit/report.md", "audit/results.json", "audit/run.json")
+        git(got, "commit", "-q", "-m", "report without the decisions")
+    assert audit(got, save=True) == 2 and "resolutions.json is not the one" in capsys.readouterr().out
+    assert not (got / "data" / ra.AUDITED).exists()
+    commit_report(got)
+    assert audit(got, save=True) == 0
 
 
 def test_b2_a_damaged_saved_set_is_refused(got):
@@ -1000,20 +1060,58 @@ def test_first_and_last_row_are_checked_and_written_down(place, capsys):
 
 
 def test_the_audit_refuses_a_changed_file(place, capsys):
-    assert ra.main(data=place / "data", out=place / "audit") == 2       # nothing downloaded yet
+    assert ra.main(data=place / "data", out=place / "audit", repo=place) == 2       # nothing downloaded yet
     assert download(place, FakeSession()) == 0
+    register(place)
     path = place / "data" / dl.FOLDER / "tiingo_SPY.parquet"
     pd.read_parquet(path).iloc[1:].to_parquet(path)
-    assert ra.main(data=place / "data", out=place / "audit") == 2 and not (place / "audit").exists()
+    capsys.readouterr()
+    assert ra.main(data=place / "data", out=place / "audit", repo=place) == 2
+    assert "tiingo_SPY.parquet" in capsys.readouterr().out and set(files_of(place / "audit")) == {ra.DOWNLOAD}
+
+
+@pytest.mark.parametrize("change", ["not committed", "another file", "file and manifest", "one file more", "one file less"])
+def test_the_audit_reads_only_the_data_that_were_committed(got, capsys, monkeypatch, change):
+    folder, record = got / "data" / dl.FOLDER, got / "audit" / ra.DOWNLOAD
+    assert audit(got) == 0
+    before = files_of(folder)
+    if change == "not committed":
+        git(got, "rm", "-q", "--cached", f"audit/{ra.DOWNLOAD}")
+        git(got, "commit", "-q", "-m", "without it")
+    elif change == "another file":                              # the file on the disk does not count, only the committed one
+        facts = json.loads(record.read_text())
+        facts["files"]["tiingo_SPY.parquet"]["sha256"] = "0" * 64
+        record.write_text(json.dumps(facts))
+        assert audit(got) == 0
+        git(got, "commit", "-q", "-a", "-m", "another")
+    elif change == "file and manifest":                         # both changed together: the manifest alone would not see it
+        path = folder / "tiingo_SPY.parquet"
+        table = pd.read_parquet(path)
+        table.iloc[5, table.columns.get_loc("volume")] += 1
+        table.to_parquet(path)
+        manifest = json.loads((folder / "manifest.json").read_text())
+        manifest["files"][path.name]["sha256"] = ra.sha256(path)
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+    elif change == "one file more":
+        (folder / "more.parquet").write_bytes(b"x")
+    else:
+        (folder / "tiingo_SPY.parquet").unlink()
+    if change in ("not committed", "another file"):
+        assert files_of(folder) == before                       # the audit does not touch the download
+    capsys.readouterr()
+    monkeypatch.setattr(ra.pd, "read_parquet", lambda *a: pytest.fail("a price table was opened"))
+    report = files_of(got / "audit")
+    assert audit(got) == 2 and ra.DOWNLOAD in capsys.readouterr().out
+    assert {n: b for n, b in files_of(got / "audit").items()} == report
 
 
 def test_the_audit_refuses_resolutions_that_are_not_well_written(place, capsys):
     assert download(place, FakeSession()) == 0
     out = place / "audit"
-    out.mkdir()
+    register(place)
     for text in ("{", json.dumps({"days": [{"fund": "SPY"}]})):
         (out / "resolutions.json").write_text(text)
-        assert ra.main(data=place / "data", out=out) == 2 and len(list(out.iterdir())) == 1
+        assert ra.main(data=place / "data", out=out, repo=place) == 2 and len(list(out.iterdir())) == 2
 
 
 def test_the_programs_refuse_code_that_is_not_committed(tmp_path):

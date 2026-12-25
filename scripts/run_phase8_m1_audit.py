@@ -1,14 +1,18 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
-Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3) and
-3 (E2). Output in ``experiments/phase-8-m1-audit/``:
+Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
+3 (E2) and 4 (F1 to F4). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
 
+**Which data it audits.** Only the files whose sha256 are in the last commit, in ``download.json`` of the same folder, which
+was written before the audit. This program never writes in ``data/phase8_m1/``.
+
 **Saving the final prices** is another order, ``--save``, that the owner gives after reading and committing the report (E2.3).
-It works only if the whole M1 passes and the committed report comes out again from the same data and resolutions. It writes
-no new report. The prices go to ``data/phase8_m1_audited/`` (never committed), all or nothing:
+It works only if the whole M1 passes, ``resolutions.json`` is the one of the last commit (F4, R4) and the committed report
+comes out again from the same data and resolutions. It writes no new report. The prices go to
+``data/phase8_m1_audited/`` (never committed), all or nothing:
 ``<fund>.parquet`` (raw open and close, their source, and the factor) and ``events_<fund>.parquet``. Their sha256 go to
 ``run.json``. A saved set is never overwritten: if an audit gives another one, the program refuses and writes nothing. If a
 later audit does not pass, the set stays and the report says first that it must not be used (D3.2). Later steps may use it
@@ -34,6 +38,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -47,10 +52,12 @@ import download_phase8_m1 as dl  # noqa: E402
 import run_power_map as rpm  # noqa: E402  (repository helpers)
 from src import fund_audit as fa  # noqa: E402
 from src.data.funds import error_place  # noqa: E402
+from src.data.order_book import _retry_if_locked  # noqa: E402  (Windows: a folder that another program holds for a moment)
 from src.validation import assert_no_holdout  # noqa: E402
 
 OUT = REPO_ROOT / "experiments" / "phase-8-m1-audit"
 RESOLUTIONS = "resolutions.json"
+DOWNLOAD = "download.json"
 AUDITED = "phase8_m1_audited"
 
 
@@ -58,11 +65,31 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def load(folder: Path) -> tuple[dict, pd.Series, dict]:
-    """``(funds, rate, manifest)``. Every file must have the sha256 written by the download."""
+def committed(path: Path, repo: Path) -> bytes | None:
+    """The bytes of a file in the last commit; None if it is not there."""
+    done = subprocess.run(["git", "-C", str(repo), "show", f"HEAD:{path.relative_to(repo).as_posix()}"], capture_output=True)
+    return done.stdout if done.returncode == 0 else None
+
+
+def check_download(folder: Path, record: bytes | None) -> None:
+    """The files of ``folder`` are exactly those of the committed ``download.json``. Nothing is opened before."""
+    if record is None:
+        raise dl.Refused(f"{DOWNLOAD} is not committed: it says which data are audited")
+    facts = json.loads(record)
+    expected = {n: f["sha256"] for n, f in facts["files"].items()} | {"manifest.json": facts["manifest_sha256"]}
+    found = {p.name: sha256(p) for p in folder.iterdir()}
+    wrong = sorted(n for n in expected.keys() | found.keys() if expected.get(n) != found.get(n))
+    if wrong:
+        raise dl.Refused(f"the data are not the ones of the committed {DOWNLOAD}: {', '.join(wrong)}")
+
+
+def load(folder: Path, record: bytes | None) -> tuple[dict, pd.Series, dict]:
+    """``(funds, rate, manifest)``. Every file must have the sha256 written by the download, and the one of ``record``
+    (the committed ``download.json``)."""
     path = folder / "manifest.json"
     if not path.exists():
         raise dl.Refused(f"there is no complete download in {folder}")
+    check_download(folder, record)
     manifest = json.loads(path.read_text(encoding="utf-8"))
     tables = {}
     for name, facts in manifest["files"].items():
@@ -105,15 +132,15 @@ def refuse_another_set(blobs: dict, folder: Path) -> None:
         raise dl.Refused(f"{folder} has another set of audited prices, and it is never overwritten: the owner decides")
 
 
-def save_audited(blobs: dict, folder: Path) -> None:
-    """All or nothing."""
+def save_audited(blobs: dict, folder: Path, sleep=time.sleep) -> None:
+    """All or nothing. If Windows does not allow the folder to be renamed, it tries again for some seconds."""
     partial = folder.with_name(folder.name + ".partial")
     shutil.rmtree(partial, ignore_errors=True)
     try:
         partial.mkdir(parents=True)
         for name, blob in blobs.items():
             (partial / name).write_bytes(blob)
-        os.replace(partial, folder)
+        _retry_if_locked(lambda: os.replace(partial, folder), sleep=sleep)
     finally:
         shutil.rmtree(partial, ignore_errors=True)
 
@@ -137,14 +164,14 @@ def write_text(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_ROOT) -> int:
+def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_ROOT, sleep=time.sleep) -> int:
     ap = argparse.ArgumentParser(description="Audit of Phase 8, M1")
     ap.add_argument("--save", action="store_true", help="save the final prices of the report that is already committed")
     save = ap.parse_args(argv or []).save
     path, audited = out / RESOLUTIONS, data / AUDITED
     try:
         commit = dl.code_commit()
-        funds, rate, manifest = load(data / dl.FOLDER)
+        funds, rate, manifest = load(data / dl.FOLDER, committed(out / DOWNLOAD, repo))
         raw = path.read_bytes() if path.exists() else b"{}"
         report, final = fa.audit_all(funds, rate, json.loads(raw))
         blobs = as_files(final) if report["passes"] else {}
@@ -159,8 +186,10 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
             if not report["passes"]:
                 raise dl.Refused("M1 does not pass: its prices are not saved (E2.3)")
             run = committed_run(texts, facts, out, repo)
+            if committed(path, repo) != raw:                            # F4, R4
+                raise dl.Refused(f"{RESOLUTIONS} is not the one of the last commit: commit it first")
             if not audited.exists():
-                save_audited(blobs, audited)
+                save_audited(blobs, audited, sleep)
             run |= {"saved_utc": dl.utc_now(), "saved_with_commit": commit}
         else:
             run = {"passes": report["passes"], "commit": commit, "audited_utc": dl.utc_now(), **facts,
@@ -168,7 +197,7 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
         saved = report["passes"] and audited.exists()
         run["audited_files"] = {n: sha256(audited / n) for n in sorted(blobs)} if saved else {}
     except json.JSONDecodeError:
-        print("REFUSED: a JSON file is not well written (resolutions.json, the manifest or run.json)")
+        print("REFUSED: a JSON file is not well written (resolutions.json, download.json, the manifest or run.json)")
         return 2
     except (dl.Refused, fa.ResolutionError) as error:
         print(f"REFUSED: {error}")
