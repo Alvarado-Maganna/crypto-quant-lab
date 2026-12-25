@@ -1,4 +1,4 @@
-"""Addendum 5 of the Phase 8 M1 audit on invented data: the third witness (H2 to H4), H6, and the information that the owner
+"""Addenda 5 and 6 of the Phase 8 M1 audit on invented data: the third witness (H2 to H4, J1 to J7), H6, and the information that the owner
 asked for apart. Each rule has a case that passes and one that does not. The files (H1) are in ``test_phase8_m1_witness.py``.
 """
 import json
@@ -22,13 +22,14 @@ def good_witness(fund="EFA", source="tiingo"):
     return t.loc[t.index <= fa.WITNESS_END, ["open", "close"]].copy()
 
 
-def run(d, witness, fund="EFA", adjusted=None, **res):
+def run(d, witness, fund="EFA", adjusted=None, files=None, **res):
     """The adjusted close of the source is the one of its own closes, unless ``adjusted`` is given."""
     res.setdefault("issuer_years", issuer(fund))
     one = d["tiingo"]
     adjusted = fa.scaled_adjusted_close(loop_adjusted(one["close"], fa.table_events(one)[0]) if adjusted is None else adjusted)
     result, prices, _ = fa.audit_fund(fund, d["tiingo"], d["yahoo"], d["yahoo_events"], ticker=fund, name=NAMES[fund],
-                                      adjusted=adjusted, resolutions=fa.read_resolutions(res), sessions=SESSIONS, witness=witness)
+                                      adjusted=adjusted, resolutions=fa.read_resolutions(res), sessions=SESSIONS, witness=witness,
+                                      witness_files=files)
     return result, prices
 
 
@@ -100,14 +101,63 @@ def test_h2_2_the_exact_limit_of_the_sessions(absent, valid):
     """The days that the witness lacks are not control days here, so only the share of the sessions decides."""
     t, y, w = flat()
     x = third(w.iloc[absent:], t, y.iloc[60:])
-    assert x.valid == {"close": valid, "open": True} and x.found == 1000 - absent
+    assert x.valid == {"close": valid, "open": valid} and x.found == {"close": 1000 - absent, "open": 1000 - absent}
 
 
-@pytest.mark.parametrize("absent, valid", [(10, True), (11, False)])
-def test_h2_2_a_control_day_without_a_price_does_not_agree(absent, valid):
+@pytest.mark.parametrize("field", ["close", "open"])
+@pytest.mark.parametrize("absent, valid", [(50, True), (51, False)])
+def test_j1_coverage_and_agreement_are_measured_apart(field, absent, valid):
+    """Those days are control days. They count in the coverage of their own price, and not against the agreement."""
     t, y, w = flat()
-    w.iloc[:absent, w.columns.get_loc("close")] = np.nan
-    assert third(w, t, y).valid["close"] is valid
+    w.iloc[:absent, w.columns.get_loc(field)] = np.nan
+    x = third(w, t, y)
+    assert x.valid == {"close": True, "open": True} | {field: valid}
+    s = x.summary("EFA")[field]
+    assert (s["control_days"], s["control_days_with_price"], s["agrees"], s["agrees_pct"]) == (1000, 1000 - absent, 1000 - absent, 100.0)
+    assert s["sessions_with_price"] == 1000 - absent and s["sessions_pct"] == (100000 - 100 * absent) / 1000
+
+
+@pytest.mark.parametrize("field, wrong, valid", [("close", 9, True), ("close", 10, False), ("open", 48, True), ("open", 49, False)])
+def test_j1_the_agreement_is_over_the_control_days_with_a_price(field, wrong, valid):
+    """970 days have a price: at most 9 wrong closes (99 % of 970 is 960.3) and 48 wrong opens (95 % is 921.5)."""
+    t, y, w = flat()
+    w.iloc[:30, w.columns.get_loc(field)] = np.nan
+    w.iloc[30:30 + wrong, w.columns.get_loc(field)] = 11.0
+    assert third(w, t, y).valid[field] is valid
+
+
+@pytest.mark.parametrize("absent, valid", [(29, True), (141, True), (142, False)])
+def test_j1_a_perfect_witness_without_some_sessions(absent, valid):
+    """The case of H-1: 2,831 sessions, of which 5 % are 141.55."""
+    assert len(WINDOW) == 2831
+    result, _ = run(dispute(0.005), good_witness().iloc[absent:])
+    assert result["witness"]["close"]["valid"] is valid and result["close_disagreements"] == (0 if valid else 1)
+
+
+def test_j1_all_the_closes_and_very_few_opens():
+    when = ts("2010-03-01")
+    d = spoil(dispute(0.005), "tiingo", [when], 1.02, "open")
+    w = good_witness()
+    w.loc[w.index.difference([when, *WINDOW[:100]]), "open"] = np.nan   # the few that it has are right
+    result, _ = run(d, w)
+    assert result["witness"]["close"]["valid"] and not result["witness"]["open"]["valid"]
+    assert result["witness"]["open"]["agrees_pct"] == 100.0
+    assert {e["what"]: e["resolution"] for e in result["disagreements"]} == {"close": "witness: yahoo", "open": "doubtful"}
+
+
+def test_j1_without_a_price_on_any_control_day_it_is_not_valid():
+    t, y, w = flat()
+    y.iloc[:990] = 11.0                                                 # 10 control days, and the witness lacks them
+    assert third(w.iloc[:990], t, y).valid == {"close": False, "open": False}
+
+
+def test_j1_the_days_that_it_lacks_are_the_ones_in_dispute():
+    days = SESSIONS[1000:1060]
+    d = spoil(fresh(), "tiingo", days, 1.006)
+    result, prices = run(d, good_witness().drop(days))
+    w = result["witness"]
+    assert w["close"]["valid"] and w["settled"]["close"] == 0 and w["close"]["disputes"]["no price"]["days"] == 60
+    assert result["close_disagreements"] == 60 and result["failures"] and (prices["close_source"] == "tiingo").all()
 
 
 @pytest.mark.parametrize("field, size, agrees", [("close", 0.02, True), ("close", 0.03, False), ("open", 0.05, True), ("open", 0.06, False)])
@@ -183,8 +233,9 @@ def test_h2_4_a_bad_witness_settles_nothing_even_if_it_is_right_on_the_days_in_d
     w.loc[SESSIONS[100:140], "close"] *= 1.05                   # 40 control days of some 2,770: more than 1 %
     result, prices = run(d, w)
     assert result["witness"]["close"]["disputes"]["yahoo"]["days"] == 60 and not result["witness"]["close"]["valid"]
-    assert (result["failures"], result["doubtful"], result["close_disagreements"]) == \
-        (first["failures"], first["doubtful"], first["close_disagreements"]) and first["failures"]
+    days_of = lambda r: [(x["date"], x["what"]) for x in r["doubtful"]]                                 # noqa: E731
+    assert (result["failures"], days_of(result), result["close_disagreements"]) == \
+        (first["failures"], days_of(first), first["close_disagreements"]) and first["failures"]
     assert (prices["close_source"] == "tiingo").all()
     assert [e["resolution"] for e in result["disagreements"]] == [e["resolution"] for e in first["disagreements"]]
 
@@ -333,11 +384,72 @@ def test_h3_a_close_that_only_tiingo_has_does_not_explain_a_step():
     assert result["disagreements"][0]["resolution"] == "witness: tiingo" and result["adjusted_close_steps_unexplained"]
 
 
-def test_h3_a_decision_of_the_owner_on_a_settled_day_is_refused():
-    days = [{"fund": "EFA", "date": fa.iso(D), "field": "close", "use": "tiingo"} | OWNER]
-    assert run(dispute(0.03), None, days=days)[0]["passes"]
-    with pytest.raises(fa.ResolutionError, match="not doubtful"):
-        run(dispute(0.03), good_witness(), days=days)
+@pytest.mark.parametrize("field, when", [("close", D), ("open", ts("2010-03-01"))])
+@pytest.mark.parametrize("says", ["settled", "neither", "not valid"])
+def test_j3_with_a_witness_no_price_is_chosen_by_hand(field, when, says):
+    days = [{"fund": "EFA", "date": fa.iso(when), "field": field, "use": "tiingo"} | OWNER]
+    d = dispute(0.03, field, when)
+    assert run(d, None, days=days)[0]["passes"]                         # without a witness, as before
+    w = good_witness("EEM" if says == "not valid" else "EFA")
+    if says == "neither":
+        w.loc[when, field] *= 1.2
+    result, _ = run(d, w)
+    assert result["passes"] is (says == "settled")
+    if says != "settled":
+        (why,) = [x["why"] for x in result["doubtful"]]
+        assert why.startswith("A7, step 3") and why.endswith("M1 stops (H5, J3)")
+    with pytest.raises(fa.ResolutionError, match="J3"):
+        run(d, w, days=days)
+
+
+@pytest.mark.parametrize("with_witness", [True, False])
+def test_j3_also_for_a_row_taken_from_yahoo_that_fails_its_range(with_witness):
+    d = fresh()
+    d["tiingo"] = d["tiingo"].drop(D)
+    d["yahoo"].loc[D, "close"] = d["yahoo"].at[D, "high"] * 1.05
+    days = [{"fund": "EFA", "date": fa.iso(D), "field": "close", "use": "yahoo"} | OWNER]
+    w = good_witness() if with_witness else None
+    assert fa.iso(D) in {x["date"] for x in run(d, w)[0]["doubtful"]}
+    if with_witness:
+        with pytest.raises(fa.ResolutionError, match="J3"):
+            run(d, w, days=days)
+    else:
+        assert run(d, w, days=days)[0]["replaced_days"] == [fa.iso(D)]
+
+
+def test_j3_dividends_are_still_settled_with_the_issuer():
+    d = fresh()
+    ex = an_ex_date(d)
+    del d["yahoo_events"][ex]
+    event = {"fund": "EFA", "date": fa.iso(ex), "dividend": d["events"][ex][0], "split": 1, "cause": "sources differ"} | WHO
+    assert not run(d, good_witness())[0]["passes"] and run(d, good_witness(), events=[event])[0]["passes"]
+
+
+def test_j5_the_witness_goes_before_the_high_low_test():
+    """L-1: Tiingo is out of both ranges and A7 would take Yahoo, but the witness agrees with Tiingo."""
+    d = fresh()
+    d["tiingo"].loc[D, "close"] *= 1.09
+    w = good_witness()
+    assert run(d, None)[0]["disagreements"][0]["resolution"] == "yahoo"
+    w.loc[D, "close"] = d["tiingo"].at[D, "close"]
+    result, prices = run(d, w)
+    (case,) = result["disagreements"]
+    assert (case["resolution"], case["without_witness"]) == ("witness: tiingo", "yahoo")
+    assert prices.at[D, "close_source"] == "tiingo"
+
+
+def test_j5_the_units_are_chosen_with_the_closes():
+    """L-5: the closes come adjusted for the split and the opens come raw."""
+    d = fresh("SPY")
+    w = good_witness("SPY")
+    w.loc[w.index < SPLIT_DAY, "close"] /= 2
+    x = run(d, w, "SPY")[0]["witness"]
+    assert x["units"] == "adjusted for splits" and x["close"]["valid"] and not x["open"]["valid"]
+    w = good_witness("SPY")
+    w.loc[w.index < SPLIT_DAY, "open"] /= 2
+    x = run(d, w, "SPY")[0]["witness"]
+    assert x["units"] == "raw" and x["close"]["valid"] and not x["open"]["valid"]
+    assert run(fresh(), good_witness())[0]["witness"]["units"] == "raw"         # a fund without splits: a tie
 
 
 def test_h3_a_settled_close_beside_an_ex_date_is_listed_as_any_resolved_one():
@@ -389,6 +501,81 @@ def test_h4_an_exact_copy_of_yahoo_can_be_seen_in_the_counts(healthy):
     assert "| Closes, all | 0 | 0 | 60 | 60 | 0 | 0 | 0 | 0 | 0 |" in text_of(healthy, result)
 
 
+def test_j4_and_j6_what_the_report_says(healthy):
+    d = spoil(fresh(), "tiingo", SESSIONS[1000:1003], 1.0008)
+    w = good_witness()
+    w.loc[SESSIONS[1000:1002], "close"] *= 1.0004                       # both on two days, Yahoo only on the third
+    text = text_of(healthy, run(d, w)[0])
+    assert '"a second source of unknown origin supports this price"' in text and "even where it is wrong" in text
+    assert "| EFA | yes | yes | 3 | 3, 2 of them both | 0 (25) |" in text
+    for fact in ("All seven funds failed the first audit, and 13 closes (DBC 11, VNQ 1, GLD 1) and 3 opens", "start in August 2008",
+                 "ends in March 2017 because", "not because it was known to be independent", f"commit `{fa.FIRST_AUDIT}`"):
+        assert fact in text
+    assert "confirmed" not in text.split("## The third witness")[1].split("## The seven funds")[0]
+    without = fa.report_markdown(fa.audit_all(all_funds(), make_rate(), ALL_ISSUER)[0])
+    assert "unknown origin" not in without and "August 2008" not in without
+
+
+@pytest.mark.parametrize("units", ["raw", "adjusted for splits"])
+def test_j7_equal_to_the_cent_in_the_units_of_the_file(units):
+    """M-4: a 3-for-1 split of EEM after the group. The witness repeats Yahoo, rounded to the cent."""
+    split, before = ts("2008-07-24"), SESSIONS < ts("2008-07-24")
+    d = fresh("EEM")
+    d["tiingo"].loc[before, fa.PRICES] *= 3
+    d["tiingo"].loc[before, "dividend"] *= 3
+    d["tiingo"].loc[split, "split"] = 3.0
+    d["yahoo_events"][split] = (0.0, 3.0)
+    good = d["tiingo"][["open", "close"]].copy()
+    a, b = (ts(x) for x in fa.WITNESS_GROUPS["EEM"])
+    days = SESSIONS[(SESSIONS >= a) & (SESSIONS <= b)]
+    spoil(d, "tiingo", days, 1.006)
+    w = good.loc[:fa.WITNESS_END].copy()
+    if units != "raw":
+        w[w.index < split] /= 3
+    result, _ = run(d, w.round(2), "EEM")
+    x = result["witness"]
+    assert x["units"] == units and len(days) == 124
+    assert x["group"]["close"]["yahoo"] == {"days": 124, "equal_to_yahoo": 124}
+    w.loc[days[:7], "close"] += 0.02                                    # near it, and not to the cent
+    assert run(d, w.round(2), "EEM")[0]["witness"]["group"]["close"]["yahoo"]["equal_to_yahoo"] == 117
+
+
+# --- J2. a file of another fund -----------------------------------------------------------------------
+
+@pytest.mark.parametrize("wrong, below", [(500, False), (501, True)])
+def test_j2_2_the_exact_limit_of_a_file(wrong, below):
+    t, y, w = flat()
+    w.iloc[:wrong, w.columns.get_loc("close")] = 11.0
+    x = fa.ThirdWitness(w, t, y, lambda index: np.ones(len(index)), SESSIONS[:1000], {"EFA_1.csv": w})
+    assert x.files == {"EFA_1.csv": {"control_closes": 1000, "agrees": 1000 - wrong, "agrees_pct": (1000 - wrong) / 10,
+                                     "another_fund": below}}
+
+
+def test_j2_2_only_the_control_closes_with_a_price_and_the_better_units():
+    t, y, w = flat()
+    w.iloc[:800, w.columns.get_loc("close")] = np.nan                   # 200 with a price, all right
+    w.iloc[:, w.columns.get_loc("open")] = 99.0
+    first, second = w.iloc[:900], w.iloc[900:]
+    halves = second / 2                                                 # one file in each kind of units
+    x = fa.ThirdWitness(pd.concat([first, halves]), t, y, lambda index: np.full(len(index), 2.0), SESSIONS[:1000],
+                        {"a": first, "b": halves, "c": w.iloc[:10]})
+    assert [(v["control_closes"], v["agrees"], v["another_fund"]) for v in x.files.values()] == \
+        [(100, 100, False), (100, 100, False), (0, 0, False)] and x.files["c"]["agrees_pct"] is None
+
+
+def test_j2_2_one_part_of_three_is_of_another_fund(healthy):
+    good, other = good_witness(), good_witness("EEM")
+    a, b = WINDOW[900], WINDOW[1800]
+    files = {"EFA_1.csv": good[good.index < a], "EFA_2.csv": other[(other.index >= a) & (other.index < b)],
+             "EFA_3.csv": good[good.index >= b]}
+    result, _ = run(fresh(), pd.concat(files.values()), files=files)
+    assert {n: x["another_fund"] for n, x in result["witness"]["files"].items()} == \
+        {"EFA_1.csv": False, "EFA_2.csv": True, "EFA_3.csv": False} and not result["witness"]["close"]["valid"]
+    text = text_of(healthy, result)
+    assert "another fund (J2): EFA_2.csv. Only they" in text and text.count("BELOW 50%: it is of another fund") == 1
+    assert run(fresh(), good)[0]["passes"]
+
+
 def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     assert SESSIONS[1000] < ts("2009-12-31") < SESSIONS[1059]
     d = spoil(fresh(), "tiingo", SESSIONS[1000:1060], 1.006)
@@ -401,15 +588,15 @@ def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     n = result["witness"]["without_witness"]["close"]
     assert n >= 60 and f"| EFA | yes | yes | {n} ABOVE THE LIMIT | {n} | 0 (25) | 1 | 1 | 0 (11) | {n} | 1 |" in text
     assert "less strict than the rules the funds failed, and it was decided knowing that they failed" in text
-    assert fa.FIRST_AUDIT in text and "addenda 1 to 5" in text
+    assert fa.FIRST_AUDIT in text and "addenda 1 to 6" in text
 
 
 def test_h2_the_report_says_if_it_is_valid_and_never_rounds_up(healthy):
     assert fa.percent_down(98_996, 100_000) == 98.99 and fa.percent_down(99, 100) == 99.0 and fa.percent_down(0, 0) is None
     result, _ = run(dispute(0.005), good_witness("EEM"))
     text = text_of(healthy, result)
-    assert "- NOT VALID, it settles nothing for the closes: it agrees on" in text and "| EFA | NO | NO | 1 | 0 | 1 (25) |" in text
-    assert "- Valid for the closes: it agrees on" in text
+    assert "- NOT VALID, it settles nothing for the closes: it has a price on" in text and "| EFA | NO | NO | 1 | 0 | 1 (25) |" in text
+    assert "- Valid for the closes: it has a price on 2831 of 2831 sessions (100.00 %, at least 95%), and agrees on" in text
 
 
 def test_the_report_with_the_witness_has_no_price():
@@ -433,6 +620,11 @@ def test_the_report_with_the_witness_has_no_price():
     assert not tokens & prices
 
 
+def near(control_days, with_price=None, agrees=None):
+    with_price = control_days if with_price is None else with_price
+    return {"control_days": control_days, "with_price": with_price, "agrees": with_price if agrees is None else agrees}
+
+
 def test_the_agreement_near_the_groups_is_counted_and_decides_nothing(healthy):
     """Not in addendum 5: the owner asked for it. Control days inside the group and in the 20 sessions on each side."""
     a, b = (ts(x) for x in fa.WITNESS_GROUPS["VNQ"])
@@ -442,22 +634,23 @@ def test_the_agreement_near_the_groups_is_counted_and_decides_nothing(healthy):
     w = good_witness("VNQ")
     before = run(d, w, "VNQ")[0]
     assert before["witness"]["near_group"] == {
-        "before": {"close": {"control_days": 19, "agrees": 19}, "open": {"control_days": 20, "agrees": 20}},
-        "inside": {"close": {"control_days": 3, "agrees": 3}, "open": {"control_days": len(inside), "agrees": len(inside)}},
-        "after": {"close": {"control_days": 20, "agrees": 20}, "open": {"control_days": 20, "agrees": 20}}}
+        "before": {"close": near(19), "open": near(20)}, "inside": {"close": near(3), "open": near(len(inside))},
+        "after": {"close": near(20), "open": near(20)}}
     w.loc[[SESSIONS[i - 20], SESSIONS[i - 21], inside[0], inside[2], SESSIONS[j + 20], SESSIONS[j + 21]], "close"] *= 1.05
     w.loc[[SESSIONS[j + 1], inside[5]], "open"] *= 1.05
+    w.loc[SESSIONS[j + 2], "close"] = np.nan
     result = run(d, w, "VNQ")[0]
     assert result["witness"]["near_group"] == {
-        "before": {"close": {"control_days": 19, "agrees": 18}, "open": {"control_days": 20, "agrees": 20}},
-        "inside": {"close": {"control_days": 3, "agrees": 1}, "open": {"control_days": len(inside), "agrees": len(inside) - 1}},
-        "after": {"close": {"control_days": 20, "agrees": 19}, "open": {"control_days": 20, "agrees": 19}}}
+        "before": {"close": near(19, 19, 18), "open": near(20)},
+        "inside": {"close": near(3, 3, 1), "open": near(len(inside), len(inside), len(inside) - 1)},
+        "after": {"close": near(20, 19, 18), "open": near(20, 20, 19)}}
     for key in ("passes", "disagreements", "close_disagreements", "doubtful", "failures"):      # it decides nothing
         assert result[key] == before[key]
     text = text_of(healthy, result, "VNQ")
     assert "it is not in addendum 5, the owner asked for it" in text and "it decides nothing" in text
-    assert "| 20 sessions before | 19 | 18 | 20 | 20 |" in text and f"| Inside | 3 | 1 | {len(inside)} | {len(inside) - 1} |" in text
-    assert "| 20 sessions after | 20 | 19 | 20 | 19 |" in text
+    n = len(inside)
+    assert "| 20 sessions before | 19 | 19 | 18 | 20 | 20 | 20 |" in text and f"| Inside | 3 | 3 | 1 | {n} | {n} | {n - 1} |" in text
+    assert "| 20 sessions after | 20 | 19 | 18 | 20 | 20 | 19 |" in text
 
 
 # --- H6 -----------------------------------------------------------------------------------------------
