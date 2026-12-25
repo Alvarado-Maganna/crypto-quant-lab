@@ -1,16 +1,31 @@
 # Phase 8, M1. Data audit
 
-Written by `scripts/run_phase8_m1_audit.py` with the rules of `experiments/phase-8-m1-audit-rules.md` and its addenda 1 to 7. It has counts, dates, pass or fail, and the size without sign of the differences between sources. It has no price and no return.
+Written by `scripts/run_phase8_m1_audit.py` with the rules of `experiments/phase-8-m1-audit-rules.md` and its addenda 1 to 11. It has counts, dates, pass or fail, and the size without sign of the differences between sources. It has no price and no return.
 
-**Result: M1 STOPS.**
+**Result: M1 passes.**
 
-- SPY does not pass
-- EFA does not pass
-- EEM does not pass
-- VNQ does not pass
-- IEF does not pass
-- GLD does not pass
-- DBC does not pass
+## What is final and what is pending
+
+**Final: the limits and the prices.** The third witness was used, and no fourth source is looked for (H5).
+
+- SPY: within the limits. Doubtful prices: 0
+- EFA: within the limits. Doubtful prices: 0
+- EEM: within the limits. Doubtful prices: 0
+- VNQ: within the limits. Doubtful prices: 0
+- IEF: within the limits. Doubtful prices: 0
+- GLD: within the limits. Doubtful prices: 0
+- DBC: within the limits. Doubtful prices: 0
+
+EEM is judged by this count, with its split settled (L1). Before it was settled, in the second audit (commit `da26bd124c14f4a06113194fa51c14a98ab18c2c`): closes in dispute 29 without the witness and 0 left, now 29 and 0; first opens in dispute 3 without the witness and 0 left, now 3 and 0.
+
+**Pending: the records of the issuers.** Cases: 0.
+
+
+**VNQ: 2008, 2020 checked only by the totals of its fiscal years (M4).** This is weaker than A8: it checks the total and not each payment, and a payment with the same wrong date in both sources would not be seen. The tolerance is taken over the total of the year. One payment can be wrong by several times what A8 allows, and two errors can cancel.
+
+**EEM: units of the payments of the issuer (M2).** The units before the split were chosen because they agree with Tiingo. An error of exactly 3 times in both sources would not be seen.
+
+**DBC: rounded amounts of 2006-12-18, 2007-12-17, 2008-12-15 (P2).** The issuer gives these amounts with fewer than four decimals. They agree if the payment of Tiingo, rounded to the same decimals, is equal. This is less strict than A8: with two decimals, up to half a cent. It is only for DBC.
 
 ## To read first
 
@@ -55,18 +70,16 @@ Files that agree with Tiingo on fewer than 50% of their control closes (J2): non
 
 | Fund | Result | Name in Tiingo | First row | Last row | Sessions | Replaced days | Close disagreements (limit) | First-open disagreements (limit) | Doubtful |
 |---|---|---|---|---|---|---|---|---|---|
-| SPY | DOES NOT PASS | SPDR S&P 500 ETF Trust | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 2 |
-| EFA | DOES NOT PASS | ISHARES MSCI EAFE ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 4 |
-| EEM | DOES NOT PASS | ISHARES MSCI EMERGING MARKETS ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 6 |
-| VNQ | DOES NOT PASS | VANGUARD REAL ESTATE INDEX FUND ETF SHARES | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 2 |
-| IEF | DOES NOT PASS | ISHARES 7-10 YEAR TREASURY BOND ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 8 |
-| GLD | DOES NOT PASS | SPDR Gold Shares ETF | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 2 |
-| DBC | DOES NOT PASS | Invesco DB Commodity Index Tracking Fund | 2006-02-03 | 2025-11-28 | 4987 | 0 | 0 (24) | 0 (11) | 4 |
+| SPY | passes | SPDR S&P 500 ETF Trust | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| EFA | passes | ISHARES MSCI EAFE ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| EEM | passes | ISHARES MSCI EMERGING MARKETS ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| VNQ | passes | VANGUARD REAL ESTATE INDEX FUND ETF SHARES | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| IEF | passes | ISHARES 7-10 YEAR TREASURY BOND ETF  | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| GLD | passes | SPDR Gold Shares ETF | 2006-01-03 | 2025-11-28 | 5009 | 0 | 0 (25) | 0 (11) | 0 |
+| DBC | passes | Invesco DB Commodity Index Tracking Fund | 2006-02-03 | 2025-11-28 | 4987 | 0 | 0 (24) | 0 (11) | 0 |
 
 ## SPY
 
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -75,8 +88,9 @@ Files that agree with Tiingo on fewer than 50% of their control closes (J2): non
 - Days without witness: 0. Opens of other days that differ (for information): 4
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 79. Splits used: 0. Events resolved: none. Years checked with the issuer: none
+- Payments used: 79. Splits used: 0. Events resolved: none. Years checked with the issuer: 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
 - Adjusted close of Tiingo: 5009 days compared, 2 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
 - Step explained: 2015-08-25 to 2015-08-26: close of 2015-08-26, resolved: witness: yahoo; close of 2015-08-27, resolved: witness: yahoo
 - Step explained: 2015-08-26 to 2015-08-27: close of 2015-08-26, resolved: witness: yahoo; close of 2015-08-27, resolved: witness: yahoo
 
@@ -112,10 +126,6 @@ Disagreements between sources:
 
 ## EFA
 
-- DOUBTFUL: 2006-12-21, event: long gap without payments since 2006-01-03
-- DOUBTFUL: 2007-12-24, event: long gap without payments since 2006-12-21
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -124,8 +134,9 @@ Disagreements between sources:
 - Days without witness: 0. Opens of other days that differ (for information): 29
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 38. Splits used: 0. Events resolved: none. Years checked with the issuer: none
+- Payments used: 38. Splits used: 0. Events resolved: none. Years checked with the issuer: 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
 - Adjusted close of Tiingo: 5009 days compared, 16 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
 - Step explained: 2006-01-17 to 2006-01-18: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2006-01-18 to 2006-01-19: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2006-04-13 to 2006-04-17: close of 2006-04-17, resolved: witness: yahoo
@@ -186,12 +197,6 @@ Disagreements between sources:
 
 ## EEM
 
-- DOUBTFUL: 2008-07-24, event: the splits differ
-- DOUBTFUL: 2006-12-20, event: long gap without payments since 2006-01-03
-- DOUBTFUL: 2007-12-24, event: long gap without payments since 2006-12-20
-- DOUBTFUL: 2007, issuer: payments not checked with the issuer
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -200,8 +205,10 @@ Disagreements between sources:
 - Days without witness: 0. Opens of other days that differ (for information): 116
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 41. Splits used: 1. Events resolved: none. Years checked with the issuer: none
+- Payments used: 41. Splits used: 1. Events resolved: 2008-07-24. Years checked with the issuer: 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
 - Adjusted close of Tiingo: 5009 days compared, 12 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
+- Payments of the issuer before the split of 2008-07-24 (M2 and P1): 3. They agree with Tiingo: 0 as they come and 3 multiplied by 3. Taken all multiplied by 3. The units before the split were chosen because they agree with Tiingo. An error of exactly 3 times in both sources would not be seen.
 - Step explained: 2006-01-17 to 2006-01-18: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2006-01-18 to 2006-01-19: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2007-06-19 to 2007-06-20: close of 2007-06-20, resolved: witness: yahoo
@@ -214,6 +221,12 @@ Disagreements between sources:
 - Step explained: 2009-03-24 to 2009-03-25: close of 2009-03-24, resolved: witness: yahoo
 - Step explained: 2011-10-26 to 2011-10-27: close of 2011-10-27, resolved: witness: yahoo
 - Step explained: 2011-10-27 to 2011-10-28: close of 2011-10-27, resolved: witness: yahoo
+
+Events resolved:
+
+| Date | By | Cause | Matches | Step with the resolved amount | Confirmed by the owner |
+|---|---|---|---|---|---|
+| 2008-07-24 | issuer | sources differ | Yahoo | none | - |
 
 Third witness (addenda 5 to 7):
 
@@ -293,8 +306,6 @@ Disagreements between sources:
 
 ## VNQ
 
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -305,6 +316,9 @@ Disagreements between sources:
 - Split after the window undone in Yahoo: no
 - Payments used: 79. Splits used: 0. Events resolved: none. Years checked with the issuer: none
 - Adjusted close of Tiingo: 5009 days compared, 39 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
+- Fiscal years of the issuer (M4): 2007-02-01 to 2008-01-31 agrees, 2008-02-01 to 2009-01-31 agrees, 2019-02-01 to 2020-01-31 agrees, 2020-02-01 to 2021-01-31 agrees
+- Years checked only by those totals: 2008, 2020. This is weaker than A8: it checks the total and not each payment, and a payment with the same wrong date in both sources would not be seen. The tolerance is taken over the total of the year. One payment can be wrong by several times what A8 allows, and two errors can cancel.
 - Step explained: 2006-03-16 to 2006-03-17: close of 2006-03-17, resolved: witness: yahoo
 - Step explained: 2006-03-17 to 2006-03-20: close of 2006-03-17, resolved: witness: yahoo
 - Step explained: 2006-09-21 to 2006-09-22: close of 2006-09-22, resolved: witness: yahoo
@@ -438,14 +452,6 @@ Disagreements between sources:
 
 ## IEF
 
-- DOUBTFUL: 2020-02-03, event: long gap without payments since 2019-12-19
-- DOUBTFUL: 2021-02-01, event: long gap without payments since 2020-12-17
-- DOUBTFUL: 2022-02-01, event: long gap without payments since 2021-12-16
-- DOUBTFUL: 2023-02-01, event: long gap without payments since 2022-12-15
-- DOUBTFUL: 2024-02-01, event: long gap without payments since 2023-12-14
-- DOUBTFUL: 2025-02-03, event: long gap without payments since 2024-12-18
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -454,8 +460,9 @@ Disagreements between sources:
 - Days without witness: 0. Opens of other days that differ (for information): 7
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 238. Splits used: 0. Events resolved: none. Years checked with the issuer: none
+- Payments used: 238. Splits used: 0. Events resolved: none. Years checked with the issuer: 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025
 - Adjusted close of Tiingo: 5009 days compared, 8 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
 - Step explained: 2006-10-30 to 2006-10-31: close of 2006-10-31, resolved: witness: yahoo
 - Step explained: 2006-10-31 to 2006-11-01: close of 2006-10-31, resolved: witness: yahoo
 - Step explained: 2007-01-30 to 2007-01-31: close of 2007-01-31, resolved: witness: yahoo
@@ -503,8 +510,6 @@ Disagreements between sources:
 
 ## GLD
 
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 5009 in Tiingo, 5009 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -513,8 +518,9 @@ Disagreements between sources:
 - Days without witness: 0. Opens of other days that differ (for information): 74
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 0. Splits used: 0. Events resolved: none. Years checked with the issuer: none
+- Payments used: 0. Splits used: 0. Events resolved: none. Years checked with the issuer: 2008, 2020
 - Adjusted close of Tiingo: 5009 days compared, 8 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
 - Step explained: 2006-01-17 to 2006-01-18: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2006-01-18 to 2006-01-19: close of 2006-01-18, resolved: witness: yahoo
 - Step explained: 2006-06-08 to 2006-06-09: close of 2006-06-09, resolved: witness: yahoo
@@ -571,10 +577,6 @@ Disagreements between sources:
 
 ## DBC
 
-- DOUBTFUL: 2018-12-24, event: long gap without payments since 2008-12-15
-- DOUBTFUL: 2022-12-19, event: long gap without payments since 2019-12-23
-- DOUBTFUL: 2008, issuer: payments not checked with the issuer
-- DOUBTFUL: 2020, issuer: payments not checked with the issuer
 - Rows: 4987 in Tiingo, 4986 in Yahoo
 - Repeated days: none. Rows on closed days: none
 - Rows that count as missing: C3 none; C5 none
@@ -583,8 +585,10 @@ Disagreements between sources:
 - Days without witness: 1. Opens of other days that differ (for information): 51
 - Days without high, low or volume: 0 in Tiingo, 0 in Yahoo
 - Split after the window undone in Yahoo: no
-- Payments used: 8. Splits used: 0. Events resolved: none. Years checked with the issuer: none
+- Payments used: 8. Splits used: 0. Events resolved: none. Years checked with the issuer: 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022
 - Adjusted close of Tiingo: 4987 days compared, 72 steps, not explained: none
+- Differences between Tiingo and the issuer (N1): none
+- Rounded amounts of the issuer (P2): 2006-12-18, 2007-12-17, 2008-12-15. The issuer gives these amounts with fewer than four decimals. They agree if the payment of Tiingo, rounded to the same decimals, is equal. This is less strict than A8: with two decimals, up to half a cent. It is only for DBC.
 - Step explained: 2006-06-08 to 2006-06-09: close of 2006-06-09, resolved: witness: yahoo
 - Step explained: 2006-06-09 to 2006-06-12: close of 2006-06-09, resolved: witness: yahoo
 - Step explained: 2008-05-07 to 2008-05-08: close of 2008-05-08, resolved: witness: yahoo

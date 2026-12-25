@@ -1,15 +1,7 @@
 {
- "passes": false,
- "stops": [
-  "SPY does not pass",
-  "EFA does not pass",
-  "EEM does not pass",
-  "VNQ does not pass",
-  "IEF does not pass",
-  "GLD does not pass",
-  "DBC does not pass"
- ],
- "addenda": 7,
+ "passes": true,
+ "stops": [],
+ "addenda": 11,
  "sessions_expected": 5009,
  "first_graded_month": "2007-03",
  "calendar_conflicts": {
@@ -29,20 +21,9 @@
  "funds": {
   "SPY": {
    "fund": "SPY",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "SPDR S&P 500 ETF Trust",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -130,7 +111,29 @@
    "splits_used": 0,
    "events_resolved": [],
    "closes_beside_ex_dates": [],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -245,30 +248,9 @@
   },
   "EFA": {
    "fund": "EFA",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2006-12-21",
-     "what": "event",
-     "why": "long gap without payments since 2006-01-03"
-    },
-    {
-     "date": "2007-12-24",
-     "what": "event",
-     "why": "long gap without payments since 2006-12-21"
-    },
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "ISHARES MSCI EAFE ETF ",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -446,7 +428,29 @@
    "splits_used": 0,
    "events_resolved": [],
    "closes_beside_ex_dates": [],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -631,40 +635,9 @@
   },
   "EEM": {
    "fund": "EEM",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2008-07-24",
-     "what": "event",
-     "why": "the splits differ"
-    },
-    {
-     "date": "2006-12-20",
-     "what": "event",
-     "why": "long gap without payments since 2006-01-03"
-    },
-    {
-     "date": "2007-12-24",
-     "what": "event",
-     "why": "long gap without payments since 2006-12-20"
-    },
-    {
-     "date": "2007",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "ISHARES MSCI EMERGING MARKETS ETF ",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -1011,9 +984,42 @@
    "later_split_undone": false,
    "payments_used": 41,
    "splits_used": 1,
-   "events_resolved": [],
+   "events_resolved": [
+    {
+     "date": "2008-07-24",
+     "by": "issuer",
+     "cause": "sources differ",
+     "step": "none",
+     "matches": "Yahoo",
+     "confirmed": false,
+     "tiingo_factor_impossible": false,
+     "changes_agreed_event": false
+    }
+   ],
    "closes_beside_ex_dates": [],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -1084,6 +1090,13 @@
      "by": "close of 2011-10-27, resolved: witness: yahoo"
     }
    ],
+   "issuer_units": {
+    "used": "all multiplied by 3",
+    "payments": 3,
+    "agree_as_they_come": 0,
+    "agree_multiplied": 3,
+    "factor_settled": true
+   },
    "witness": {
     "units": "adjusted for splits",
     "control_closes_by_units": {
@@ -1262,20 +1275,9 @@
   },
   "VNQ": {
    "fund": "VNQ",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "VANGUARD REAL ESTATE INDEX FUND ETF SHARES",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -1762,6 +1764,7 @@
     }
    ],
    "issuer_years_checked": [],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -1967,6 +1970,34 @@
      "by": "close of 2014-08-26, resolved: witness: yahoo"
     }
    ],
+   "issuer_totals": {
+    "years_checked": [
+     2008,
+     2020
+    ],
+    "periods": [
+     {
+      "from": "2007-02-01",
+      "to": "2008-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2008-02-01",
+      "to": "2009-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2019-02-01",
+      "to": "2020-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2020-02-01",
+      "to": "2021-01-31",
+      "agrees": true
+     }
+    ]
+   },
    "witness": {
     "units": "raw",
     "control_closes_by_units": {
@@ -2145,50 +2176,9 @@
   },
   "IEF": {
    "fund": "IEF",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2020-02-03",
-     "what": "event",
-     "why": "long gap without payments since 2019-12-19"
-    },
-    {
-     "date": "2021-02-01",
-     "what": "event",
-     "why": "long gap without payments since 2020-12-17"
-    },
-    {
-     "date": "2022-02-01",
-     "what": "event",
-     "why": "long gap without payments since 2021-12-16"
-    },
-    {
-     "date": "2023-02-01",
-     "what": "event",
-     "why": "long gap without payments since 2022-12-15"
-    },
-    {
-     "date": "2024-02-01",
-     "what": "event",
-     "why": "long gap without payments since 2023-12-14"
-    },
-    {
-     "date": "2025-02-03",
-     "what": "event",
-     "why": "long gap without payments since 2024-12-18"
-    },
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "ISHARES 7-10 YEAR TREASURY BOND ETF ",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -2327,7 +2317,29 @@
      ]
     }
    ],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -2472,20 +2484,9 @@
   },
   "GLD": {
    "fund": "GLD",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "SPDR Gold Shares ETF",
    "first_row": "2006-01-03",
    "last_row": "2025-11-28",
@@ -2654,7 +2655,11 @@
    "splits_used": 0,
    "events_resolved": [],
    "closes_beside_ex_dates": [],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2008,
+    2020
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -2799,30 +2804,9 @@
   },
   "DBC": {
    "fund": "DBC",
-   "passes": false,
+   "passes": true,
    "failures": [],
-   "doubtful": [
-    {
-     "date": "2018-12-24",
-     "what": "event",
-     "why": "long gap without payments since 2008-12-15"
-    },
-    {
-     "date": "2022-12-19",
-     "what": "event",
-     "why": "long gap without payments since 2019-12-23"
-    },
-    {
-     "date": "2008",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    },
-    {
-     "date": "2020",
-     "what": "issuer",
-     "why": "payments not checked with the issuer"
-    }
-   ],
+   "doubtful": [],
    "name_in_tiingo": "Invesco DB Commodity Index Tracking Fund",
    "first_row": "2006-02-03",
    "last_row": "2025-11-28",
@@ -3486,7 +3470,26 @@
    "splits_used": 0,
    "events_resolved": [],
    "closes_beside_ex_dates": [],
-   "issuer_years_checked": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022
+   ],
+   "issuer_differences": [],
    "yahoo_other_events": {},
    "days_without_high_low_or_volume": {
     "tiingo": 0,
@@ -3856,6 +3859,11 @@
      "to": "2014-08-26",
      "by": "close of 2014-08-25, resolved: witness: yahoo"
     }
+   ],
+   "issuer_rounded": [
+    "2006-12-18",
+    "2007-12-17",
+    "2008-12-15"
    ],
    "witness": {
     "units": "raw",
