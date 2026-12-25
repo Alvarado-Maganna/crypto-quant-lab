@@ -521,7 +521,9 @@ def test_j7_equal_to_the_cent_in_the_units_of_the_file(units):
     """M-4: a 3-for-1 split of EEM after the group. The witness repeats Yahoo, rounded to the cent."""
     split, before = ts("2008-07-24"), SESSIONS < ts("2008-07-24")
     d = fresh("EEM")
-    d["tiingo"].loc[before, fa.PRICES] *= 3
+    cents = np.arange(before.sum()) % 3 / 100                           # so that a third of the price is not a whole cent
+    d["tiingo"].loc[before, fa.PRICES] = d["tiingo"].loc[before, fa.PRICES].mul(3).add(cents, axis=0).round(2)
+    d["yahoo"].loc[before, fa.PRICES] = (d["tiingo"].loc[before, fa.PRICES] / 3).astype("float32").astype(float)
     d["tiingo"].loc[before, "dividend"] *= 3
     d["tiingo"].loc[split, "split"] = 3.0
     d["yahoo_events"][split] = (0.0, 3.0)
