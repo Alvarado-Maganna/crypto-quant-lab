@@ -1,7 +1,7 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
-3 (E2), 4 (F1 to F4) and 5 (H2 to H4, H6). Output in ``experiments/phase-8-m1-audit/``:
+3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6) and 6 (J1 to J4, J7). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
@@ -9,7 +9,7 @@ Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (
 **Which data it audits.** Only the files whose sha256 are in the last commit, in ``download.json`` of the same folder, which
 was written before the audit. This program never writes in ``data/phase8_m1/``.
 
-**The third witness (addendum 5).** It is used only if ``witness.json`` of the same folder is in the last commit. Then the files
+**The third witness (addenda 5 and 6).** It is used only if ``witness.json`` of the same folder is in the last commit. Then the files
 of ``data/phase8_m1_witness/`` must be exactly those, and their sha256 are checked before any is opened. Without that commit,
 the audit is the one of addenda 1 to 4.
 
@@ -115,19 +115,20 @@ def load(folder: Path, record: bytes | None) -> tuple[dict, pd.Series, dict]:
     return funds, tables["fred_DGS3MO"]["rate"], manifest
 
 
-def load_witness(folder: Path, record: bytes | None) -> dict | None:
-    """``{fund: rows of the third witness}``; None if ``witness.json`` (``record``) is not in the last commit."""
+def load_witness(folder: Path, record: bytes | None) -> tuple[dict | None, dict | None]:
+    """``{fund: rows of the third witness}`` and ``{fund: {file: rows}}``; None if ``witness.json`` (``record``) is not in the
+    last commit."""
     if record is None:
-        return None
+        return None, None
     if not folder.exists():
         raise dl.Refused(f"{WITNESS} is committed and there is no {folder}")
     check_download(folder, record, WITNESS)
-    pieces: dict = {f: [] for f in fa.FUNDS}
+    pieces: dict = {f: {} for f in fa.FUNDS}
     for name, facts in json.loads(record)["files"].items():
-        pieces[facts["fund"]].append(wt.read_witness((folder / name).read_bytes()))
+        pieces[facts["fund"]][name] = wt.read_witness((folder / name).read_bytes())
     if not all(pieces.values()):
         raise dl.Refused(f"{WITNESS} does not have the seven funds")
-    return {f: wt.join(p) for f, p in pieces.items()}
+    return {f: wt.join(list(p.values())) for f, p in pieces.items()}, pieces
 
 
 def as_files(final: dict) -> dict:
@@ -195,11 +196,11 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
         commit = dl.code_commit()
         funds, rate, manifest = load(data / dl.FOLDER, committed(out / DOWNLOAD, repo))
         record = committed(out / WITNESS, repo)
-        witnesses = load_witness(data / WITNESS_FOLDER, record)
+        witnesses, witness_files = load_witness(data / WITNESS_FOLDER, record)
         if record is None and ((out / WITNESS).exists() or (data / WITNESS_FOLDER).exists()):
             print(f"  NOTE: {WITNESS} is not committed, so the third witness is not used (H1)")
         raw = path.read_bytes() if path.exists() else b"{}"
-        report, final = fa.audit_all(funds, rate, json.loads(raw), witnesses)
+        report, final = fa.audit_all(funds, rate, json.loads(raw), witnesses, witness_files)
         blobs = as_files(final) if report["passes"] else {}
         if report["passes"]:
             refuse_another_set(blobs, audited)

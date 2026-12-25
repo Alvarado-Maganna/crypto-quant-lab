@@ -1,4 +1,5 @@
-"""The files of the third witness of Phase 8, M1 (addendum 5, H1): how one is read and what it must have. No network.
+"""The files of the third witness of Phase 8, M1 (addenda 5, H1, and 6, J1, J2 and J7): how one is read and
+what it must have. No network.
 
 They are the historical prices of The Wall Street Journal, downloaded by hand by the owner:
 ``Date, Open, High, Low, Close, Volume``, with dates such as ``11/28/08`` (month, day, year). Only the date, the open and the
@@ -7,6 +8,7 @@ close are used. A problem is told with counts and dates, never with a price.
 
 from __future__ import annotations
 
+import csv
 import io
 import re
 
@@ -38,16 +40,23 @@ def read_date(text) -> pd.Timestamp:
 
 
 def read_witness(blob: bytes) -> pd.DataFrame:
-    """``open`` and ``close`` as they came, sorted by date. An empty price stays empty (NaN)."""
+    """``open`` and ``close`` as they came, sorted by date. An empty price stays empty (NaN). Every row must have exactly six
+    fields, so a row that was cut is seen (J7)."""
     try:
-        table = pd.read_csv(io.BytesIO(blob), dtype=str, encoding="utf-8-sig", skipinitialspace=True, index_col=False)
-    except Exception:                                                   # noqa: BLE001 (its text may hold prices)
+        rows = [[x.strip() for x in row] for row in csv.reader(io.StringIO(blob.decode("utf-8-sig"), newline=""), skipinitialspace=True)
+                if row]
+    except (UnicodeDecodeError, csv.Error):
         raise WitnessError("it is not a table with commas") from None
-    table.columns = [str(c).strip() for c in table.columns]
-    if list(table.columns) != COLUMNS:
+    if not rows:
+        raise WitnessError("it is not a table with commas")
+    if rows[0] != COLUMNS:
         raise WitnessError(f"its columns are not {', '.join(COLUMNS)}")
-    if len(table) == 0:
+    wrong = sum(len(row) != len(COLUMNS) for row in rows)
+    if wrong:
+        raise WitnessError(f"{wrong} rows do not have exactly {len(COLUMNS)} fields: the file may be cut")
+    if len(rows) == 1:
         raise WitnessError("it has no rows")
+    table = pd.DataFrame(rows[1:], columns=COLUMNS)
     dates = pd.DatetimeIndex([read_date(d) for d in table["Date"]], name="date")
     outside = int(((dates < START) | (dates > WITNESS_END)).sum())
     if outside:
@@ -56,9 +65,8 @@ def read_witness(blob: bytes) -> pd.DataFrame:
         raise WitnessError(f"{int(dates.duplicated().sum())} dates are repeated")
     out = {}
     for name in ("Open", "Close"):
-        text = table[name].str.strip()
-        number = pd.to_numeric(text, errors="coerce")
-        if (number.isna() & text.notna() & (text != "")).any():
+        number = pd.to_numeric(table[name], errors="coerce")
+        if (number.isna() & (table[name] != "")).any():
             raise WitnessError(f"the column {name} has something that is not a number")
         out[name.lower()] = number.to_numpy(float)
     return pd.DataFrame(out, index=dates).sort_index()
@@ -75,12 +83,22 @@ def join(pieces: list[pd.DataFrame]) -> pd.DataFrame:
     return table[~table.index.duplicated()]
 
 
-def coverage(table: pd.DataFrame, fund: str, first=START, last=WITNESS_END) -> tuple[int, int]:
-    """``(found, expected)``: sessions from ``first`` to ``last`` with a close, and all of them. DBC counts from
-    2006-02-28, because its first day is not the same in every source (A4)."""
-    sessions = expected_sessions(max(first, LATEST_START) if fund == LATE_START_FUND else first, last)
-    close = table["close"].to_numpy(float)
-    return int(sessions.isin(table.index[np.isfinite(close) & (close > 0)]).sum()), len(sessions)
+def sessions_of(fund: str, first=START, last=WITNESS_END) -> pd.DatetimeIndex:
+    """The sessions that a file of ``fund`` should have. DBC counts from 2006-02-28, because its first day is not the same in
+    every source (A4)."""
+    return expected_sessions(max(first, LATEST_START) if fund == LATE_START_FUND else first, last)
+
+
+def missing(table: pd.DataFrame, fund: str, field: str, first=START, last=WITNESS_END) -> pd.DatetimeIndex:
+    """The sessions without a price above 0 in ``field``."""
+    sessions, price = sessions_of(fund, first, last), table[field].to_numpy(float)
+    return sessions[~sessions.isin(table.index[np.isfinite(price) & (price > 0)])]
+
+
+def coverage(table: pd.DataFrame, fund: str, first=START, last=WITNESS_END, field: str = "close") -> tuple[int, int]:
+    """``(found, expected)``: sessions from ``first`` to ``last`` with a price, and all of them."""
+    expected = len(sessions_of(fund, first, last))
+    return expected - len(missing(table, fund, field, first, last)), expected
 
 
 def enough(found: int, expected: int) -> bool:
@@ -88,6 +106,7 @@ def enough(found: int, expected: int) -> bool:
 
 
 def same_prices(a: pd.DataFrame, b: pd.DataFrame) -> bool:
-    """Every day that both tables share has the same close: they are the same fund."""
+    """Every day on which both tables have a close, it is the same: they are the same fund. Empty ones do not count (J7)."""
+    a, b = a.dropna(subset="close"), b.dropna(subset="close")
     days = a.index.intersection(b.index)
     return len(days) > 0 and bool((a.loc[days, "close"] == b.loc[days, "close"]).all())

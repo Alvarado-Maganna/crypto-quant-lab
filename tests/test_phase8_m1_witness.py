@@ -1,4 +1,4 @@
-"""The files of the third witness of Phase 8 M1 (addendum 5, H1) with invented prices: how they are received, and that the
+"""The files of the third witness of Phase 8 M1 (addenda 5, H1, and 6, J1, J2 and J7) with invented prices: how they are received, and that the
 audit uses only the committed ones. No test uses the network.
 """
 import json
@@ -56,7 +56,9 @@ ROW = b"11/28/08, 20.11, 20.22, 19.93, 20.04, 1000\n"
     (HEAD + ROW + b"12/30/05, 20.11, 1, 1, 20.04, 1\n", "outside"), (HEAD + ROW + b"04/03/17, 20.11, 1, 1, 20.04, 1\n", "outside"),
     (HEAD + ROW + b"11/28/99, 20.11, 1, 1, 20.04, 1\n", "outside"), (HEAD + ROW + ROW, "repeated"), (HEAD, "no rows"),
     (b"<html><body>20.11 sign in</body></html>", "columns"), (b"", "table"), (b"\xff\xfe\x00", "table"),
-    (HEAD.replace(b"Close", b"Last") + ROW, "columns"), (HEAD + ROW.replace(b"20.04", b"20.04x"), "not a number")])
+    (HEAD.replace(b"Close", b"Last") + ROW, "columns"), (HEAD + ROW.replace(b"20.04", b"20.04x"), "not a number"),
+    (HEAD + ROW + b"11/26/08, 20.11, 20.22, 19.93, 20.0", "exactly 6 fields"), (HEAD + ROW + b"11/26/08, 20.1", "exactly 6 fields"),
+    (HEAD + ROW + b"11/26/08, 20.11, 20.22, 19.93, 20.04, 1, 5\n", "exactly 6 fields")])
 def test_h1_a_file_that_cannot_be_used_says_why_without_a_price(blob, why):
     with pytest.raises(wt.WitnessError, match=why) as error:
         wt.read_witness(blob)
@@ -71,6 +73,15 @@ def test_an_empty_price_is_a_day_without_it():
     t = wt.read_witness(HEAD + ROW.replace(b"20.04", b""))
     assert t["close"].isna().all() and t["open"].iloc[0] == 20.11
     assert wt.coverage(t, "EFA", ts("2008-11-28"), ts("2008-11-28")) == (0, 1)
+
+
+def test_j7_empty_prices_do_not_count_when_two_funds_are_compared():
+    a, b, other = (wt.read_witness(csv(f)) for f in ("SPY", "SPY", "EFA"))
+    b.iloc[5, 1] = float("nan")
+    a.iloc[9, 1] = float("nan")
+    assert wt.same_prices(a, b) and not wt.same_prices(a, other)
+    b["close"] = float("nan")
+    assert not wt.same_prices(a, b)
 
 
 def test_two_files_of_a_fund_may_overlap_only_with_the_same_prices():
@@ -96,7 +107,7 @@ class Person:
     def __init__(self, place, capsys, does=None):
         self.downloads, self.capsys, self.does, self.shown = place / "downloads", capsys, does or {}, ""
         self.downloads.mkdir(exist_ok=True)
-        self.asked, self.turn = [], 0
+        self.asked, self.turn, self.at_close, self.reasons = [], 0, [], []
 
     def __call__(self, question):
         self.shown += self.capsys.readouterr().out
@@ -107,6 +118,12 @@ class Person:
                                        r"&startDate=([\d/]+)&endDate=([\d/]+)", self.shown)[-1]
         dates = [f"{pd.Timestamp(x):%Y-%m-%d}" for x in (first, last)]
         self.asked.append((fund, *dates, question.strip()))
+        if "Write 'close'" in question:
+            self.asked.pop()                                    # it asks for no file
+            return self.at_close.pop(0) if self.at_close else "close"
+        if question.strip().startswith("Discard "):
+            self.asked.pop()
+            return self.reasons.pop(0) if self.reasons else "2"
         action = self.does.get(self.turn, self.save)
         return action(self, fund, *dates) or ""
 
@@ -375,3 +392,140 @@ def test_h1_a_committed_late_row_or_a_missing_fund_stops_the_audit(seen, capsys)
     path.write_text(json.dumps(facts))
     commit_record(seen)
     assert audit(seen) == 2 and "seven funds" in capsys.readouterr().out
+
+
+def test_j2_2_and_j3_reach_the_report_of_the_program(seen, capsys):
+    folder, path = seen / "data" / im.FOLDER, seen / "audit" / im.RECORD
+    facts = record(seen)
+    for name, fund in (("SPY_1.csv", "EFA"), ("EFA_1.csv", "SPY")):     # swapped, and closed like that
+        (folder / name).write_bytes(csv(fund))
+        facts["files"][name]["sha256"] = im.sha256(csv(fund))
+    path.write_text(json.dumps(facts))
+    commit_record(seen)
+    assert audit(seen) == 0
+    text = (seen / "audit" / "report.md").read_text()
+    assert "another fund (J2): SPY_1.csv, EFA_1.csv. Only they" in text and text.count("BELOW 50%") == 2
+    capsys.readouterr()
+    day = [{"fund": "GLD", "date": "2010-03-02", "field": "close", "use": "tiingo", "decided_on": "2026-12-24", "by": "owner",
+            "reason": "x", "source": "x"}]
+    assert audit(seen, days=day) == 2 and "no price is chosen by hand" in capsys.readouterr().out
+
+
+# --- J1 and J2.1: before the set is closed ------------------------------------------------------------
+
+def without(days, column=None):
+    def edit(t):
+        if column is None:
+            return t.drop(days)
+        t.loc[days, column] = 0.0                               # not a price: it counts as missing
+        return t
+    return edit
+
+
+def test_j1_what_is_missing_is_shown_before_closing(tmp_path, capsys):
+    window = SESSIONS[SESSIONS <= fa.WITNESS_END]
+    lacks = lambda p, *a: Person.save(p, p, *a, edit=without(window[[10, 11, 12, 500]]))               # noqa: E731
+    few = lambda p, *a: Person.save(p, p, *a, edit=without(window[:142], "open"))                      # noqa: E731
+    enough = lambda p, *a: Person.save(p, p, *a, edit=without(window[:141], "open"))                   # noqa: E731
+    person = Person(tmp_path, capsys, {1: lacks, 2: few, 3: enough})
+    person.at_close = ["", "yes", "closed", "close"]            # only the exact word closes it
+    assert receive(tmp_path, person) == 0 and person.shown.count("That was not understood") == 3
+    table = person.shown.split("What each one has")[1]
+    spy, efa, eem, vnq = (table.split(f"\n{f}: ")[1].split("\n\n")[0] for f in ("SPY", "EFA", "EEM", "VNQ"))
+    assert "2827 rows in SPY_1.csv" in spy and "closes: 2827 of 2831 sessions. Missing: 4" in spy
+    assert f"    {fa.iso(window[10])} to {fa.iso(window[12])}\n    {fa.iso(window[500])}\n" in spy and "WARNING" not in spy
+    assert "opens:  2689 of 2831 sessions. Missing: 142" in efa and "WARNING: fewer than 95% of the opens" in efa
+    assert "opens:  2690 of 2831" in eem and "WARNING" not in eem and vnq.count("Missing: 0") == 2
+    assert not re.search(r"\d\.\d\d\b", person.shown)
+
+
+def test_j2_1_two_swapped_funds_are_corrected_before_closing(tmp_path, capsys):
+    swap = {1: lambda p, *a: p.put(csv("EFA")), 2: lambda p, *a: p.put(csv("SPY"))}
+    person = Person(tmp_path, capsys, swap)
+    person.at_close = ["spy"]
+    person.does[10] = lambda *a: "EFA"                          # turn 8 is the closing, 9 the reason, 10 asks for SPY
+    assert receive(tmp_path, person) == 0
+    folder = tmp_path / "data" / im.FOLDER
+    assert (folder / "SPY_2.csv").read_bytes() == csv("SPY") and (folder / "EFA_2.csv").read_bytes() == csv("EFA")
+    assert len(files_of(folder)) == 8
+    gone = record(tmp_path)["discarded"]
+    assert [(g["file"], g["fund"], g["why"], g["sha256"]) for g in gone] == [
+        ("SPY_1.csv", "SPY", "of another fund", im.sha256(csv("EFA"))), ("EFA_1.csv", "EFA", "of another fund", im.sha256(csv("SPY")))]
+    assert all(g["discarded_utc"].endswith("Z") for g in gone)
+    seen_text = person.shown + (tmp_path / "audit" / im.RECORD).read_text() + (folder / "manifest.json").read_text()
+    assert not re.search(r"\d\.\d\d\b", seen_text)
+    assert len(list(person.downloads.iterdir())) == 2           # what was discarded is not deleted from Downloads
+
+
+def test_j2_1_a_wrong_first_file_does_not_block_the_right_one(tmp_path, capsys):
+    """M-1: EFA is given as SPY. The right file of EFA is refused until the owner discards that one."""
+    person = Person(tmp_path, capsys, {1: lambda p, *a: p.put(csv("EFA")), 3: lambda *a: "SPY"})
+    assert receive(tmp_path, person) == 0
+    assert "write SPY to discard it" in person.shown and "it has the prices of SPY" in record(tmp_path)["refused"][0]["why"]
+    assert [g["file"] for g in record(tmp_path)["discarded"]] == ["SPY_1.csv"]
+    assert {x["sha256"] for x in record(tmp_path)["files"].values()} == {im.sha256(csv(f)) for f in fa.FUNDS}
+
+
+def test_j2_1_only_one_part_is_discarded_and_only_its_dates_are_asked_again(tmp_path, capsys):
+    person = Person(tmp_path, capsys, {1: cut(1000)})
+    person.at_close, person.reasons = ["SPY_2"], ["1"]
+    assert receive(tmp_path, person) == 0
+    facts = record(tmp_path)
+    (gone,) = facts["discarded"]
+    assert (gone["file"], gone["why"]) == ("SPY_2.csv", "incomplete")
+    assert person.asked[-1][:3] == ("SPY", *gone["asked"]) and facts["files"]["SPY_5.csv"]["asked"] == gone["asked"]
+    assert [n for n in facts["files"] if n.startswith("SPY")] == ["SPY_1.csv", "SPY_3.csv", "SPY_4.csv", "SPY_5.csv"]
+    assert set(files_of(tmp_path / "data" / im.FOLDER)) == {*facts["files"], "manifest.json"}
+
+
+def test_j2_1_a_part_of_the_fund_that_is_being_asked_for_can_be_discarded(tmp_path, capsys):
+    person = Person(tmp_path, capsys, {1: cut(1500), 4: lambda *a: "spy"})
+    assert receive(tmp_path, person) == 0
+    spy = [tuple(x["asked"]) for n, x in record(tmp_path)["files"].items() if n.startswith("SPY")]
+    assert sorted(spy)[0][0] == "2006-01-01" and sorted(spy)[-1][1] == "2017-03-31" and len(set(spy)) == len(spy) == 3
+
+
+@pytest.mark.parametrize("answer, says", [("SPYY", "not understood"), ("DBC", "nothing to discard"), ("SPY_9", "nothing to discard")])
+def test_j2_1_another_answer_discards_nothing(tmp_path, capsys, answer, says):
+    person = Person(tmp_path, capsys, {2: lambda *a: answer})
+    assert receive(tmp_path, person) == 0 and says in person.shown and record(tmp_path)["discarded"] == []
+
+
+def test_j2_1_without_a_reason_nothing_is_discarded(tmp_path, capsys):
+    person = Person(tmp_path, capsys)
+    person.at_close, person.reasons = ["SPY", "close"], [""]
+    assert receive(tmp_path, person) == 0 and "Nothing was discarded" in person.shown and record(tmp_path)["discarded"] == []
+
+
+@pytest.mark.parametrize("where", ["after", "before the file goes"])
+def test_j2_1_a_discard_survives_an_interruption(tmp_path, capsys, monkeypatch, where):
+    def stop(*a):
+        raise KeyboardInterrupt
+    person = Person(tmp_path, capsys, {10: stop})
+    person.at_close = ["GLD"]
+    with monkeypatch.context() as m:
+        if where != "after":
+            m.setattr(im.Path, "unlink", stop)
+        assert receive(tmp_path, person) == 1
+    folder = tmp_path / "data" / im.INCOMING
+    assert (folder / "GLD_1.csv").exists() is (where != "after")
+    person.does, person.asked = {}, []
+    assert receive(tmp_path, person) == 0 and [a[0] for a in person.asked] == ["GLD"]
+    assert [g["file"] for g in record(tmp_path)["discarded"]] == ["GLD_1.csv"] and "GLD_2.csv" in record(tmp_path)["files"]
+    assert set(files_of(tmp_path / "data" / im.FOLDER)) == {*record(tmp_path)["files"], "manifest.json"}
+
+
+def test_an_interruption_at_the_closing_question_closes_nothing(tmp_path, capsys):
+    person = Person(tmp_path, capsys)
+    ask = lambda q: (_ for _ in ()).throw(KeyboardInterrupt) if "Write 'close'" in q else person(q)    # noqa: E731
+    assert im.main(data=tmp_path / "data", downloads=person.downloads, out=tmp_path / "audit", ask=ask) == 1
+    assert not (tmp_path / "data" / im.FOLDER).exists() and not (tmp_path / "audit").exists()
+    (tmp_path / "data" / im.INCOMING / "manifest.json.tmp").write_text("{")     # half a side file does not block it
+    person.asked = []
+    assert receive(tmp_path, person) == 0 and not person.asked and len(record(tmp_path)["files"]) == 7
+
+
+def test_a_file_that_nobody_received_stops_the_closing(tmp_path, capsys):
+    person = Person(tmp_path, capsys, {7: lambda p, *a: ((tmp_path / "data" / im.INCOMING / "more.csv").write_bytes(b"x"), p.save(p, *a))[1]})
+    assert receive(tmp_path, person) == 2 and "does not have exactly" in person.shown
+    assert not (tmp_path / "data" / im.FOLDER).exists()
