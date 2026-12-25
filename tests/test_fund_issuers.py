@@ -1,7 +1,10 @@
-"""How the audit of Phase 8 M1 uses the records of the issuers (addenda 9, M2 and M4, and 10, N1, N4 and N5) and what the report says first, on invented data."""
+"""How the audit of Phase 8 M1 uses the records of the issuers (addenda 9, M2 and M4, 10, N1, N4 and N5, and 11, P1, P2 and P4) and what the
+report says first, on invented data."""
+import copy
+
 import pytest
 
-from fund_fakes import OWNER, SESSIONS, WHO, issuer_entry, loop_adjusted, make_rate, ts
+from fund_fakes import NAMES, OWNER, SESSIONS, WHO, issuer_entry, loop_adjusted, make_rate, ts
 from src import fund_audit as fa
 from test_fund_audit import ALL_ISSUER, BASE, all_funds, fresh, issuer, no_network, run, text_of, what  # noqa: F401
 
@@ -40,9 +43,11 @@ def test_m2_all_as_they_come_or_all_by_three(how, used):
     d = eem()
     result, _ = run(d, "EEM", events=[SPLIT], issuer_years=record(d, how))
     assert result["passes"], result["doubtful"]
-    assert result["issuer_units"] == {"used": used, "payments": 10, "agree": True, "factor_settled": True}
+    come, by_three = (10, 0) if used == "as they come" else (0, 10)
+    assert result["issuer_units"] == {"used": used, "payments": 10, "agree_as_they_come": come, "agree_multiplied": by_three,
+                                      "factor_settled": True}
     text = text_of(result, "EEM")
-    assert f"(M2): 10, taken {used}. They agree with Tiingo" in text
+    assert f"(M2 and P1): 10. They agree with Tiingo: {come} as they come and {by_three} multiplied by 3. Taken {used}." in text
     # N5, with the words of the addendum, near the top and in the fund
     limit = ("The units before the split were chosen because they agree with Tiingo. An error of exactly 3 times in both sources would "
              "not be seen.")
@@ -71,15 +76,116 @@ def one_wrong(k, v):
     return v / 3 * (1.02 if k.year == 2007 and k.month == 6 else 1) if k < DAY else v
 
 
-@pytest.mark.parametrize("how, years", [(mixed, {"2007"}), (mixed_the_other_way, {"2007", "2008"}), (after_too, {"2008", "2020"}), (one_wrong, {"2007", "2008"}),
-                                         (lambda k, v: v / 9 if k < DAY else v, {"2007", "2008"})])
-def test_m2_a_mixed_or_wrong_record_does_not_pass(how, years):
+BY_3, UNKNOWN = "all multiplied by 3", "the same number of them agree"
+
+
+@pytest.mark.parametrize("how, used, counts, years", [
+    (mixed, BY_3, (4, 6), {"2007", "2008"}), (mixed_the_other_way, "as they come", (6, 4), {"2007", "2008"}),
+    (after_too, BY_3, (0, 10), {str(y) for y in range(2008, 2026)}), (one_wrong, BY_3, (0, 9), {"2007"})])
+def test_p1_the_way_in_which_more_agree_is_used_for_all_and_the_others_are_differences(how, used, counts, years):
     d = eem()
     result, _ = run(d, "EEM", events=[SPLIT], issuer_years=record(d, how))
-    assert not result["passes"] and years <= what(result, "issuer")
-    if how is not after_too:
-        assert not result["issuer_units"]["agree"] and result["issuer_units"]["used"] == "as they come"
-        assert "THEY DO NOT AGREE with Tiingo, and multiplied by 3 they do not either" in text_of(result, "EEM")
+    units = result["issuer_units"]
+    assert not result["passes"] and what(result, "issuer") == years == {x["date"][:4] for x in result["issuer_differences"]}
+    assert units["used"] == used and (units["agree_as_they_come"], units["agree_multiplied"]) == counts
+    text = text_of(result, "EEM")                                       # N5 also if a payment differs
+    assert text.count(fa.WEAKER_UNITS) == 2 and f"{counts[0]} as they come and {counts[1]} multiplied by 3. Taken {used}." in text
+
+
+def tie(k, v):
+    return v / 3 if k < ts("2007-06-01") else v
+
+
+def none_agrees(k, v):
+    return v / 9 if k < DAY else v
+
+
+@pytest.mark.parametrize("how, counts", [(tie, (5, 5)), (none_agrees, (0, 0))])
+def test_p1_a_tie_or_none_that_agrees_does_not_pass_even_if_every_difference_is_settled(how, counts):
+    d = eem()
+    years = record(d, how)
+    result, _ = run(d, "EEM", events=[SPLIT], issuer_years=years)
+    units = result["issuer_units"]
+    assert units["used"] is None and (units["agree_as_they_come"], units["agree_multiplied"]) == counts
+    assert "2008-07-24" in what(result, "issuer") and any(UNKNOWN in x["why"] for x in result["doubtful"])
+    text = text_of(result, "EEM")
+    assert "THE UNITS ARE NOT KNOWN, and EEM does not pass" in text and fa.WEAKER_UNITS not in text
+    wrong = {x["date"] for x in result["issuer_differences"]}
+    events = [settled(p["date"], p["amount"]) for e in years for p in e["payments"] if p["date"] in wrong]
+    result, _ = run(d, "EEM", events=[SPLIT, *events], issuer_years=years, confirmations=[e | OWNER for e in events])
+    assert not result["passes"] and what(result, "issuer") == {"2008-07-24"} and not what(result)
+
+
+def test_p1_the_split_is_settled_and_the_issuer_has_no_old_payment():
+    d = eem()
+    result, _ = run(d, "EEM", events=[SPLIT], issuer_years=[
+        e | {"payments": [p for p in e["payments"] if ts(p["date"]) >= DAY]} for e in record(d, divided)])
+    assert result["issuer_units"]["used"] is None and "2008-07-24" in what(result, "issuer")
+
+
+def settled(date, amount):
+    return {"fund": "EEM", "date": date, "dividend": amount, "split": 1, "cause": "issuer year"} | WHO
+
+
+def old_one_wrong(k, v):
+    return divided(k, v) * (1.05 if (k.year, k.month) == (2006, 6) else 1)
+
+
+def test_p1_the_difference_is_settled_with_the_payment_of_the_issuer_in_the_units_of_the_day():
+    """The first case of M-1 of the tenth review: now it passes, with the amount of the issuer."""
+    d = eem()
+    years = record(d, old_one_wrong)
+    result, _ = run(d, "EEM", events=[SPLIT], issuer_years=years)
+    (found,) = result["issuer_differences"]
+    assert found["date"][:7] == "2006-06" and found["why"] == "the amounts differ" and what(result, "issuer") == {"2006"}
+    table = next(p["amount"] for p in years[0]["payments"] if p["date"] == found["date"])
+    event = settled(found["date"], table * 3)
+    result, _, events = audit_with_events(d, [SPLIT, event], years, [event | OWNER])
+    assert result["passes"], result["doubtful"]
+    assert events.loc[ts(found["date"]), "dividend"] == pytest.approx(1.05 * d["events"][ts(found["date"])][0])
+    others = [k for k, (v, _) in d["events"].items() if v and fa.iso(k) != found["date"]]
+    assert all(events.loc[k, "dividend"] == d["events"][k][0] for k in others)
+    assert fa.WEAKER_UNITS in text_of(result, "EEM") and result["issuer_differences"] == [found]
+    # in the units after the split it is never settled, and Tiingo's own amount does not settle it either
+    for amount in (table, d["events"][ts(found["date"])][0]):
+        event = settled(found["date"], amount)
+        result, _ = run(d, "EEM", events=[SPLIT, event], issuer_years=years, confirmations=[event | OWNER] * (amount == table))
+        assert not result["passes"] and "2006" in what(result, "issuer")
+
+
+def test_p1_all_the_old_payments_at_a_third_of_their_value_do_not_pass():
+    """The second case of M-1: it passed with wrong dividends."""
+    d = eem()
+    years = record(d, old_one_wrong)
+    events = [settled(p["date"], p["amount"]) for e in years for p in e["payments"] if ts(p["date"]) < DAY]
+    assert len(events) == 10
+    one = next(e for e in events if e["date"][:7] == "2006-06")
+    result, _ = run(d, "EEM", events=[SPLIT, one], issuer_years=years, confirmations=[one | OWNER])
+    assert not result["passes"] and what(result, "issuer") == {"2006"}
+    with pytest.raises(fa.ResolutionError, match="does not exist that day"):
+        run(d, "EEM", events=[SPLIT, *events], issuer_years=years, confirmations=[e | OWNER for e in events])
+    for cause in ("sources differ", "step", "gap"):                     # no other cause opens the way
+        others = [e | {"cause": cause} for e in events]
+        with pytest.raises(fa.ResolutionError, match="does not exist that day"):
+            run(d, "EEM", events=[SPLIT, *others], issuer_years=years, confirmations=[e | OWNER for e in others])
+
+
+def test_p4_the_record_multiplied_by_hand_is_refused():
+    """The third case of M-1: the audit stops, because the table of the issuer does not say that."""
+    d = eem()
+    table = {"funds": {"EEM": {"payments": [{"ex_date": p["date"], "amount": p["amount"]}
+                                            for e in record(d, old_one_wrong) for p in e["payments"]]}}}
+    fa.check_the_two_records(fa.read_resolutions({"issuer_years": record(d, old_one_wrong)}), table)
+    by_hand = record(d, lambda k, v: old_one_wrong(k, v) * (3 if k < DAY else 1))
+    with pytest.raises(fa.ResolutionError, match="EEM 2006: .*do not say the same"):
+        fa.check_the_two_records(fa.read_resolutions({"issuer_years": by_hand}), table)
+
+
+def audit_with_events(d, events, years, confirmations=()):
+    res = {"events": events, "issuer_years": years, "confirmations": list(confirmations)}
+    return fa.audit_fund("EEM", d["tiingo"], d["yahoo"], d["yahoo_events"], ticker="EEM", name=NAMES["EEM"],
+                         adjusted=fa.scaled_adjusted_close(d["adjusted"].reindex(d["tiingo"].index)),
+                         resolutions=fa.read_resolutions(res), sessions=SESSIONS)
 
 
 def test_m2_a_payment_on_another_date_is_not_hidden_by_the_units():
@@ -88,14 +194,16 @@ def test_m2_a_payment_on_another_date_is_not_hidden_by_the_units():
     moved = years[1]["payments"][1]
     moved["date"] = fa.iso(SESSIONS[SESSIONS.get_loc(ts(moved["date"])) + 1])
     result, _ = run(d, "EEM", events=[SPLIT], issuer_years=years)
-    assert "2007" in what(result, "issuer") and not result["issuer_units"]["agree"]
+    assert what(result, "issuer") == {"2007"} and result["issuer_units"]["agree_multiplied"] == 9
+    assert [x["why"] for x in result["issuer_differences"]] == ["only in Tiingo", "only in the record of the issuer"]
 
 
 def test_m2_without_the_split_of_the_issuer_nothing_is_multiplied():
     d = eem()
     result, _ = run(d, "EEM", issuer_years=record(d, divided))
-    assert result["issuer_units"] == {"used": "as they come", "payments": 10, "agree": False, "factor_settled": False}
-    assert "was not tried" in text_of(result, "EEM") and {"2007", "2008"} <= what(result, "issuer")
+    assert result["issuer_units"] == {"used": None, "payments": 10, "agree_as_they_come": 0, "agree_multiplied": 10, "factor_settled": False}
+    assert any("the split is not settled with the issuer" in x["why"] for x in result["doubtful"])
+    assert "THE UNITS ARE NOT KNOWN" in text_of(result, "EEM") and {"2007", "2008"} <= what(result, "issuer")
 
 
 def test_m2_is_only_for_eem_and_leaves_no_trace_without_a_record():
@@ -249,7 +357,7 @@ def test_n1_another_payment_of_2010_in_efa_is_listed_and_settled_and_every_year_
 @pytest.mark.parametrize("fund", ["DBC", "VNQ"])
 def test_n1_a_difference_in_2018_opens_every_year_of_the_other_funds(fund):
     record, event = other_amount(fund, 2018)
-    left = EVERY - {"2008", "2018", "2020"}
+    left = EVERY - {"2018", *map(str, fa.issuer_years(fund))}
     assert what(run(fresh(fund), fund, issuer_years=record)[0], "issuer") == left | {"2018"}
     settled = {"events": [event | WHO], "confirmations": [event | OWNER]}
     assert what(run(fresh(fund), fund, issuer_years=record, **settled)[0], "issuer") == left             # settled, and still open
@@ -262,12 +370,13 @@ def test_n1_an_event_of_the_issuer_that_changes_tiingo_also_opens_every_year():
     d = fresh("DBC")
     ex = next(k for k in d["events"] if k.year == 2018)
     right = {"fund": "DBC", "date": fa.iso(ex), "dividend": d["events"][ex][0], "split": 1} | WHO
+    years = issuer("DBC")
     d["yahoo_events"][ex] = (d["yahoo_events"][ex][0] * 1.1, 1.0)
-    assert run(d, "DBC", issuer_years=issuer("DBC"), events=[right])[0]["passes"]                       # Tiingo was right
+    assert run(d, "DBC", issuer_years=years, events=[right])[0]["passes"]                       # Tiingo was right
     d["tiingo"].loc[ex, "dividend"] *= 1.1
     d["yahoo_events"][ex] = d["events"][ex]
-    result = run(d, "DBC", issuer_years=issuer("DBC"), events=[right])[0]
-    assert what(result, "issuer") == EVERY - {"2008", "2020"} and result["issuer_differences"][0]["date"] == fa.iso(ex)
+    result = run(d, "DBC", issuer_years=years, events=[right])[0]
+    assert what(result, "issuer") == {"2023", "2024", "2025"} and result["issuer_differences"][0]["date"] == fa.iso(ex)
 
 
 def test_n1_the_kinds_of_difference():
@@ -275,6 +384,136 @@ def test_n1_the_kinds_of_difference():
     found = fa.issuer_differences({a: 0.5, c: 0.5}, {2010: {b: 0.5}}, {})
     assert found == [{"date": "2010-03-01", "why": "only in Tiingo"}, {"date": "2010-06-01", "why": "only in the record of the issuer"}]
     assert fa.issuer_differences({a: 0.5}, {2010: {a: 0.502}}, {}) == []
+
+
+# --- P2. rounded amounts of DBC -----------------------------------------------------------------------
+
+def dbc(amount, fund="DBC", year=2007):
+    """An invented fund whose first payment of that year has exactly that amount in both sources."""
+    d = fresh(fund)
+    ex = next(k for k, (v, _) in d["events"].items() if v and k.year == year)
+    d["tiingo"].loc[ex, "dividend"] = amount
+    d["yahoo_events"][ex] = (amount, 1.0)
+    d["events"] = fa.table_events(d["tiingo"])[0]
+    return d, ex
+
+
+def stated(d, ex, amount, decimals=None, years=range(2006, 2023), fund="DBC"):
+    out = [issuer_entry(fund, y, d["events"]) for y in years]
+    paid = next(p for e in out for p in e["payments"] if p["date"] == fa.iso(ex))
+    paid |= {"amount": amount} | ({} if decimals is None else {"decimals": decimals})
+    return out
+
+
+@pytest.mark.parametrize("tiingo, ok", [(0.6149, True), (0.6151, False), (0.605, True), (0.6049, False), (0.615, False), (0.61, True)])
+def test_p2_an_amount_with_two_decimals_agrees_if_tiingo_rounds_to_it(tiingo, ok):
+    d, ex = dbc(tiingo)
+    result, _ = run(d, "DBC", steps=False, issuer_years=stated(d, ex, 0.61, 2))
+    assert result["passes"] is ok and bool(result["issuer_differences"]) is not ok
+    assert what(result, "issuer") == (set() if ok else {"2007", "2023", "2024", "2025"})                # N1: it opens every year
+    text = text_of(result, "DBC")
+    assert text.count(fa.WEAKER_ROUNDED) == 2 and f"DBC: rounded amounts of {fa.iso(ex)} (P2)" in text.split("## To read first")[0]
+
+
+@pytest.mark.parametrize("amount, decimals", [(0.61, None), (0.61, 4), (0.61, 5), (0.6101, 4)])
+def test_p2_without_decimals_or_with_four_or_more_the_tolerance_is_the_one_of_a8(amount, decimals):
+    d, ex = dbc(0.6149)
+    result, _ = run(d, "DBC", steps=False, issuer_years=stated(d, ex, amount, decimals))
+    assert not result["passes"] and result["issuer_differences"] == [{"date": fa.iso(ex), "why": "the amounts differ"}]
+    assert "issuer_rounded" not in result and "less strict" not in text_of(result, "DBC")
+    near, ex = dbc(0.612)
+    assert run(near, "DBC", steps=False, issuer_years=stated(near, ex, amount, decimals))[0]["passes"]
+
+
+def test_p2_three_decimals_are_rounded_to_three():
+    assert fa.dividends_agree(0.6154, 0.615, 3) and not fa.dividends_agree(0.6156, 0.615, 3)
+
+
+@pytest.mark.parametrize("fund", [f for f in fa.FUNDS if f not in ("DBC", "GLD")])
+def test_p2_is_only_for_dbc(fund):
+    d, ex = dbc(0.6149, fund)
+    years = range(2006, 2026)
+    assert not run(d, fund, steps=False, issuer_years=stated(d, ex, 0.61, None, years, fund))[0]["passes"]
+    with pytest.raises(fa.ResolutionError, match="only for DBC"):
+        run(d, fund, steps=False, issuer_years=stated(d, ex, 0.61, 2, years, fund))
+
+
+@pytest.mark.parametrize("change", [{"decimals": 2.0}, {"decimals": True}, {"decimals": -1}, {"decimals": None}, {"decimals": 1}, {"decimals": "2"}])
+def test_p2_decimals_that_are_not_the_ones_of_the_amount_are_refused(change):
+    entry = issuer_entry("DBC", 2007, {}) | {"payments": [{"date": "2007-12-17", "amount": 0.76} | change]}
+    with pytest.raises(fa.ResolutionError, match="decimals must be"):
+        fa.read_resolutions({"issuer_years": [entry]})
+    twice = [{"date": "2007-12-17", "amount": 0.5}, {"date": "2007-12-17", "amount": 0.26, "decimals": 2}]
+    for payments in (twice, twice[::-1]):
+        with pytest.raises(fa.ResolutionError, match="two payments of one day"):
+            fa.read_resolutions({"issuer_years": [entry | {"payments": payments}]})
+
+
+def test_p2_only_a_payment_of_tiingo_is_rounded_and_not_a_resolved_one():
+    d, ex = dbc(0.70)
+    years = stated(d, ex, 0.61, 2, range(2006, 2026))
+    for amount, ok in ((0.61, True), (0.6149, False)):
+        event = {"fund": "DBC", "date": fa.iso(ex), "dividend": amount, "split": 1, "cause": "issuer year"} | WHO
+        result, _ = run(d, "DBC", steps=False, issuer_years=years, events=[event], confirmations=[event | OWNER])
+        assert result["passes"] is ok, result["doubtful"]
+
+
+def test_p2_a_rounded_amount_that_agrees_is_not_a_cause():
+    d, ex = dbc(0.6149)
+    event = {"fund": "DBC", "date": fa.iso(ex), "dividend": 0.61, "split": 1, "cause": "issuer year"} | WHO
+    with pytest.raises(fa.ResolutionError, match="does not exist that day"):
+        run(d, "DBC", steps=False, issuer_years=stated(d, ex, 0.61, 2), events=[event])
+
+
+def test_p2_a_payment_of_2015_that_the_issuer_does_not_have_opens_every_year():
+    years = [e | ({"payments": []} if e["year"] == 2015 else {}) for e in issuer("DBC")]
+    result, _ = run(fresh("DBC"), "DBC", issuer_years=years)
+    assert what(result, "issuer") == {"2015", "2023", "2024", "2025"}
+    assert [(x["date"][:4], x["why"]) for x in result["issuer_differences"]] == [("2015", "only in Tiingo")]
+
+
+# --- P4. the two records ------------------------------------------------------------------------------
+
+def table_of(years):
+    out: dict = {}
+    for e in years:
+        out.setdefault(e["fund"], {"payments": []})["payments"] += [{"ex_date": p["date"], "amount": p["amount"]} for p in e["payments"]]
+    return {"funds": out}
+
+
+@pytest.mark.parametrize("fund", fa.EVERY_YEAR_FUNDS)
+def test_p4_both_records_must_say_the_same(fund):
+    check = lambda years, table: fa.check_the_two_records(fa.read_resolutions({"issuer_years": years}), table)                 # noqa: E731
+    years = ALL_ISSUER["issuer_years"]
+    table = table_of(years)
+    check(years, table)                                                 # VNQ, GLD and DBC are not in the real file: they are not looked at
+    check(years, {"funds": {f: x for f, x in table["funds"].items() if f in fa.EVERY_YEAR_FUNDS}})
+    check([], None)
+    check([e for e in years if e["year"] != 2011], table)               # a year that is not written waits in the audit
+    bad = "do not say the same"
+    for change, why in ((lambda e: e["payments"][0].update(amount=e["payments"][0]["amount"] + 0.0001), bad),
+                        (lambda e: e["payments"].pop(), bad), (lambda e: e["payments"].clear(), bad),
+                        (lambda e: e["payments"][0].update(date="2011-01-03"), bad),
+                        (lambda e: e["payments"].append({"date": "2011-01-03", "amount": 0.1}), bad)):
+        other = copy.deepcopy(years)
+        change(next(e for e in other if (e["fund"], e["year"]) == (fund, 2011)))
+        with pytest.raises(fa.ResolutionError, match=f"{fund} 2011.*{why}") as error:
+            check(other, table)
+        assert "0." not in str(error.value)                             # no amount
+    del table["funds"][fund]
+    for record_ in (table, None):
+        with pytest.raises(fa.ResolutionError, match="is not in the payments of the issuers"):
+            check([e for e in years if e["fund"] == fund], record_)
+
+
+def test_l1_the_report_never_says_none_when_a_total_differs_or_nothing_was_read():
+    line = lambda r, f: next(x for x in text_of(r, f).split(f"\n## {f}\n")[1].splitlines() if x.startswith("- Differences between"))                   # noqa: E731
+    bad = [total(*FISCAL[0]), total(*FISCAL[1], times=1.1), total(*FISCAL[2])]
+    assert line(vnq(bad), "VNQ").endswith("(N1): a total of a fiscal year does not agree")
+    assert line(vnq([total(*f) for f in FISCAL]), "VNQ").endswith("(N1): none")
+    for f in fa.FUNDS:
+        assert line(run(fresh(f), f, issuer_years=[])[0], f).endswith("NOT COMPARED, there is no record of the issuer")
+        assert line(run(fresh(f), f, issuer_years=issuer(f))[0], f).endswith("(N1): none")
 
 
 @pytest.mark.parametrize("change, why", [
@@ -315,7 +554,7 @@ def first_part(report):
 def test_the_report_puts_the_final_apart_from_the_pending():
     report, _ = fa.audit_all(all_funds(), make_rate(), {})
     text = first_part(report)
-    assert "NOT YET: the third witness was not used" in text and "Cases: 86" in text and "- EEM: 20 (2006, 2007, " in text and "- DBC: 2 (2008, 2020)" in text
+    assert "NOT YET: the third witness was not used" in text and "Cases: 101" in text and "- EEM: 20 (2006, 2007, " in text and "- DBC: 17 (2006, 2007, " in text
     report["third_witness"] = True
     final, pending = first_part(report).split("**Pending")
     assert "no fourth source is looked for (H5)" in final and "- SPY: within the limits. Doubtful prices: 0" in final

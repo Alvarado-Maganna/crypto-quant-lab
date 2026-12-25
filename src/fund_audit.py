@@ -4,7 +4,8 @@
 ``experiments/phase-8-m1-audit-rules-addendum-1.md`` (B1 to B4), and its addenda 2, ``...-addendum-2.md``
 (D1 to D5), 3, ``...-addendum-3.md`` (E1 to E5), 4, ``...-addendum-4.md`` (F1 to F5), 5, ``...-addendum-5.md``
 (H0 to H6), 6, ``...-addendum-6.md`` (J1 to J7), 7, ``...-addendum-7.md`` (K1 to K5), 8, ``...-addendum-8.md`` (L1),
-9, ``...-addendum-9.md`` (M0 to M6), and 10, ``...-addendum-10.md`` (N1 to N8). Where they differ, the last one wins.
+9, ``...-addendum-9.md`` (M0 to M6), 10, ``...-addendum-10.md`` (N1 to N8), and 11, ``...-addendum-11.md`` (P1 to P5). Where they
+differ, the last one wins.
 
 It computes no signal, weight, volatility, Sharpe ratio, average return or cumulative return (A0). Every threshold is
 written once below, as a constant next to the number of its rule.
@@ -32,7 +33,10 @@ also needs ``decided_on`` (YYYY-MM-DD), ``by``, ``reason`` and ``source``. ``by`
   that its own event produces (F2). One that is not needed, or has other numbers than the event, is refused (F4, R5);
 - ``issuer_years`` ("issuer"): ``fund, year, payments`` (list of ``{"date", "amount"}``; empty if it paid nothing) (A8).
   Amounts go in the units of the day of the payment, before any later split; whoever writes them checks it (B3, 19). Those of
-  EEM before its split go as the table of the issuer shows them, and the audit finds their units (M2, ``units_of_the_day``).
+  EEM before its split go as the table of the issuer shows them, and the audit finds their units (M2 and P1, ``units_of_the_day``).
+  A payment of DBC may also have ``decimals``: how many its document gives. With fewer than four, the payment of Tiingo is rounded
+  to them before it is compared (P2, ``dividends_agree``). For SPY, EFA, EEM and IEF the payments must be the ones of
+  ``issuer-payments.json`` (P4, ``check_the_two_records``).
   Payments of the same day are added together (D2.7). An entry of GLD also needs ``fiscal_years``, a list of ``[from, to]``:
   the fiscal years of the reports that were read. The year counts only if they cover it whole (N4);
 - ``issuer_totals`` ("issuer"), only for VNQ: ``fund, from, to, total``: what one share received in that fiscal year, both days
@@ -59,6 +63,7 @@ import copy
 import math
 import re
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import numpy as np
 import pandas as pd
@@ -85,9 +90,12 @@ MAX_CLOSE_DISAGREE = 0.005                                              # A7: sh
 MAX_OPEN_DISAGREE = 0.05                                                # A7: share of the months
 KEEP_MAIN_DIFF = 0.01                                                   # A7, step 2
 DIVIDEND_TOL = (0.001, 0.005)                                           # A8: USD, share of the amount
-ADDENDA = 10                                                            # the last addendum that this code follows
+ADDENDA = 11                                                            # the last addendum that this code follows
 ISSUER_YEARS = (2008, 2020)                                             # A8: for the funds without a file of their issuer
 EVERY_YEAR_FUNDS = ("SPY", "EFA", "EEM", "IEF")                         # N1: every year is compared, from START to END
+ROUNDED_FUND = "DBC"                                                    # P2: the only fund whose issuer may give rounded amounts
+ROUNDED_FUND_YEARS = (2006, 2022)                                       # P2: first and last year read, all compared
+FULL_DECIMALS = 4                                                       # P2: an amount given with fewer of them is a rounded one
 NO_PAYMENT_FUND = "GLD"                                                 # A8. Its years come from reports of fiscal years (N4)
 UNITS_FUND, UNITS_SPLIT_DAY, UNITS_FACTOR = "EEM", pd.Timestamp("2008-07-24", tz="UTC"), 3.0       # M2. No other factor is tried
 TOTALS_FUND = "VNQ"                                                     # M4: the only fund whose years may be checked by totals
@@ -142,6 +150,9 @@ WEAKER_UNITS = ("The units before the split were chosen because they agree with 
                 "would not be seen.")                                   # N5, with its words
 WEAKER_TOTALS = ("The tolerance is taken over the total of the year. One payment can be wrong by several times what A8 allows, and "
                  "two errors can cancel.")                             # N5, with its words
+WEAKER_ROUNDED = ("The issuer gives these amounts with fewer than four decimals. They agree if the payment of Tiingo, rounded to the "
+                  "same decimals, is equal. This is less strict than A8: with two decimals, up to half a cent. It is only for "
+                  f"{ROUNDED_FUND}.")                                    # P2
 NOTHING = (0.0, 1.0)                                                    # no dividend, no split
 MORE_THAN_100 = "more than 100"                                         # H6
 TOLERANCES = {"close": CLOSE_TOL, "open": OPEN_TOL}
@@ -717,12 +728,19 @@ def find_the_fund(thirds: dict, witness_files: dict) -> None:
 # --- A8. events ---------------------------------------------------------------------------------------
 
 def issuer_years(fund: str) -> tuple[int, ...]:
-    """The years whose payments are always checked with the issuer (A8 and N1, which includes the 2007 of EEM of K3)."""
+    """The years whose payments are always checked with the issuer (A8, P2 and N1, which includes the 2007 of EEM of K3)."""
+    if fund == ROUNDED_FUND:
+        return tuple(range(ROUNDED_FUND_YEARS[0], ROUNDED_FUND_YEARS[1] + 1))
     return tuple(range(START.year, END.year + 1)) if fund in EVERY_YEAR_FUNDS else ISSUER_YEARS
 
 
-def dividends_agree(a: float, b: float) -> bool:
-    """``a`` is the amount of Tiingo: the 0.5 % is taken over it (D2.7)."""
+def dividends_agree(a: float, b: float, decimals: int | None = None) -> bool:
+    """``a`` is the amount of Tiingo: the 0.5 % is taken over it (D2.7). ``decimals``: how many the document of ``b`` gives, only
+    for DBC. With fewer than four, ``a`` rounded to them must be equal to ``b``, and the tolerance of A8 is not used (P2)."""
+    if decimals is not None and decimals < FULL_DECIMALS:
+        # Decimal, because the binary round() sends 0.615 to 0.61: a half goes up, as in the usual rounding
+        a, b = (Decimal(str(float(x))).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP) for x in (a, b))
+        return a == b
     return abs(a - b) <= max(DIVIDEND_TOL[0], DIVIDEND_TOL[1] * a) + EPS
 
 
@@ -763,44 +781,47 @@ def payments(events: dict, year: int | None = None) -> dict:
     return {t: d for t, (d, _) in events.items() if d > 0 and (year is None or t.year == year)}
 
 
-def same_payments(a: dict, b: dict) -> bool:
-    return set(a) == set(b) and all(dividends_agree(a[t], b[t]) for t in a)
+def same_payments(a: dict, b: dict, stated: dict | None = None) -> bool:
+    """``stated``: ``{date: decimals}`` of the amounts of ``b`` (P2)."""
+    return set(a) == set(b) and all(dividends_agree(a[t], b[t], (stated or {}).get(t)) for t in a)
 
 
 def units_of_the_day(checked: dict, paid: dict, factor_known: bool) -> tuple[dict, dict | None]:
-    """M2: ``checked`` with the payments of EEM before its split in the units of the day, and what was done (None if the issuer
-    has no payment before it).
+    """M2 and P1: ``checked`` with the payments of EEM before its split in the units of the day, and what was done (None if no
+    year from before the split was checked).
 
     ``checked``: ``{year: payments of the issuer}``. ``paid``: the payments of Tiingo. All those before the split are tried as they
-    come, or all multiplied by the factor of the issuer, and one of the two must agree in every date and amount of the years
-    checked. If neither does, they stay as they come, and A8 finds what differs. ``factor_known``: the split is already settled
-    with the issuer, with that factor; without it nothing is multiplied. The payments after the split are never changed.
+    come and all multiplied by the factor of the issuer. The way in which more of them agree with Tiingo is used for all, and the
+    others are left as differences, in those units (P1). ``used`` is None, and nothing is changed, if both have the same number, or
+    if the multiplied ones win and ``factor_known`` is false: the split is not settled yet with the issuer and that factor. Then EEM
+    does not pass. The payments after the split are never changed.
     """
-    before = {d: v for p in checked.values() for d, v in p.items() if d < UNITS_SPLIT_DAY}
-    if not before:
+    if not any(y <= UNITS_SPLIT_DAY.year for y in checked):
         return checked, None
-    sent = {d: v for d, v in paid.items() if d < UNITS_SPLIT_DAY and d.year in checked}
-    used = "as they come"
-    if same_payments(sent, before):
-        agrees = True
-    else:
-        agrees = factor_known and same_payments(sent, {d: v * UNITS_FACTOR for d, v in before.items()})
-        if agrees:
-            used = f"all multiplied by {UNITS_FACTOR:.0f}"
-            checked = {y: {d: v * UNITS_FACTOR if d < UNITS_SPLIT_DAY else v for d, v in p.items()} for y, p in checked.items()}
-    return checked, {"used": used, "payments": len(before), "agree": agrees, "factor_settled": factor_known}
+    before = {d: v for p in checked.values() for d, v in p.items() if d < UNITS_SPLIT_DAY}
+    as_they_come, multiplied = (sum(d in paid and dividends_agree(paid[d], v * times) for d, v in before.items())
+                                for times in (1.0, UNITS_FACTOR))
+    used = None
+    if as_they_come > multiplied:
+        used = "as they come"
+    elif multiplied > as_they_come and factor_known:
+        used = f"all multiplied by {UNITS_FACTOR:.0f}"
+        checked = {y: {d: v * UNITS_FACTOR if d < UNITS_SPLIT_DAY else v for d, v in p.items()} for y, p in checked.items()}
+    return checked, {"used": used, "payments": len(before), "agree_as_they_come": as_they_come, "agree_multiplied": multiplied,
+                     "factor_settled": factor_known}
 
 
-def issuer_differences(sent: dict, checked: dict, events: dict) -> list[dict]:
+def issuer_differences(sent: dict, checked: dict, events: dict, stated: dict | None = None) -> list[dict]:
     """N1: ``[{"date", "why"}]``, every date on which the issuer differs from Tiingo.
 
     ``sent``: the payments of Tiingo. ``checked``: ``{year: payments of the issuer}``. ``events``: ``{date: dividend}`` of the
-    events that were resolved with the issuer; they count here only in the years without a record."""
+    events that were resolved with the issuer; they count here only in the years without a record. ``stated``: ``{date: decimals}``
+    of the amounts of ``checked`` (P2)."""
     said = {d: v for p in checked.values() for d, v in p.items()} | {d: v for d, v in events.items() if d.year not in checked}
     out = []
     for d in sorted({d for d in sent if d.year in checked} | set(said)):
         a, b = sent.get(d, 0.0), said.get(d, 0.0)
-        if (a > 0) != (b > 0) or not dividends_agree(a, b):
+        if (a > 0) != (b > 0) or not dividends_agree(a, b, (stated or {}).get(d)):
             out.append({"date": iso(d), "why": "the amounts differ" if a > 0 and b > 0 else
                         "only in Tiingo" if a > 0 else "only in the record of the issuer"})
     return out
@@ -852,7 +873,7 @@ def long_gaps(events: dict, first=None, last=None) -> list[tuple]:
 
 
 def cause_exists(cause: str, when, *, flags: dict, steps: list, impossible: set, gaps: list, main: dict,
-                 checked: dict) -> bool:
+                 checked: dict, stated: dict | None = None) -> bool:
     """D2.2: is there, on that date, the cause that a resolution names? Every argument is as if it were not resolved.
 
     - "sources differ": the comparison sent the date to the referee (``event_flags``). It includes a dividend and a split
@@ -873,7 +894,7 @@ def cause_exists(cause: str, when, *, flags: dict, steps: list, impossible: set,
     a, b = payments(main).get(when), checked.get(when.year, {}).get(when)
     if when.year not in checked or a is None or b is None:
         return when.year in checked and a is not b
-    return not dividends_agree(a, b)
+    return not dividends_agree(a, b, (stated or {}).get(when))
 
 
 # --- resolutions --------------------------------------------------------------------------------------
@@ -887,8 +908,8 @@ def read_resolutions(raw: dict | None) -> dict:
     raw = {} if raw is None else raw
     if not isinstance(raw, dict) or set(raw) - set(RESOLUTION_KEYS):
         raise ResolutionError(f"the resolutions must be a dictionary with only these lists: {RESOLUTION_KEYS}")
-    # event_why: (by, cause) of each event. fiscal_years: those of each issuer year of GLD (N4)
-    out: dict = {k: {} for k in RESOLUTION_KEYS} | {"event_why": {}, "fiscal_years": {}}
+    # event_why: (by, cause) of each event. fiscal_years: those of each issuer year of GLD (N4). decimals: of a payment of DBC (P2)
+    out: dict = {k: {} for k in RESOLUTION_KEYS} | {"event_why": {}, "fiscal_years": {}, "decimals": {}}
     for kind in RESOLUTION_KEYS:
         for n, e in enumerate(raw.get(kind, []), start=1):
             where = f"resolution {kind} number {n}"
@@ -924,6 +945,15 @@ def read_resolutions(raw: dict | None) -> dict:
                         when = day(p["date"])
                         if when.year != e["year"] or not _number(p["amount"]) or p["amount"] <= 0:
                             raise ValueError("a payment is of another year or not above 0")
+                        if "decimals" in p:                             # P2
+                            n = p["decimals"]
+                            if e["fund"] != ROUNDED_FUND:
+                                raise ValueError(f"the decimals of a payment are only for {ROUNDED_FUND}")
+                            if type(n) is not int or n < 0 or round(p["amount"], n) != p["amount"]:
+                                raise ValueError("decimals must be how many the amount has in its document")
+                            out["decimals"][e["fund"], when] = n
+                        if when in value and (e["fund"], when) in out["decimals"]:
+                            raise ValueError("two payments of one day cannot have decimals")
                         value[when] = value.get(when, 0.0) + float(p["amount"])         # D2.7
                     key = (e["fund"], e["year"])
                     if "fiscal_years" in e:                             # N4
@@ -965,6 +995,23 @@ def read_resolutions(raw: dict | None) -> dict:
     if late:
         raise ResolutionError(f"a resolution is dated after {iso(END)}")
     return out
+
+
+def check_the_two_records(resolutions: dict, record: dict | None) -> None:
+    """P4: every year of SPY, EFA, EEM and IEF in the resolutions has the payments of ``issuer-payments.json`` (``record``), date by
+    date and as its table shows them. If not, it refuses, with the fund and the year and no amount."""
+    funds = (record or {}).get("funds", {})
+    for (fund, year), written in sorted(resolutions["issuer_years"].items()):
+        if fund not in EVERY_YEAR_FUNDS:
+            continue
+        if fund not in funds:
+            raise ResolutionError(f"{fund} {year} is in the resolutions and its fund is not in the payments of the issuers (P4)")
+        table: dict = {}
+        for p in funds[fund]["payments"]:
+            if (when := day(p["ex_date"])).year == year:
+                table[when] = table.get(when, 0.0) + float(p["amount"])         # D2.7
+        if set(table) != set(written) or not all(math.isclose(table[d], written[d], rel_tol=EPS) for d in table):
+            raise ResolutionError(f"{fund} {year}: the resolutions and the payments of the issuers do not say the same (P4)")
 
 
 # --- one fund -----------------------------------------------------------------------------------------
@@ -1218,11 +1265,18 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     if fund == UNITS_FUND:                                              # M2
         factor_known = decided.get(UNITS_SPLIT_DAY, NOTHING)[1] == UNITS_FACTOR and decided_by[UNITS_SPLIT_DAY] == "issuer"
         checked, units = units_of_the_day(checked, payments(t_events), factor_known)
+        if units and not units["used"]:                                 # P1
+            doubtful.append({"date": iso(UNITS_SPLIT_DAY), "what": "issuer", "why":
+                             "the units of the payments of the issuer before the split are not known (P1): " + (
+                                 "more of them agree multiplied by the factor, and the split is not settled with the issuer"
+                                 if units["agree_multiplied"] > units["agree_as_they_come"] else
+                                 "the same number of them agree with Tiingo as they come and multiplied by the factor")})
+    stated = {d: n for (f, d), n in resolutions["decimals"].items() if f == fund and n < FULL_DECIMALS}                      # P2
     totals = {(a, b): v for (f, a, b), v in resolutions["issuer_totals"].items() if f == fund}
     by_totals = []                                                      # M4: years checked only by their total
     agrees = {k: all(total_agrees(k, v, payments(e)) for e in (t_events, events)) for k, v in totals.items()}               # N4
     differences = issuer_differences(payments(t_events), checked,
-                                     {d: v[0] for d, v in decided.items() if decided_by[d] == "issuer"})
+                                     {d: v[0] for d, v in decided.items() if decided_by[d] == "issuer"}, stated)
     wrong = bool(differences) or not all(agrees.values())
     not_covered = [yr for yr in checked if fund == NO_PAYMENT_FUND
                    and not cover_the_year(resolutions["fiscal_years"].get((fund, yr), []), yr)]                            # N4
@@ -1242,8 +1296,9 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         if not agrees[a, b] and not set(range(a.year, b.year + 1)) <= set(checked):
             doubtful.append({"date": iso(b), "what": "issuer", "why": f"the payments from {iso(a)} to {iso(b)} do not add up to the "
                              "total of the issuer: its record of each payment is needed (M4)"})
+    of_tiingo = {d: n for d, n in stated.items() if d not in decided}   # P2 rounds a payment of Tiingo, never a resolved one
     for yr in sorted(checked):
-        if not same_payments(payments(events, yr), checked[yr]):
+        if not same_payments(payments(events, yr), checked[yr], of_tiingo):
             doubtful.append({"date": str(yr), "what": "issuer", "why": "payments differ from the record of the issuer"})
 
     # A3 (E2.1): the check, with the closes and events as they stand after the resolutions
@@ -1268,7 +1323,7 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         before = a3(without)
         closes = explain_with_closes(before, moved_closes, sessions)
         if not cause_exists(cause, when, flags=flags, steps=[p for p in pairs(before) if not closes(*p)],
-                            impossible=before.impossible | raw_impossible, main=t_events, checked=checked,
+                            impossible=before.impossible | raw_impossible, main=t_events, checked=checked, stated=stated,
                             gaps=long_gaps(t_events, *ends) + long_gaps(without, *ends)):
             raise ResolutionError(f"{fund}: the event of {iso(when)} names the cause '{cause}', which does not exist that day")
         sent = None if when in invalid else t_events.get(when, NOTHING)
@@ -1382,6 +1437,8 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     }
     if units:
         result["issuer_units"] = units
+    if stated:
+        result["issuer_rounded"] = dates(sorted(stated))
     if totals:
         result["issuer_totals"] = {
             "years_checked": by_totals,
@@ -1506,22 +1563,29 @@ def final_and_pending(report: dict) -> list[str]:
     by_totals = {f: r["issuer_totals"]["years_checked"] for f, r in funds.items() if r.get("issuer_totals", {}).get("years_checked")}
     for f, years in by_totals.items():
         out += ["", f"**{f}: {', '.join(map(str, years))} checked only by the totals of its fiscal years (M4).** {WEAKER} {WEAKER_TOTALS}"]
-    if eem.get("issuer_units", {}).get("agree"):                        # N5
+    if eem.get("issuer_units", {}).get("used"):                         # N5 and P1: whenever the units were chosen
         out += ["", f"**{UNITS_FUND}: units of the payments of the issuer (M2).** {WEAKER_UNITS}"]
+    for f, r in funds.items():
+        if r.get("issuer_rounded"):
+            out += ["", f"**{f}: rounded amounts of {', '.join(r['issuer_rounded'])} (P2).** {WEAKER_ROUNDED}"]
     return out + [""]
 
 
 def issuer_section(r: dict) -> list[str]:
-    """How the records of the issuer were used in one fund (N1, M2 and M4). No amount."""
+    """How the records of the issuer were used in one fund (N1, M2, M4, P1 and P2). No amount."""
     out = []
     if "issuer_differences" in r:                                       # a result of before addendum 10 does not have it
+        found = [f"{d['date']} ({d['why']})" for d in r["issuer_differences"]]
+        found += ["a total of a fiscal year does not agree"] * any(not p["agrees"] for p in r.get("issuer_totals", {}).get("periods", []))
+        read = r["issuer_years_checked"] or r.get("issuer_totals")
         out.append("- Differences between Tiingo and the issuer (N1): "
-                   + (", ".join(f"{d['date']} ({d['why']})" for d in r["issuer_differences"]) or "none"))
+                   + (", ".join(found) or ("none" if read else "NOT COMPARED, there is no record of the issuer")))
     if u := r.get("issuer_units"):
-        out.append(f"- Payments of the issuer before the split of {iso(UNITS_SPLIT_DAY)} (M2): {u['payments']}, taken {u['used']}. "
-                   + (f"They agree with Tiingo in every date and amount of the years checked. {WEAKER_UNITS}" if u["agree"] else
-                      "THEY DO NOT AGREE with Tiingo" + (f", and multiplied by {UNITS_FACTOR:.0f} they do not either" if u["factor_settled"]
-                      else f". Multiplied by {UNITS_FACTOR:.0f} was not tried: the split is not settled with the issuer")))
+        out.append(f"- Payments of the issuer before the split of {iso(UNITS_SPLIT_DAY)} (M2 and P1): {u['payments']}. They agree with "
+                   f"Tiingo: {u['agree_as_they_come']} as they come and {u['agree_multiplied']} multiplied by {UNITS_FACTOR:.0f}. "
+                   + (f"Taken {u['used']}. {WEAKER_UNITS}" if u["used"] else f"THE UNITS ARE NOT KNOWN, and {UNITS_FUND} does not pass"))
+    if r.get("issuer_rounded"):
+        out.append(f"- Rounded amounts of the issuer (P2): {', '.join(r['issuer_rounded'])}. {WEAKER_ROUNDED}")
     if t := r.get("issuer_totals"):
         out.append("- Fiscal years of the issuer (M4): " + ", ".join(
             f"{p['from']} to {p['to']} {'agrees' if p['agrees'] else 'DOES NOT AGREE'}" for p in t["periods"]))

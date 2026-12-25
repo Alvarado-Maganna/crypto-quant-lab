@@ -65,7 +65,7 @@ def test_without_the_witness_the_result_does_not_mention_it():
     report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER)
     assert "third_witness" not in report
     text = fa.report_markdown(report)
-    assert "addenda 1 to 10" in text and "## The third witness" not in text and "not sessions" not in text
+    assert "addenda 1 to 11" in text and "## The third witness" not in text and "not sessions" not in text
 
 
 def test_the_committed_report_comes_out_of_the_committed_result():
@@ -688,10 +688,17 @@ def test_k3_eem_also_needs_2007(with_witness):
     assert doubts(every - {2007}) == ["2007"] and doubts(every - {2020}) == ["2020"] and doubts(every) == []
 
 
-@pytest.mark.parametrize("fund", ["VNQ", "GLD", "DBC"])
+@pytest.mark.parametrize("fund", ["VNQ", "GLD"])
 def test_n1_a_fund_without_a_file_of_its_issuer_needs_only_two_years(fund):
     assert fa.issuer_years(fund) == (2008, 2020)
     assert run(fresh(fund), good_witness(fund), fund, issuer_years=issuer(fund, (2008, 2020)))[0]["passes"]
+
+
+def test_p2_dbc_needs_the_years_that_were_read():
+    assert fa.issuer_years("DBC") == tuple(range(2006, 2023))
+    assert run(fresh("DBC"), good_witness("DBC"), "DBC", issuer_years=issuer("DBC"))[0]["passes"]
+    result, _ = run(fresh("DBC"), good_witness("DBC"), "DBC", issuer_years=issuer("DBC", (2008, 2020)))
+    assert {x["date"] for x in result["doubtful"]} == {str(y) for y in range(2006, 2023)} - {"2008", "2020"}
 
 
 def test_n1_the_four_funds_need_every_year():
@@ -742,7 +749,7 @@ def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     n = result["witness"]["without_witness"]["close"]
     assert n >= 60 and f"| EFA | yes | yes | {n} ABOVE THE LIMIT | {n} | 0 (25) | 1 | 1 | 0 (11) | {n} | 1 |" in text
     assert "less strict than the rules the funds failed, and it was decided knowing that they failed" in text
-    assert fa.FIRST_AUDIT in text and "addenda 1 to 10" in text
+    assert fa.FIRST_AUDIT in text and "addenda 1 to 11" in text
 
 
 def test_h2_the_report_says_if_it_is_valid_and_never_rounds_up(healthy):

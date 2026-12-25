@@ -2,7 +2,7 @@
 
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
 3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6), 6 (J1 to J4, J7), 7 (K1 to K3),
-8 (L1), 9 (M2, M4) and 10 (N1, N4, N5, N7). Output in ``experiments/phase-8-m1-audit/``:
+8 (L1), 9 (M2, M4), 10 (N1, N4, N5, N7) and 11 (P1, P2, P4). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.
@@ -25,7 +25,8 @@ only with a ``run.json`` that has ``"passes": true``, and to trade only the open
 
 ``resolutions.json``, in the same folder, holds what the issuer or the owner decided (format: ``src/fund_audit.py``). This
 program reads it and never writes it. It must be the one of the last commit, and so must ``issuer-payments.json`` if it exists: if
-not, the audit stops before any file of data is opened (N7). While a decision is missing, its case stays "doubtful" and the fund
+not, the audit stops before any file of data is opened (N7). It also stops there if both files do not say the same of SPY, EFA, EEM
+or IEF (P4). While a decision is missing, its case stays "doubtful" and the fund
 does not pass.
 The audit can be run again after adding decisions; the download cannot.
 
@@ -207,7 +208,8 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
     try:
         commit = dl.code_commit()
         raw = as_committed(path, repo) or b"{}"
-        as_committed(out / ISSUER_PAYMENTS, repo)
+        payments = as_committed(out / ISSUER_PAYMENTS, repo)
+        fa.check_the_two_records(fa.read_resolutions(json.loads(raw)), json.loads(payments) if payments else None)              # P4
         funds, rate, manifest = load(data / dl.FOLDER, committed(out / DOWNLOAD, repo))
         record = committed(out / WITNESS, repo)
         witnesses, witness_files = load_witness(data / WITNESS_FOLDER, record)
@@ -237,7 +239,8 @@ def main(argv=None, *, data: Path = dl.DATA, out: Path = OUT, repo: Path = REPO_
         saved = report["passes"] and audited.exists()
         run["audited_files"] = {n: sha256(audited / n) for n in sorted(blobs)} if saved else {}
     except json.JSONDecodeError:
-        print("REFUSED: a JSON file is not well written (resolutions.json, download.json, the manifest or run.json, witness.json)")
+        print("REFUSED: a JSON file is not well written (resolutions.json, issuer-payments.json, download.json, the "
+              "manifest or run.json, witness.json)")
         return 2
     except (dl.Refused, fa.ResolutionError, wt.WitnessError) as error:
         print(f"REFUSED: {error}")
