@@ -1,7 +1,8 @@
 """The audit of Phase 8, M1: reads ``data/phase8_m1/``, applies the rules and writes the report. No network.
 
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A3 to A10) and its addenda 1 (B2, B3), 2 (D2, D3),
-3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6), 6 (J1 to J4, J7) and 7 (K1 to K3). Output in ``experiments/phase-8-m1-audit/``:
+3 (E2), 4 (F1 to F4), 5 (H2 to H4, H6), 6 (J1 to J4, J7), 7 (K1 to K3),
+8 (L1) and 9 (M2, M4). Output in ``experiments/phase-8-m1-audit/``:
 
 - ``results.json`` and ``report.md``: counts, dates, pass or fail, and differences between sources without sign;
 - ``run.json``: pass or fail, commit, times, sha256 of the data files and of the resolutions, and the log of the download.

@@ -3,8 +3,8 @@
 "The rules" always means ``experiments/phase-8-m1-audit-rules.md`` (A0 to A12) with its addendum 1,
 ``experiments/phase-8-m1-audit-rules-addendum-1.md`` (B1 to B4), and its addenda 2, ``...-addendum-2.md``
 (D1 to D5), 3, ``...-addendum-3.md`` (E1 to E5), 4, ``...-addendum-4.md`` (F1 to F5), 5, ``...-addendum-5.md``
-(H0 to H6), 6, ``...-addendum-6.md`` (J1 to J7), and 7, ``...-addendum-7.md`` (K1 to K5). Where they differ, the last
-one wins.
+(H0 to H6), 6, ``...-addendum-6.md`` (J1 to J7), 7, ``...-addendum-7.md`` (K1 to K5), 8, ``...-addendum-8.md`` (L1), and
+9, ``...-addendum-9.md`` (M0 to M6). Where they differ, the last one wins.
 
 It computes no signal, weight, volatility, Sharpe ratio, average return or cumulative return (A0). Every threshold is
 written once below, as a constant next to the number of its rule.
@@ -31,8 +31,11 @@ also needs ``decided_on`` (YYYY-MM-DD), ``by``, ``reason`` and ``source``. ``by`
   although it leaves a step, the step cannot be checked (E2.2), or it matches no source (F1). It covers only the change
   that its own event produces (F2). One that is not needed, or has other numbers than the event, is refused (F4, R5);
 - ``issuer_years`` ("issuer"): ``fund, year, payments`` (list of ``{"date", "amount"}``; empty if it paid nothing) (A8).
-  Amounts go in the units of the day of the payment, before any later split; whoever writes them checks it (B3, 19).
+  Amounts go in the units of the day of the payment, before any later split; whoever writes them checks it (B3, 19). Those of
+  EEM before its split go as the table of the issuer shows them, and the audit finds their units (M2, ``units_of_the_day``).
   Payments of the same day are added together (D2.7);
+- ``issuer_totals`` ("issuer"), only for VNQ: ``fund, from, to, total``: what one share received in that fiscal year, both days
+  included. It checks the total and not each payment, which is weaker than A8 (M4, ``check_totals``);
 - ``gaps`` ("issuer"): ``fund, from, to``: no payment between these two dates (A8). At the ends of the history, one of
   them is the first or the last session (D2.6). One that is not in doubt is refused (F4, R5);
 - ``rate`` ("H.15"): ``date``: the value outside the limits is the one of the H.15 release (A9).
@@ -81,10 +84,13 @@ MAX_CLOSE_DISAGREE = 0.005                                              # A7: sh
 MAX_OPEN_DISAGREE = 0.05                                                # A7: share of the months
 KEEP_MAIN_DIFF = 0.01                                                   # A7, step 2
 DIVIDEND_TOL = (0.001, 0.005)                                           # A8: USD, share of the amount
-ADDENDA = 7                                                             # the last addendum that this code follows
+ADDENDA = 9                                                             # the last addendum that this code follows
 ISSUER_YEARS = (2008, 2020)                                             # A8: for the seven funds
 MORE_ISSUER_YEARS = {"EEM": (2007,)}                                    # K3: the year of its group (WITNESS_GROUPS)
 NO_PAYMENT_FUND = "GLD"                                                 # A8
+UNITS_FUND, UNITS_SPLIT_DAY, UNITS_FACTOR = "EEM", pd.Timestamp("2008-07-24", tz="UTC"), 3.0       # M2. No other factor is tried
+TOTALS_FUND = "VNQ"                                                     # M4: the only fund whose years may be checked by totals
+MAX_FISCAL_YEAR = 366                                                   # M4: days. The total of a longer time is not of one year
 MAX_GAP_RATIO = 1.5                                                     # A8
 RATE_MAX_AGE_DAYS = 5                                                   # A9
 RATE_RANGE = (0.0, 8.0)                                                 # A9, percent
@@ -100,6 +106,11 @@ WITNESS_GROUPS = {"EEM": ("2007-02-22", "2007-08-17"), "VNQ": ("2008-08-08", "20
 NEAR_SESSIONS = 20                      # not in addendum 5: information that the owner asked for on 2026-12-24
 FIRST_AUDIT = "b677531c80c5247ce157d54556a7926e869abc28"                # H0: the commit of the first audit
 
+# L1.4: what the second audit found in EEM, before its split was settled (``report.md`` of that commit): disagreements without the
+# witness, and those that it left
+SECOND_AUDIT = "da26bd124c14f4a06113194fa51c14a98ab18c2c"
+SECOND_AUDIT_EEM = {"close": (29, 0), "open": (3, 0)}
+
 # C1. These words must all be in the name that Tiingo gives. If one is not, the fund is doubtful and the owner decides
 # about that exact name (B2); the report shows the name.
 NAME_WORDS = {
@@ -114,14 +125,18 @@ DIFF_DECIMALS = 4
 EPS = 1e-9
 
 PRICES = ["open", "high", "low", "close"]
-RESOLUTION_KEYS = ("days", "names", "events", "confirmations", "issuer_years", "gaps", "rate")
+RESOLUTION_KEYS = ("days", "names", "events", "confirmations", "issuer_years", "issuer_totals", "gaps", "rate")
 DECIDES = {"days": ("owner",), "names": ("owner",), "events": ("issuer", "owner"), "confirmations": ("owner",),
-           "issuer_years": ("issuer",), "gaps": ("issuer",), "rate": ("H.15",)}                      # D2.1
+           "issuer_years": ("issuer",), "issuer_totals": ("issuer",), "gaps": ("issuer",), "rate": ("H.15",)}                      # D2.1
 IMPOSSIBLE = "impossible factor"                                        # E2.1
 MISSING = "None"                                                        # F4, R6: how the download saved an absent text
 CAUSES = ("sources differ", "step", "gap", "issuer year", IMPOSSIBLE)   # D2.2 and E2.1
 MIN_PAYMENTS = 3                                                        # B3 point 21 and E2.6
 INFORMATION = "for information"                                         # an open that does not trade (B2)
+NOT_CHECKED = "payments not checked with the issuer"                    # A8. The draft of resolutions looks for these words
+SPLITS_DIFFER = "the splits differ"                                     # A8 and L1.1
+WEAKER = ("This is weaker than A8: it checks the total and not each payment, and a payment with the same wrong date in both sources "
+          "would not be seen.")                                         # M4, with its words
 NOTHING = (0.0, 1.0)                                                    # no dividend, no split
 MORE_THAN_100 = "more than 100"                                         # H6
 TOLERANCES = {"close": CLOSE_TOL, "open": OPEN_TOL}
@@ -729,7 +744,7 @@ def event_flags(fund: str, main: dict, witness: dict, invalid=()) -> dict:
         elif not dividends_agree(d1, d2):
             why.append("the amounts of the dividend differ")
         if not math.isclose(s1, s2, rel_tol=EPS):
-            why.append("the splits differ")
+            why.append(SPLITS_DIFFER)
         if max(d1, d2) > 0 and (s1 != 1.0 or s2 != 1.0):
             why.append("dividend and split on the same day")
         if fund == NO_PAYMENT_FUND and max(d1, d2) > 0:
@@ -745,6 +760,53 @@ def payments(events: dict, year: int | None = None) -> dict:
 
 def same_payments(a: dict, b: dict) -> bool:
     return set(a) == set(b) and all(dividends_agree(a[t], b[t]) for t in a)
+
+
+def units_of_the_day(checked: dict, paid: dict, factor_known: bool) -> tuple[dict, dict | None]:
+    """M2: ``checked`` with the payments of EEM before its split in the units of the day, and what was done (None if the issuer
+    has no payment before it).
+
+    ``checked``: ``{year: payments of the issuer}``. ``paid``: the payments of Tiingo. All those before the split are tried as they
+    come, or all multiplied by the factor of the issuer, and one of the two must agree in every date and amount of the years
+    checked. If neither does, they stay as they come, and A8 finds what differs. ``factor_known``: the split is already settled
+    with the issuer, with that factor; without it nothing is multiplied. The payments after the split are never changed.
+    """
+    before = {d: v for p in checked.values() for d, v in p.items() if d < UNITS_SPLIT_DAY}
+    if not before:
+        return checked, None
+    sent = {d: v for d, v in paid.items() if d < UNITS_SPLIT_DAY and d.year in checked}
+    used = "as they come"
+    if same_payments(sent, before):
+        agrees = True
+    else:
+        agrees = factor_known and same_payments(sent, {d: v * UNITS_FACTOR for d, v in before.items()})
+        if agrees:
+            used = f"all multiplied by {UNITS_FACTOR:.0f}"
+            checked = {y: {d: v * UNITS_FACTOR if d < UNITS_SPLIT_DAY else v for d, v in p.items()} for y, p in checked.items()}
+    return checked, {"used": used, "payments": len(before), "agree": agrees, "factor_settled": factor_known}
+
+
+def check_totals(totals: dict, paid: dict, flagged, year: int) -> str | None:
+    """M4: None if the totals of the issuer check that calendar year, or why they do not.
+
+    ``totals``: ``{(from, to): total}`` of the fiscal years read. ``paid``: the payments of Tiingo. ``flagged``: the dates on
+    which Tiingo and Yahoo do not agree, even if they were resolved later."""
+    days = [d for d in paid if d.year == year]
+    if not days:
+        return "Tiingo has no payment that year"
+    used = {k for k in totals if any(k[0] <= d <= k[1] for d in days)}
+    if not all(any(a <= d <= b for a, b in used) for d in days):
+        return "a payment is outside the fiscal years that were read"
+    if not all(total_agrees(k, totals[k], paid) for k in used):
+        return "a total does not agree"
+    if any(d.year == year or any(a <= d <= b for a, b in used) for d in flagged):
+        return "Tiingo and Yahoo do not agree on a payment"
+    return None
+
+
+def total_agrees(period: tuple, total: float, paid: dict) -> bool:
+    """The payments of Tiingo with an ex-date in the fiscal year add up to the total, with the tolerance of A8."""
+    return dividends_agree(sum(v for d, v in paid.items() if period[0] <= d <= period[1]), total)
 
 
 def long_gaps(events: dict, first=None, last=None) -> list[tuple]:
@@ -835,6 +897,17 @@ def read_resolutions(raw: dict | None) -> dict:
                             raise ValueError("a payment is of another year or not above 0")
                         value[when] = value.get(when, 0.0) + float(p["amount"])         # D2.7
                     key = (e["fund"], e["year"])
+                elif kind == "issuer_totals":                           # M4
+                    a, b = day(e["from"]), day(e["to"])
+                    if e["fund"] != TOTALS_FUND:
+                        raise ValueError(f"the totals of a fiscal year are allowed only for {TOTALS_FUND}")
+                    if not START <= a < b or (b - a).days >= MAX_FISCAL_YEAR:
+                        raise ValueError(f"from and to must be one fiscal year, not before {iso(START)}")
+                    if not _number(e["total"]) or e["total"] <= 0:
+                        raise ValueError("the total must be above 0")
+                    if any(a <= y and x <= b for _, x, y in out[kind]):
+                        raise ValueError("it shares days with another fiscal year")
+                    key, value = (e["fund"], a, b), float(e["total"])
                 elif kind == "gaps":
                     key, value = (e["fund"], day(e["from"]), day(e["to"])), True
                 else:
@@ -850,7 +923,8 @@ def read_resolutions(raw: dict | None) -> dict:
             if kind == "events":
                 out["event_why"][key] = (e["by"], e["cause"])
     late = [d for k in ("days", "events", "confirmations") for _, d, *_ in out[k] if d > END] \
-        + [d for d in out["rate"] if d > END] + [d for v in out["issuer_years"].values() for d in v if d > END] + [d for *_, d in out["gaps"] if d > END]
+        + [d for d in out["rate"] if d > END] + [d for v in out["issuer_years"].values() for d in v if d > END] \
+        + [d for k in ("gaps", "issuer_totals") for *_, d in out[k] if d > END]
     if late:
         raise ResolutionError(f"a resolution is dated after {iso(END)}")
     return out
@@ -1103,12 +1177,27 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     # A8 and K3: the record of the issuer for the years of the fund, or for every year after one error
     always = issuer_years(fund)
     checked = {yr: p for (f, yr), p in resolutions["issuer_years"].items() if f == fund}
+    units = None
+    if fund == UNITS_FUND:                                              # M2
+        factor_known = decided.get(UNITS_SPLIT_DAY, NOTHING)[1] == UNITS_FACTOR and decided_by[UNITS_SPLIT_DAY] == "issuer"
+        checked, units = units_of_the_day(checked, payments(t_events), factor_known)
+    totals = {(a, b): v for (f, a, b), v in resolutions["issuer_totals"].items() if f == fund}
+    by_totals = []                                                      # M4: years checked only by their total
     wrong = [yr for yr in always if yr in checked and not same_payments(payments(t_events, yr), checked[yr])]
     few = fund != NO_PAYMENT_FUND and len(payments(events)) < MIN_PAYMENTS                  # E2.6
     needed = range(sessions[0].year, sessions[-1].year + 1) if wrong or few else always
     for yr in needed:
         if yr not in checked:
-            doubtful.append({"date": str(yr), "what": "issuer", "why": "payments not checked with the issuer"})
+            why = check_totals(totals, payments(t_events), flags, yr) if totals else ""
+            if why is None:
+                by_totals.append(yr)
+            else:
+                doubtful.append({"date": str(yr), "what": "issuer",
+                                 "why": NOT_CHECKED + (f". By the totals of the issuer (M4): {why}" if why else "")})
+    for (a, b), total in sorted(totals.items()):                        # M4: only the record of each payment settles it
+        if not total_agrees((a, b), total, payments(t_events)) and not set(range(a.year, b.year + 1)) <= set(checked):
+            doubtful.append({"date": iso(b), "what": "issuer", "why": f"the payments from {iso(a)} to {iso(b)} do not add up to the "
+                             "total of the issuer: its record of each payment is needed (M4)"})
     for yr in sorted(checked):
         if not same_payments(payments(events, yr), checked[yr]):
             doubtful.append({"date": str(yr), "what": "issuer", "why": "payments differ from the record of the issuer"})
@@ -1247,6 +1336,15 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         "adjusted_close_days_compared": len(track.days), "adjusted_close_steps": len(steps),
         "adjusted_close_steps_unexplained": unexplained, "adjusted_close_steps_explained": explained,
     }
+    if units:
+        result["issuer_units"] = units
+    if totals:
+        result["issuer_totals"] = {
+            "years_checked": by_totals,
+            "periods": [{"from": iso(a), "to": iso(b), "agrees": total_agrees((a, b), v, payments(t_events))}
+                        for (a, b), v in sorted(totals.items())],
+            "sessions_outside": {str(yr): sum(d.year == yr and not any(a <= d <= b for a, b in totals) for d in sessions)
+                                 for yr in by_totals}}
     if third:
         result["witness"] = third.summary(fund) | {
             "settled": by_witness, "without_witness": {f: count[f] + by_witness[f] for f in by_witness},
@@ -1334,6 +1432,57 @@ def to_read_first(funds: dict) -> list[str]:
     out += [f"- Close resolved or replaced within one session of an ex-date (F3): {f} {c['date']}, {c['resolution']}, "
             f"ex-date {', '.join(c['ex_dates'])}" for f, r in funds.items() for c in r.get("closes_beside_ex_dates", [])]
     return ["## To read first", ""] + (out or ["- none"]) + [""]
+
+
+def final_and_pending(report: dict) -> list[str]:
+    """What this audit already decides, the limits and the prices, apart from what waits for a record (L1)."""
+    funds, third = report["funds"], report.get("third_witness", False)
+    doubts = lambda r, *kinds: [d for d in r["doubtful"] if d["what"] in kinds]                         # noqa: E731
+    waits_split = [f for f, r in funds.items() if any(SPLITS_DIFFER in d["why"] for d in doubts(r, "event"))]
+    out = ["## What is final and what is pending", "",
+           "**Final: the limits and the prices.** " + (
+               "The third witness was used, and no fourth source is looked for (H5)." if third else
+               "NOT YET: the third witness was not used, so nothing of this part is final."), ""]
+    for f, r in funds.items():
+        prices = doubts(r, "close", "open")
+        out.append(f"- {f}: " + ("; ".join(r["failures"]) or "within the limits") + f". Doubtful prices: {len(prices)}"
+                   + (". NOT FINAL: its split is pending, and it is judged again when the issuer settles it (addendum 8, L1)"
+                      if f in waits_split else ""))
+    eem = funds[UNITS_FUND]
+    if third and UNITS_FUND not in waits_split and any(e["date"] == iso(UNITS_SPLIT_DAY) for e in eem.get("events_resolved", [])):
+        was = SECOND_AUDIT_EEM                                          # L1.4: both counts stay in sight
+        out += ["", f"{UNITS_FUND} is judged by this count, with its split settled (L1). Before it was settled, in the second audit "
+                f"(commit `{SECOND_AUDIT}`): " + "; ".join(
+                    f"{name} in dispute {was[p][0]} without the witness and {was[p][1]} left, now "
+                    f"{eem['witness']['without_witness'][p]} and {eem[f'{p}_disagreements']}"
+                    for p, name in (("close", "closes"), ("open", "first opens"))) + "."]
+    n = sum(len(doubts(r, "event", "issuer")) for r in funds.values())
+    out += ["", f"**Pending: the records of the issuers.** Cases: {n}.", ""]
+    out += [f"- {f}: {len(cases)} ({', '.join(d['date'] for d in cases)})" for f, r in funds.items()
+            if (cases := doubts(r, "event", "issuer"))]
+    names = [f for f, r in funds.items() if doubts(r, "name")]
+    out += [f"- The owner has not settled the name of: {', '.join(names)}"] if names else []
+    by_totals = {f: r["issuer_totals"]["years_checked"] for f, r in funds.items() if r.get("issuer_totals", {}).get("years_checked")}
+    for f, years in by_totals.items():
+        out += ["", f"**{f}: {', '.join(map(str, years))} checked only by the totals of its fiscal years (M4).** {WEAKER}"]
+    return out + [""]
+
+
+def issuer_section(r: dict) -> list[str]:
+    """How the records of the issuer were used in one fund, if M2 or M4 applied. No amount."""
+    out = []
+    if u := r.get("issuer_units"):
+        out.append(f"- Payments of the issuer before the split of {iso(UNITS_SPLIT_DAY)} (M2): {u['payments']}, taken {u['used']}. "
+                   + ("They agree with Tiingo in every date and amount of the years checked" if u["agree"] else
+                      "THEY DO NOT AGREE with Tiingo" + (f", and multiplied by {UNITS_FACTOR:.0f} they do not either" if u["factor_settled"]
+                      else f". Multiplied by {UNITS_FACTOR:.0f} was not tried: the split is not settled with the issuer")))
+    if t := r.get("issuer_totals"):
+        out.append("- Fiscal years of the issuer (M4): " + ", ".join(
+            f"{p['from']} to {p['to']} {'agrees' if p['agrees'] else 'DOES NOT AGREE'}" for p in t["periods"]))
+        out.append(f"- Years checked only by those totals: {', '.join(map(str, t['years_checked'])) or 'none'}. {WEAKER}")
+        out += [f"- Sessions of {y} outside the fiscal years read: {n}. A payment that Tiingo lacks there would not be seen"
+                for y, n in t["sessions_outside"].items() if n]
+    return out
 
 
 def witness_overview(report: dict) -> list[str]:
@@ -1447,6 +1596,8 @@ def report_markdown(report: dict) -> str:
     if report.get("saved_prices_must_not_be_used"):                     # D3.2
         out[2:2] = ["**DO NOT USE THE SAVED PRICES. An earlier audit saved them in `data/`, and this audit does not pass.**", ""]
     out += [f"- {s}" for s in report["stops"]] + ([""] if report["stops"] else [])
+    if report.get("addenda", 4) >= 9:                                   # a result of before is written as it was
+        out += final_and_pending(report)
     out += to_read_first(report["funds"])
     if third:
         out += witness_overview(report)
@@ -1485,6 +1636,7 @@ def report_markdown(report: dict) -> str:
                 f"{some(e['date'] for e in r['events_resolved'])}. Years checked with the issuer: {some(r['issuer_years_checked'])}",
                 f"- Adjusted close of Tiingo: {r['adjusted_close_days_compared']} days compared, "
                 f"{r['adjusted_close_steps']} steps, not explained: {some(r['adjusted_close_steps_unexplained'])}"]
+        out += issuer_section(r)
         out += [f"- Step explained: {e['from']} to {e['to']}: {e['by']}" for e in r["adjusted_close_steps_explained"]]
         out += [f"- Other events of Yahoo, not used: {_ascii(k)}, {len(v)}: {some(v)}" for k, v in
                 r["yahoo_other_events"].items()]
