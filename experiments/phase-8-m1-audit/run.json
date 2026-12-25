@@ -1,7 +1,7 @@
 {
  "passes": false,
- "commit": "9f88ed0a4a2e0285a21debfc760d61005ea783a5",
- "audited_utc": "2026-12-25T01:37:22Z",
+ "commit": "a47942cf5a443fa4bbef8f5885db6c45ac4525f2",
+ "audited_utc": "2026-12-25T04:55:27Z",
  "download": {
   "commit": "4814d95a39133de23e7fc09d560feaf0f6fd4ae1",
   "started_utc": "2026-12-25T00:19:47Z",
@@ -246,6 +246,102 @@
   }
  },
  "resolutions_sha256": "272c38e1ff1fb6e0b79c7a04effafa309061cfa82d2d6bd291f4c9afdb380b22",
+ "witness": {
+  "record_sha256": "37333667f53f2ec025711414b1035368b3dba419f51f428497e945ced517d92b",
+  "files": {
+   "SPY_1.csv": {
+    "fund": "SPY",
+    "sha256": "3846d7e1ddadae5dd14a63e17430113630395198558e67ce8a1932e0f915efd5",
+    "rows": 2835,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:53:08Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "EFA_1.csv": {
+    "fund": "EFA",
+    "sha256": "d2d90a0c0df7a42907e820e5fc3c5d0dd3ac564957bd9c230cfeec1e0310f1c2",
+    "rows": 2833,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:53:59Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "EEM_1.csv": {
+    "fund": "EEM",
+    "sha256": "66b9dcc9202744562ec06804db46355159b1c05765c66f93a124108f7471d60d",
+    "rows": 2832,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:54:04Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "VNQ_1.csv": {
+    "fund": "VNQ",
+    "sha256": "d7425c2cf5a59fbc353d554094180dc3f63572bafdd4b1fd157540a2851f83d8",
+    "rows": 2835,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:54:14Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "IEF_1.csv": {
+    "fund": "IEF",
+    "sha256": "1af46b4e15bf1e5c4c9637f37d8b83c2569dee3734b15d5dbf206213e3062f33",
+    "rows": 2833,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:54:23Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "GLD_1.csv": {
+    "fund": "GLD",
+    "sha256": "fb75d39d1014c4121ac1aab8830733f1f6185574e5648a432eb16566a3ab9f4b",
+    "rows": 2831,
+    "first": "2006-01-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:54:33Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   },
+   "DBC_1.csv": {
+    "fund": "DBC",
+    "sha256": "af26792670a06871dcd33507c0b30e8a4ef7620a308a52729421b931b747ee94",
+    "rows": 2809,
+    "first": "2006-02-03",
+    "last": "2017-03-31",
+    "asked": [
+     "2006-01-01",
+     "2017-03-31"
+    ],
+    "received_utc": "2026-12-25T03:54:44Z",
+    "commit": "260249e87fe103c65a329490b4d6b4e56bd2c053"
+   }
+  }
+ },
  "download_log": [
   {
    "utc": "2026-12-24T23:32:13Z",
