@@ -768,6 +768,7 @@ def test_e2_3_save_refuses_if_something_changed_after_the_report(got, capsys, ch
         register(got)
     elif change == "resolutions":                                       # one space more: the same report too
         out.write_text(out.read_text() + " ")
+        commit_resolutions(got)                                         # without it, N7 stops the audit before
     elif change == "result":
         more = another_result()
     before = files_of(got / "audit")
