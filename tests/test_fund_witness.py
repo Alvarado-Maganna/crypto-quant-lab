@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fund_fakes import NAMES, OWNER, SESSIONS, SPLIT_DAY, WHO, loop_adjusted, make_rate, ts
+from fund_fakes import agreeing_record, NAMES, OWNER, SESSIONS, SPLIT_DAY, WHO, loop_adjusted, make_rate, ts
 from src import fund_audit as fa
 from test_fund_audit import ALL_ISSUER, BASE, all_funds, an_ex_date, fresh, issuer, no_network, numbers_in, scaled  # noqa: F401
 
@@ -24,7 +24,7 @@ def good_witness(fund="EFA", source="tiingo"):
 
 def run(d, witness, fund="EFA", adjusted=None, files=None, **res):
     """The adjusted close of the source is the one of its own closes, unless ``adjusted`` is given."""
-    res.setdefault("issuer_years", issuer(fund))
+    res.setdefault("issuer_years", agreeing_record(fund, d["tiingo"], res.get("events", [])))
     one = d["tiingo"]
     adjusted = fa.scaled_adjusted_close(loop_adjusted(one["close"], fa.table_events(one)[0]) if adjusted is None else adjusted)
     result, prices, _ = fa.audit_fund(fund, d["tiingo"], d["yahoo"], d["yahoo_events"], ticker=fund, name=NAMES[fund],
@@ -65,7 +65,7 @@ def test_without_the_witness_the_result_does_not_mention_it():
     report, _ = fa.audit_all(all_funds(), make_rate(), ALL_ISSUER)
     assert "third_witness" not in report
     text = fa.report_markdown(report)
-    assert "addenda 1 to 9" in text and "## The third witness" not in text and "not sessions" not in text
+    assert "addenda 1 to 10" in text and "## The third witness" not in text and "not sessions" not in text
 
 
 def test_the_committed_report_comes_out_of_the_committed_result():
@@ -684,21 +684,19 @@ def test_k1_without_a_control_close_of_the_other_fund_it_is_not_of_it():
 def test_k3_eem_also_needs_2007(with_witness):
     w = good_witness("EEM") if with_witness else None
     doubts = lambda years: [x["date"] for x in run(fresh("EEM"), w, "EEM", issuer_years=issuer("EEM", years))[0]["doubtful"]]  # noqa: E731
-    assert doubts((2008, 2020)) == ["2007"] and doubts((2007, 2008)) == ["2020"] and doubts((2007, 2008, 2020)) == []
+    every = set(range(2006, 2026))                                      # N1: 2007 and all the others
+    assert doubts(every - {2007}) == ["2007"] and doubts(every - {2020}) == ["2020"] and doubts(every) == []
 
 
-@pytest.mark.parametrize("fund", [f for f in fa.FUNDS if f != "EEM"])
-def test_k3_another_fund_does_not_need_2007(fund):
-    assert fa.issuer_years(fund) == (2008, 2020) and fa.issuer_years("EEM") == (2007, 2008, 2020)
+@pytest.mark.parametrize("fund", ["VNQ", "GLD", "DBC"])
+def test_n1_a_fund_without_a_file_of_its_issuer_needs_only_two_years(fund):
+    assert fa.issuer_years(fund) == (2008, 2020)
     assert run(fresh(fund), good_witness(fund), fund, issuer_years=issuer(fund, (2008, 2020)))[0]["passes"]
 
 
-def test_k3_an_error_in_2007_opens_every_year_of_eem():
-    """The rule of A8."""
-    record = issuer("EEM")
-    assert record[0]["year"] == 2007
-    record[0]["payments"][0]["amount"] += 0.05
-    result, _ = run(fresh("EEM"), good_witness("EEM"), "EEM", issuer_years=record)
+def test_n1_the_four_funds_need_every_year():
+    assert all(fa.issuer_years(f) == tuple(range(2006, 2026)) for f in ("SPY", "EFA", "EEM", "IEF"))
+    result, _ = run(fresh("EEM"), good_witness("EEM"), "EEM", issuer_years=issuer("EEM", (2008, 2020)))
     assert {x["date"] for x in result["doubtful"]} == {str(y) for y in range(2006, 2026)} - {"2008", "2020"}
 
 
@@ -744,7 +742,7 @@ def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     n = result["witness"]["without_witness"]["close"]
     assert n >= 60 and f"| EFA | yes | yes | {n} ABOVE THE LIMIT | {n} | 0 (25) | 1 | 1 | 0 (11) | {n} | 1 |" in text
     assert "less strict than the rules the funds failed, and it was decided knowing that they failed" in text
-    assert fa.FIRST_AUDIT in text and "addenda 1 to 9" in text
+    assert fa.FIRST_AUDIT in text and "addenda 1 to 10" in text
 
 
 def test_h2_the_report_says_if_it_is_valid_and_never_rounds_up(healthy):

@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fund_fakes import (NAMES, NO_RECORD, OWNER, SESSIONS, SPLIT_DAY, WHO, NoNetwork, issuer_entry, loop_adjusted, make_fund,
-                        make_rate, make_volatile_fund, ts)
+from fund_fakes import (NAMES, NO_RECORD, OWNER, SESSIONS, SPLIT_DAY, WHO, NoNetwork, agreeing_record, issuer_entry, loop_adjusted,
+                        make_fund, make_rate, make_volatile_fund, ts)
 from src import fund_audit as fa
 
 BASE = {f: make_fund(f) for f in fa.FUNDS}
@@ -48,7 +48,7 @@ def track_of(d):
 
 def run(d, fund="EFA", steps=True, name=None, ticker=None, **res):
     """``steps=False``: the source agrees with our adjustment on every day. An event without a cause gets the usual one."""
-    res.setdefault("issuer_years", issuer(fund))
+    res.setdefault("issuer_years", agreeing_record(fund, d["tiingo"], res.get("events", [])))
     res["events"] = [{"cause": "sources differ"} | e for e in res.get("events", [])]
     one = d["tiingo"][~d["tiingo"].index.duplicated()]
     adjusted = scaled(d) if steps else fa.scaled_adjusted_close(loop_adjusted(one["close"], fa.table_events(one)[0]))
@@ -681,26 +681,28 @@ def test_a_payment_that_both_sources_lost_is_found_by_the_gap():
 
 
 def test_issuer_years_are_always_needed():
-    result, _ = run(fresh(), issuer_years=issuer("EFA", (2008,)))
+    result, _ = run(fresh("VNQ"), "VNQ", issuer_years=issuer("VNQ", (2008,)))
     assert not result["passes"] and what(result, "issuer") == {"2020"}
+    result, _ = run(fresh(), issuer_years=issuer("EFA", (2008, 2020)))                      # N1
+    assert what(result, "issuer") == {str(y) for y in range(2006, 2026)} - {"2008", "2020"}
 
 
 def test_b3_19_the_issuer_writes_the_units_of_the_day_of_the_payment():
     """Before the 2-for-1 split of 2010, the adjusted amount is half the one that was paid."""
     record = issuer("SPY")
     assert run(fresh("SPY"), "SPY", issuer_years=record)[0]["passes"]
-    for p in record[0]["payments"]:
+    for p in next(e for e in record if e["year"] == 2008)["payments"]:
         p["amount"] /= 2
     assert "2008" in what(run(fresh("SPY"), "SPY", issuer_years=record)[0], "issuer")
 
 
 @pytest.mark.parametrize("factor, opens", [(1.004, False), (1.02, True)])
 def test_b3_20_a_difference_already_resolved_is_still_one_error(factor, opens):
-    d = fresh()
+    d = fresh("VNQ")
     ex = an_ex_date(d, 2008)
-    entry = {"fund": "EFA", "date": fa.iso(ex), "dividend": d["events"][ex][0], "split": 1} | WHO
+    entry = {"fund": "VNQ", "date": fa.iso(ex), "dividend": d["events"][ex][0], "split": 1} | WHO
     d["tiingo"].loc[ex, "dividend"] *= factor
-    result, _ = run(d, events=[entry] if opens else [], steps=False)
+    result, _ = run(d, "VNQ", events=[entry] if opens else [], steps=False, issuer_years=issuer("VNQ"))
     years = {str(y) for y in range(2006, 2026)} - {"2008", "2020"}
     assert what(result, "issuer") == (years if opens else set()) and result["passes"] is (not opens)
 
@@ -711,9 +713,9 @@ def test_b3_22_gld_also_needs_its_record():
 
 
 def test_one_error_with_the_issuer_opens_every_year():
-    record = issuer("EFA")
+    record = issuer("VNQ")
     record[0]["payments"][0]["amount"] += 0.05
-    result, _ = run(fresh(), issuer_years=record)
+    result, _ = run(fresh("VNQ"), "VNQ", issuer_years=record)
     assert what(result, "issuer") == {str(y) for y in range(2006, 2026) if y != 2020}
 
 
@@ -865,7 +867,7 @@ def test_d2_2_an_event_that_nobody_disputes_cannot_be_changed():
         for cause in fa.CAUSES:
             entry = {"fund": "EFA", "date": fa.iso(D), "dividend": amount, "split": 1, "cause": cause} | who
             with pytest.raises(fa.ResolutionError, match="does not exist"):
-                run(fresh(), events=[entry])
+                run(fresh(), events=[entry], issuer_years=issuer("EFA"))
 
 
 def disputed(cause):
@@ -888,7 +890,7 @@ def disputed(cause):
     if cause != "sources differ":                               # the amount of the issuer is in neither source (F1)
         more["confirmations"] = [{"fund": "EFA", "date": fa.iso(ex), "dividend": amount, "split": 1} | OWNER]
     if cause == "issuer year":
-        more["issuer_years"] = issuer("EFA", (2008, 2013, 2020))
+        more["issuer_years"] = issuer("EFA")
     return d, ex, amount, more
 
 
@@ -1167,17 +1169,17 @@ def test_n12_the_session_before_a_step_does_not_have_that_cause():
 
 @pytest.mark.parametrize("n, every_year", [(2, True), (3, False)])
 def test_e2_6_a_fund_with_fewer_than_three_payments_needs_every_year(n, every_year):
-    d = fresh()
+    d = fresh("VNQ")
     keep = [k for k in d["events"] if k.month == 6 and k.year in (2009, 2013, 2017)][:n]
     events = {k: d["events"][k] for k in keep}
     d["tiingo"]["dividend"] = [events.get(k, (0.0, 1.0))[0] for k in d["tiingo"].index]
     d["yahoo_events"] = dict(events)
     d["adjusted"] = loop_adjusted(d["tiingo"]["close"], events)
-    years = [issuer_entry("EFA", y, events) for y in range(2006, 2026)]
-    result, _ = run(d, issuer_years=[y for y in years if y["year"] in fa.ISSUER_YEARS])
+    years = [issuer_entry("VNQ", y, events) for y in range(2006, 2026)]
+    result, _ = run(d, "VNQ", issuer_years=[y for y in years if y["year"] in fa.ISSUER_YEARS])
     assert what(result, "issuer") == ({str(y) for y in range(2006, 2026)} - {"2008", "2020"} if every_year else set())
     if every_year:
-        assert run(d, issuer_years=years)[0]["passes"]
+        assert run(d, "VNQ", issuer_years=years)[0]["passes"]
 
 
 def test_e2_6_an_empty_gap_cannot_have_a_payment_inside():
@@ -1191,7 +1193,7 @@ def test_e2_6_an_empty_gap_cannot_have_a_payment_inside():
     with pytest.raises(fa.ResolutionError, match="payment inside"):
         run(d, events=[event], gaps=[gap], confirmations=more["confirmations"])
     with pytest.raises(fa.ResolutionError, match="payment inside"):
-        run(d, gaps=[gap], issuer_years=issuer("EFA", (2008, 2013, 2020)))
+        run(d, gaps=[gap], issuer_years=issuer("EFA"))
 
 
 def test_e2_7_days_without_high_low_or_volume_are_counted():
@@ -1214,7 +1216,7 @@ def test_d2_7_payments_of_the_same_day_are_added():
     record[0]["payments"][:1] = parts
     assert run(fresh(), issuer_years=record)[0]["passes"]
     record[0]["payments"].pop(0)
-    assert "2008" in what(run(fresh(), issuer_years=record)[0], "issuer")
+    assert str(record[0]["year"]) in what(run(fresh(), issuer_years=record)[0], "issuer")
 
 
 def test_d2_7_the_tolerance_is_taken_over_the_amount_of_tiingo():
@@ -1432,13 +1434,12 @@ def test_f2_what_is_left_of_the_step_has_the_limit_of_a3(size, covered, sign):
 @pytest.mark.parametrize("convention", CONVENTIONS)
 def test_f2_with_each_of_the_two_conventions(convention):
     d = make_volatile_fund(convention)
-    record = [issuer_entry("VNQ", y, d["events"]) for y in fa.ISSUER_YEARS]
     ex = [k for k in d["events"] if k.year not in fa.ISSUER_YEARS]
     t = d["tiingo"]["close"]
     ex = max(ex, key=lambda k: abs(np.log(t[k] / t[SESSIONS[SESSIONS.get_loc(k) - 1]])))    # the day that moves most
     del d["yahoo_events"][ex]
     event = {"fund": "VNQ", "date": fa.iso(ex), "dividend": 4 * d["events"][ex][0], "split": 1}
-    result, _ = run(d, "VNQ", issuer_years=record, events=[event | WHO], confirmations=[event | OWNER])
+    result, _ = run(d, "VNQ", events=[event | WHO], confirmations=[event | OWNER])
     assert result["passes"], result["doubtful"]
 
 

@@ -73,7 +73,15 @@ def make_fund(fund):
 
 def issuer_entry(fund, year, events):
     pay = [{"date": fa.iso(d), "amount": v} for d, (v, _) in sorted(events.items()) if v > 0 and d.year == year]
-    return {"fund": fund, "year": year, "payments": pay} | WHO
+    # N4: GLD closes its fiscal year on September 30
+    fiscal = {"fiscal_years": [[f"{y - 1}-10-01", f"{y}-09-30"] for y in (year, year + 1)]} if fund == "GLD" else {}
+    return {"fund": fund, "year": year, "payments": pay} | fiscal | WHO
+
+
+def agreeing_record(fund, tiingo, resolved=()):
+    """An issuer that says what Tiingo sent, or what was resolved, in every year (N1). For tests about another rule."""
+    events = fa.table_events(tiingo[~tiingo.index.duplicated()])[0] | {ts(e["date"]): (e["dividend"], e["split"]) for e in resolved}
+    return [issuer_entry(fund, y, events) for y in (fa.issuer_years(fund) if fund == "GLD" else range(2006, 2026))]
 
 
 WHO = {"decided_on": "2026-12-24", "by": "issuer", "reason": "invented", "source": "invented record"}
