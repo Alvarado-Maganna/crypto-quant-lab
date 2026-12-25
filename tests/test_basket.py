@@ -357,7 +357,7 @@ def test_refuses_a_graded_month_without_sessions():
     keep = [0, 1, 2, 5]                                                        # no session in April
     days = args["sessions"][keep]
     trades = days[[1, 3]]
-    refused("a graded month has no session", sessions=days, closes=args["closes"].loc[days], cash=args["cash"].loc[days[1:]],
+    refused("has no session", sessions=days, closes=args["closes"].loc[days], cash=args["cash"].loc[days[1:]],
             opens=args["opens"].loc[trades], weights=args["weights"].loc[trades])
 
 

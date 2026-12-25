@@ -1,6 +1,6 @@
-"""Phase 8, M2: the account of a basket of several markets (``experiments/phase-8-m2-decisions.md``, BK1-BK6 and BK8).
+"""Phase 8, M2: the basket of several markets (``experiments/phase-8-m2-decisions.md``, BK1-BK6 and BK8-BK10).
 
-One account of 1,000 USD that holds several markets at once, long only and without debt. It returns to its target
+The account starts with 1,000 USD and holds several markets at once, long only and without debt. It returns to its target
 weights at the open of the first session of each graded month; between those opens the weights drift with prices. It
 follows section 13 of the protocol (PF2-PF5).
 
@@ -8,7 +8,13 @@ follows section 13 of the protocol (PF2-PF5).
 - ``run_account``: the account (BK3-BK5). It pays either a cost rate or a given list of fractions.
 - ``excess_sharpe``, ``worst_drawdown``, ``years_covered``: the metrics of BK8.
 
-Nothing here computes a signal, reads a file or fills a missing value: bad inputs raise an error.
+The rule of E1 (sealed list of Phase 8), in three separate pieces. None of them receives an open or a balance:
+
+- ``trend_signal``: which markets are held in each graded month (12-month return above that of cash).
+- ``volatility_cap``: the target weights of a table of markets held, with the cap of 10 % a year.
+- ``count_changes``: the count made before the run (PF8), from the markets held alone.
+
+Nothing here reads a file or fills a missing value: bad inputs raise an error.
 """
 
 from __future__ import annotations
@@ -26,6 +32,11 @@ SESSIONS_PER_YEAR = 252              # PF2: only to annualize the Sharpe ratio
 CALENDAR_DAYS = 365                  # BK6 (interest) and BK8 (lengths in years)
 RATE_MAX_AGE_DAYS = 5                # BK6: a value of exactly 5 calendar days is still accepted
 SUM_TOLERANCE = 1e-12                # BK3: rounding allowed in the sum of the weights of a month
+LOOKBACK_MONTHS = 12                 # E1, rule 2
+CAP_MONTHS = 3                       # E1, rule 4
+VOLATILITY_CAP = 0.10                # E1, rule 4: annual
+MIN_CHANGE_MONTHS = 30               # PF8
+MIN_YEARS = 10                       # PF8
 SIGMA_ZERO = 1e-12                   # daily; below it a standard deviation is only rounding (see excess_sharpe)
 
 
@@ -37,6 +48,22 @@ class Account:
     excess: pd.Series                # returns minus the cash return of the same session
     paid: pd.Series                  # fraction of the account paid at each monthly open
     drifted: pd.DataFrame            # weights at each monthly open just before trading (the first row is 0)
+
+
+@dataclass(frozen=True)
+class CappedWeights:
+    """What ``volatility_cap`` returns, one row per graded month."""
+    weights: pd.DataFrame            # target weights, ready for run_account
+    volatility: pd.Series            # annual volatility of the base weights over the last three months
+    factor: pd.Series                # what the base weights were multiplied by (1 = the cap did nothing)
+
+
+@dataclass(frozen=True)
+class Count:
+    """What ``count_changes`` returns. It holds no price, return or balance."""
+    change_months: int               # months in which some market enters or leaves
+    years: float                     # length of the graded window
+    enough: bool                     # both minimums of PF8 are met
 
 
 # --- Checks (BK3) ---------------------------------------------------------------------------------------
@@ -71,16 +98,47 @@ def _prices(table: pd.DataFrame, name: str) -> np.ndarray:
     return values
 
 
-def _monthly_opens(sessions: pd.DatetimeIndex, first: pd.Timestamp) -> np.ndarray:
+def _check_market(closes: pd.DataFrame, cash: pd.Series,
+                  sessions: pd.DatetimeIndex) -> tuple[pd.DatetimeIndex, np.ndarray, np.ndarray]:
+    """``(sessions, closes, cash returns)`` after every check. The first cash return is NaN: that session has none."""
+    sessions = _check_dates(sessions, "sessions")
+    _check_same_dates(_check_dates(closes, "closes"), sessions, "closes")
+    _check_same_dates(_check_dates(cash, "cash"), sessions[1:], "cash")
+    if len(closes.columns) == 0 or not closes.columns.is_unique:
+        raise ValueError("closes: at least one market, and each one only once")
+    close = _prices(closes, "closes")
+    interest = np.concatenate([[np.nan], cash.to_numpy(dtype=float)])
+    if not np.isfinite(interest[1:]).all():
+        raise ValueError("cash: a return is not finite")
+    return sessions, close, interest
+
+
+def _month_starts(sessions: pd.DatetimeIndex, first) -> np.ndarray:
     """Positions of the first session of every month, from the month of ``first`` to the last month of ``sessions``."""
     month = sessions.year.to_numpy() * 12 + sessions.month.to_numpy()
     starts = np.flatnonzero(np.diff(month, prepend=month[0] - 1))
     starts = starts[month[starts] >= first.year * 12 + first.month]
     if (np.diff(month[starts]) != 1).any():
-        raise ValueError("a graded month has no session")
-    if len(starts) and starts[0] == 0:
-        raise ValueError("there is no session before the first graded one")
+        raise ValueError("a month between the first and the last one has no session")
     return starts
+
+
+def _starts_with_history(sessions: pd.DatetimeIndex, first: pd.Period, back: int) -> np.ndarray:
+    """``_month_starts`` from ``back`` months before ``first`` (the first graded month), which must all be there."""
+    needed = first - back
+    starts = _month_starts(sessions, needed)
+    if len(starts) == 0 or (sessions[starts[0]].year, sessions[starts[0]].month) != (needed.year, needed.month):
+        raise ValueError(f"not enough history: there is no session in {needed}")
+    if len(starts) <= back:
+        raise ValueError(f"there is no session in the first graded month, {first}")
+    return starts
+
+
+def _check_held(held: pd.DataFrame) -> pd.DatetimeIndex:
+    index = _check_dates(held, "held")
+    if held.shape[1] == 0 or not all(dtype == bool for dtype in held.dtypes):
+        raise ValueError("held: the table must be true or false for at least one market")
+    return index
 
 
 # --- Cash (BK6) -----------------------------------------------------------------------------------------
@@ -110,6 +168,74 @@ def cash_returns(rate: pd.Series, sessions: pd.DatetimeIndex) -> pd.Series:
     return pd.Series(y / 100 * days / CALENDAR_DAYS, index=today, name="cash")
 
 
+# --- The rule of E1 (BK9) -------------------------------------------------------------------------------
+
+def trend_signal(closes: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
+                 first: str | pd.Period) -> pd.DataFrame:
+    """Markets held (True) in each graded month, one row per month dated at its first session.
+
+    Month g is decided at the last close of the month before, m. A market is held if its growth from the last close of
+    month m - 12 to the last close of month m is strictly above the compounded growth of cash over the same sessions.
+    ``first`` is the first graded month ("2007-03"); the last one is the last month of ``sessions``.
+    """
+    sessions, close, interest = _check_market(closes, cash, sessions)
+    back = LOOKBACK_MONTHS + 1                                             # from g back to m - 12
+    starts = _starts_with_history(sessions, pd.Period(first, freq="M"), back)
+    held = np.empty((len(starts) - back, close.shape[1]), dtype=bool)
+    for j in range(len(held)):
+        old = starts[j + 1] - 1                                            # last session of month m - 12
+        new = starts[j + back] - 1                                         # last session of month m
+        held[j] = close[new] / close[old] > np.prod(1 + interest[old + 1:new + 1])
+    return pd.DataFrame(held, index=sessions[starts[back:]], columns=closes.columns)
+
+
+def volatility_cap(closes: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
+                   held: pd.DataFrame) -> CappedWeights:
+    """Target weights of the markets in ``held`` (a table like that of ``trend_signal``), after the volatility cap.
+
+    The base weight of a market held is 1 / number of markets, however many are held. Those weights, kept constant, give
+    the daily excess returns of every session of the last three months before the graded one; their standard deviation
+    (ddof 0) x sqrt(252) is s, and all the weights are multiplied by min(1, 10 % / s), or by 1 if s is 0.
+    """
+    sessions, close, interest = _check_market(closes, cash, sessions)
+    months = _check_held(held)
+    if not held.columns.equals(closes.columns):
+        raise ValueError("closes and held must have the same markets in the same order")
+    back = CAP_MONTHS + 1                                                  # one more month, for the close before
+    starts = _starts_with_history(sessions, pd.Period(year=months[0].year, month=months[0].month, freq="M"), back)
+    _check_same_dates(months, sessions[starts[back:]], "held")
+    base = held.to_numpy(dtype=float) / close.shape[1]
+    volatility, factor = np.empty(len(base)), np.ones(len(base))
+    for j in range(len(base)):
+        start, end = starts[j + 1], starts[j + back]                       # sessions of months m - 2, m - 1 and m
+        excess = close[start:end] / close[start - 1:end - 1] - 1 - interest[start:end, None]
+        volatility[j] = (excess @ base[j]).std(ddof=0) * np.sqrt(SESSIONS_PER_YEAR)
+        if volatility[j] > 0:
+            factor[j] = min(1.0, VOLATILITY_CAP / volatility[j])
+    index = sessions[starts[back:]]
+    return CappedWeights(weights=pd.DataFrame(base * factor[:, None], index=index, columns=closes.columns),
+                         volatility=pd.Series(volatility, index=index, name="volatility"),
+                         factor=pd.Series(factor, index=index, name="factor"))
+
+
+# --- The count before the run (BK10) --------------------------------------------------------------------
+
+def count_changes(held: pd.DataFrame, graded: pd.DatetimeIndex) -> Count:
+    """Months in which some market enters or leaves, and the length of the window, against the minimums of PF8.
+
+    ``graded`` holds the graded sessions only, from the first purchase to the last session. The month before the first
+    one is all in cash, so holding anything in the first month counts. Several changes in one month count once.
+    """
+    months = _check_held(held)
+    graded = _check_dates(graded, "graded sessions")
+    _check_same_dates(months, graded[_month_starts(graded, graded[0])], "held")
+    now = held.to_numpy(dtype=bool)
+    before = np.vstack([np.zeros((1, now.shape[1]), dtype=bool), now[:-1]])
+    changes = int((now != before).any(axis=1).sum())
+    years = years_covered(graded)
+    return Count(change_months=changes, years=years, enough=changes >= MIN_CHANGE_MONTHS and years >= MIN_YEARS)
+
+
 # --- The account (BK3-BK5) ------------------------------------------------------------------------------
 
 def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weights: pd.DataFrame,
@@ -129,22 +255,17 @@ def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weig
     The graded months go from the first row of ``weights`` to the last month of ``sessions``.
     """
     # 1. Refusals
-    sessions = _check_dates(sessions, "sessions")
-    _check_same_dates(_check_dates(closes, "closes"), sessions, "closes")
-    _check_same_dates(_check_dates(cash, "cash"), sessions[1:], "cash")
+    sessions, close, interest = _check_market(closes, cash, sessions)
     months = _check_dates(weights, "weights")
-    starts = _monthly_opens(sessions, months[0])
+    starts = _month_starts(sessions, months[0])
+    if len(starts) and starts[0] == 0:
+        raise ValueError("there is no session before the first graded one")
     _check_same_dates(months, sessions[starts], "weights")
     _check_same_dates(_check_dates(opens, "opens"), sessions[starts], "opens")
     markets = closes.columns
-    if len(markets) == 0 or not markets.is_unique:
-        raise ValueError("closes: at least one market, and each one only once")
     if not (opens.columns.equals(markets) and weights.columns.equals(markets)):
         raise ValueError("closes, opens and weights must have the same markets in the same order")
-    close, open_ = _prices(closes, "closes"), _prices(opens, "opens")
-    interest = np.concatenate([[np.nan], cash.to_numpy(dtype=float)])      # the first session has none
-    if not np.isfinite(interest[1:]).all():
-        raise ValueError("cash: a return is not finite")
+    open_ = _prices(opens, "opens")
     target = weights.to_numpy(dtype=float)
     if not (np.isfinite(target) & (target >= 0) & (target <= 1)).all():
         raise ValueError("weights: a weight is not finite or is outside 0 to 1")
