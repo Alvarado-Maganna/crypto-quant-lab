@@ -1,17 +1,20 @@
-"""The files of the issuers of Phase 8, M1 (addendum 9, M1): how the table of distributions of one fund is read. No network.
+"""The files of the issuers of Phase 8, M1 (addendum 9, M1, and addendum 10, N1 to N3): how the table of distributions of one fund
+is read. No network.
 
 A file may also have prices, returns and dates later than 2025-11-30. So:
 
 - only one table is read, the one with an ex-date, a record date, a payable date and an amount in its headers, wherever it is;
 - of it, only the rows of the fund with an ex-date from 2006-01-01 to 2025-11-30. To know that, the fund and the ex-date
   of the other rows are looked at, and nothing else of them. Of the rows before 2006 one fact is kept: that there are some.
-  Without it, nobody knows if the table reaches back to the first day;
+  Without it, nobody knows if the table reaches back to the first day (N3);
+- a row with an ex-date and an amount is valid without a record or payable date, which stays empty (None);
 - a payable or record date later than 2025-11-30 of a payment inside the window is left out (None);
+- in a table without a total, a number in a column that is not known refuses the file: it could be part of the amount (N3);
 - a problem is told with the number of the row and the kind of cell, never with a value.
 
 The format is recognised by the content: ``.xlsx`` (a ZIP with XML), Excel in XML of 2003, or CSV. If the table is not
-recognised, ``structure`` says what the file has: type, names of the sheets and headers, with every digit replaced by ``#``, so
-no price and no whole date can be in them.
+recognised, ``structure`` says what the file has: type, number of sheets, and the headers of a closed list of usual words
+(``shown``). Everything else, also the name of a sheet, is the fixed text ``(text)`` (N2).
 """
 
 from __future__ import annotations
@@ -28,7 +31,6 @@ import pandas as pd
 from src.fund_audit import END, START, iso, name_matches
 
 ISSUERS = ("SPY", "EFA", "EEM", "IEF")                                  # M1
-FIRST_YEAR = {"SPY": 2008, "EFA": 2006, "EEM": 2006, "IEF": 2008}       # M1: the first year that is needed (2006: a gap)
 # The whole name, because "iShares MSCI EAFE Growth ETF" and others have the same words
 TITLES = {"EFA": "ishares msci eafe etf", "EEM": "ishares msci emerging markets etf",
           "IEF": "ishares 7 10 year treasury bond etf"}
@@ -43,12 +45,20 @@ ROLES = {
     "payable": r"(pay|payable|payment|paid|distribution payable|distribution payment) ?(date)?|date paid",
     "total": r"total( cash)?( distributions?| dividends?)?( amount)?( per share)?",
     "amount": r"(cash )?(distributions?|dividends?)( amount)?( per share)?|(cash |payment )?amount( per share)?",
+    "identifier": r"cusip|isin|sedol",                                  # their digits are not an amount
     "part": r".*\b(income|short term|long term|capital gains?|return of capital|roc|special|supplemental)\b.*",
     "ticker": r"((fund|etf|trading) )?(ticker|symbol)( symbol)?",
     "name": r"(fund|etf)( name)?|name",
 }
-HEADER_WORDS = re.compile(r"date|\bex\b|record|payable|amount|distribution|dividend|ticker|symbol|fund|name|total|income|capital|"
-                          r"shares|nav|price|return|weight|sector")
+# N2: the closed list. A header is shown only if each of its words is here, or if it is one of the whole texts with "fund" or "etf",
+# because a word like "fund" is also in the names of companies
+USUAL_WORDS = frozenset(
+    "amount as beta calendar capital cash close code currency cusip date declaration declared distribution distributions div dividend "
+    "dividends effective ex exchange foreign frequency gain gains identifier in inception income isin location long lt market name nav "
+    "net notional of on ordinary paid pay payable payment per period price qualified quantity rate reinvest reinvestment record return "
+    "roc sector sedol share shares short special st supplemental symbol tax term ticker total type value volume weight year yield".split())
+USUAL_TEXTS = frozenset(f"{f}{x}" for f in ("fund", "etf") for x in ("", " name", " ticker", " symbol"))
+HIDDEN = "(text)"
 MONTHS = {m: n for n, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), start=1)}
 FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
                "december", "sept")
@@ -71,9 +81,11 @@ def norm(cell) -> str:
     return re.sub(r"( (in )?(us|usd))+$", "", text)
 
 
-def masked(text) -> str:
-    """What may be shown of a header or of the name of a sheet: ASCII, short, and without any digit."""
-    return re.sub(r"\d", "#", str(text)).encode("ascii", "replace").decode("ascii").replace("\n", " ")[:40]
+def shown(cell) -> str:
+    """What may be shown of a cell (N2): its words, if all are in the closed list, without signs or digits; if not, ``(text)``."""
+    text = norm(cell)
+    usual = text in USUAL_TEXTS or text and len(text.split()) <= 6 and USUAL_WORDS.issuperset(text.split())
+    return text if isinstance(cell, str) and usual else HIDDEN
 
 
 def is_empty(cell) -> bool:
@@ -279,8 +291,7 @@ def read_sheets(blob: bytes) -> tuple[str, list, str]:
         try:
             sheets = _xml_2003(text)
         except IssuerError as error:
-            names = re.findall(r"<(?:\w+:)?Worksheet[^>]*?Name=\"([^\"]*)\"", text)
-            raise IssuerError(str(error), ["type: XML", *(f"sheet: {masked(n)}" for n in names)]) from None
+            raise IssuerError(str(error), ["type: XML", f"sheets: {len(re.findall(r'<(?:[A-Za-z]+:)?Worksheet[ >]', text))}"]) from None
         if not sheets:
             raise IssuerError("its format is not one of the three", ["type: XML without sheets"])
         return XML_2003, sheets, "1899-12-30"
@@ -311,19 +322,19 @@ def find_tables(sheets: list) -> list[tuple[list, int, dict]]:
 
 
 def structure(kind: str, sheets: list) -> list[str]:
-    """The type, the names of the sheets and what looks like headers: a row of at least three texts, none a number or a date, with a
-    usual word, just before a row with a number or a date."""
-    out = [f"type: {kind}"]
+    """The type, the number of sheets and what looks like headers (N2): a row of at least three texts, none a number or a date, with
+    one that may be ``shown``, just before a row with a number or a date."""
+    out = [f"type: {kind}", f"sheets: {len(sheets)}"]
     valued = lambda c: read_date(c) is not None or read_amount(c) is not None                           # noqa: E731
-    for name, rows in sheets:
-        out.append(f"sheet: {masked(name) or '(no name)'}")
+    for _, rows in sheets:
+        out.append(f"sheet: {HIDDEN}")
         full = [cells for _, cells in rows if cells]
-        shown = 0
+        n = 0
         for cells, after in zip(full, full[1:]):
             if len(cells) >= 3 and not any(valued(c) for c in cells.values()) and any(valued(c) for c in after.values()) \
-                    and any(HEADER_WORDS.search(norm(c)) for c in cells.values()) and shown < HEADERS_SHOWN:
-                out.append("  headers: " + " | ".join(masked(c) for _, c in sorted(cells.items())))
-                shown += 1
+                    and any(shown(c) != HIDDEN for c in cells.values()) and n < HEADERS_SHOWN:
+                out.append("  headers: " + " | ".join(shown(c) for _, c in sorted(cells.items())))
+                n += 1
     return out
 
 
@@ -367,6 +378,11 @@ def read_payments(blob: bytes, fund: str) -> dict:
         raise IssuerError(str(error), structure(kind, sheets)) from None
 
 
+def _may_be_an_amount(cell, base: str) -> bool:
+    """A cell of a column that is not known: it has a digit, and it is not a 0 nor a date."""
+    return re.search(r"\d", str(cell)) is not None and read_amount(cell) != 0 and read_date(cell, base) is None
+
+
 def _payments(sheets: list, base: str, fund: str) -> dict:
     tables = find_tables(sheets)
     if len(tables) != 1:
@@ -379,6 +395,7 @@ def _payments(sheets: list, base: str, fund: str) -> dict:
     ex, record, payable = (r[k][0] for k in ("ex", "record", "payable"))
     amount = r["total" if "total" in r else "amount"][0]
     parts = [] if "total" in r else r.get("part", [])
+    known = {c for role, columns in r.items() for c in columns}
     ticker, name = (r.get(k, [None])[0] for k in ("ticker", "name"))
     if ticker is None and (name is None or fund not in TITLES):
         # one table for one fund: iShares. The table of State Street has many funds, so it needs the column of the ticker
@@ -393,7 +410,7 @@ def _payments(sheets: list, base: str, fund: str) -> dict:
             ended = started
             continue
         if ended:
-            if date(ex) is not None and (date(record) is not None or date(payable) is not None):
+            if date(ex) is not None and (date(record) or date(payable) or read_amount(cells.get(amount)) is not None):
                 raise IssuerError(f"row {number}: the table goes on after an empty row")
             continue
         if _is_note(cells, fund):
@@ -415,28 +432,30 @@ def _payments(sheets: list, base: str, fund: str) -> dict:
             continue
         if ticker is not None and name is not None and not name_matches(fund, _clean(cells.get(name))):
             raise IssuerError(f"row {number}: the name is not the one of the fund")
-        dates = [date(c) for c in (record, payable)]
-        if None in dates:
-            raise IssuerError(f"row {number}: the record date or the payable date is missing or cannot be read")
+        dates = [date(c) for c in (record, payable)]                    # one that is absent stays empty (N3)
+        if any(d is None and c in cells for d, c in zip(dates, (record, payable))):
+            raise IssuerError(f"row {number}: the record date or the payable date cannot be read")
         value = read_amount(cells.get(amount))
         if value is None or value < 0:
             raise IssuerError(f"row {number}: the amount is missing or cannot be read")
         if any(read_amount(cells[c]) != 0 for c in parts if c in cells):
             raise IssuerError(f"row {number}: it has parts and the table has no total")
+        if "total" not in r and any(_may_be_an_amount(cells[c], base) for c in cells.keys() - known):                      # N3
+            raise IssuerError(f"row {number}: the table has no total, and a column that is not known could be part of the amount")
         if (key := (when, *dates, value)) in seen:
             raise IssuerError(f"row {number}: it repeats another row")
         seen.add(key)
         if value == 0:
             zeros += 1
             continue
-        payments.append({"ex_date": iso(when), "record_date": None if dates[0] > END else iso(dates[0]),
-                         "payable_date": None if dates[1] > END else iso(dates[1]), "amount": value})
+        kept = [None if d is None or d > END else iso(d) for d in dates]
+        payments.append({"ex_date": iso(when), "record_date": kept[0], "payable_date": kept[1], "amount": value})
     if ticker is not None and name is None and not any(
             isinstance(c, str) and len(c) <= 60 and name_matches(fund, _clean(c)) for _, rs in sheets for _, cs in rs for c in cs.values()):
         raise IssuerError("the name of the fund is not inside the file")
     if not payments:
         raise IssuerError(f"it has no payment of {fund} between {iso(START)} and {iso(END)}")
     payments.sort(key=lambda p: (p["ex_date"], p["amount"]))
-    if not before and int(payments[0]["ex_date"][:4]) > FIRST_YEAR[fund]:
-        raise IssuerError(f"the table does not reach back to {FIRST_YEAR[fund]}, so it does not count (M1)")
+    if not before and int(payments[0]["ex_date"][:4]) > START.year:
+        raise IssuerError(f"the table does not reach back to {START.year}, so it does not count (N1)")
     return {"payments": payments, "rows_before_2006": before, "rows_of_zero": zeros}

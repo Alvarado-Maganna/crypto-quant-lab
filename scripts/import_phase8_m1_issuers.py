@@ -1,14 +1,15 @@
 """Reads the payments of SPY, EFA, EEM and IEF in the files of their issuers, that the owner downloads by hand. It never uses
 the network.
 
-Rules: ``experiments/phase-8-m1-audit-rules-addendum-9.md`` (M1). The owner runs it and it guides them, fund by fund: it shows
-an address, waits, and takes the file that appeared in the Downloads folder after that. If there is none, or more than one, it
-says so and asks again. **The owner does not open the files:** they may have prices, returns and later dates.
+Rules: ``experiments/phase-8-m1-audit-rules-addendum-9.md`` (M1) and ``...-addendum-10.md`` (N1 to N3). The owner runs it and it
+guides them, fund by fund: it shows an address, waits, and takes the file that appeared in the Downloads folder after that, only if
+its name ends in ``.xls``, ``.xlsx``, ``.xml`` or ``.csv``. If there is none, or more than one, it says so and asks again.
+**The owner does not open the files:** they may have prices, returns and later dates.
 
 - **What is read** is in ``src/data/issuers.py``: only the table of distributions, and of it only the rows of the fund with an
   ex-date from 2006-01-01 to 2025-11-30. On the screen: how many payments each year has, and the first date.
-- **What is not recognised** is not deleted. Only its structure is shown: type, names of the sheets and headers, with every digit
-  replaced by ``#``. Never the value of a cell.
+- **What is not recognised** is not deleted. Only its type, its number of sheets and the headers of a closed list of
+  usual words are shown. Everything else is ``(text)``.
 - **What is saved:** ``experiments/phase-8-m1-audit/issuer-payments.json``, with the address, the sha256, the size and the UTC time of
   each file. It is written after each fund, and then the copy of Downloads is deleted.
 - **It can be interrupted,** and a fund can be left for later with ``skip``. The next run goes on. A fund that was saved is never
@@ -38,13 +39,14 @@ from src.data.order_book import _retry_if_locked  # noqa: E402
 from src.fund_audit import END, START, iso  # noqa: E402
 
 RECORD = "issuer-payments.json"
-RULES = ["experiments/phase-8-m1-audit-rules-addendum-9.md"]
+RULES = ["experiments/phase-8-m1-audit-rules-addendum-9.md", "experiments/phase-8-m1-audit-rules-addendum-10.md"]
 ISHARES = ("https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE"
            "&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId={}&component=fundDownload&userType=individual")
 ADDRESSES = {
     "SPY": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx",
     "EFA": ISHARES.format(239623), "EEM": ISHARES.format(239637), "IEF": ISHARES.format(239456)}
 UNFINISHED = (".crdownload", ".part", ".partial", ".tmp", ".download", ".opdownload")   # a browser is still writing it
+TAKEN = (".xls", ".xlsx", ".xml", ".csv")                               # N2
 SKIP = "or write 'skip' to leave this fund for later"
 
 
@@ -71,25 +73,27 @@ def take_new(downloads: Path, before: dict, ask) -> Path | None:
         if answer:
             print("  That was not understood, and nothing was done.")
             continue
-        new = sorted(n for n, facts in seen(downloads).items() if before.get(n) != facts)
-        if any(n.lower().endswith(UNFINISHED) for n in new):
+        every = [n for n, facts in seen(downloads).items() if before.get(n) != facts]
+        new = sorted(n for n in every if n.lower().endswith(TAKEN))
+        if any(n.lower().endswith(UNFINISHED) for n in every):
             print("  The browser has not finished yet.")
         elif len(new) == 1 and (downloads / new[0]).stat().st_size:
             return downloads / new[0]
         else:
-            print("  There is no new file yet, or it is empty." if len(new) < 2 else
+            print("  There is no new file yet, or it is empty." if len(new) == 1 or not every else
+                  f"  The new file is not taken: its name does not end in {', '.join(TAKEN)}." if not new else
                   f"  There are {len(new)} new files ({', '.join(new)}). Leave only the right one in Downloads.")
 
 
 def delete_copies(downloads: Path, facts: list[dict]) -> int:
-    """Deletes from Downloads the very files of ``facts``. Only files of the same size are opened, to compare their sha256.
+    """Deletes from Downloads the very files of ``facts``. Only files of those types and sizes are opened, to compare their sha256.
     Returns how many could not be deleted."""
     wanted, left = {(f["bytes"], f["sha256"]) for f in facts}, 0
     sizes = {size for size, _ in wanted}
     for name, (_, size) in seen(downloads).items():
         path = downloads / name
         try:
-            if size in sizes and (size, sha256(path.read_bytes())) in wanted:
+            if name.lower().endswith(TAKEN) and size in sizes and (size, sha256(path.read_bytes())) in wanted:
                 _retry_if_locked(path.unlink)
         except OSError:
             left += 1

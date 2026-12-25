@@ -1,4 +1,4 @@
-"""The files of the issuers of Phase 8 M1 (addendum 9, M1) with invented data: how they are read and how they are
+"""The files of the issuers of Phase 8 M1 (addendum 9, M1, and addendum 10, N1 to N3) with invented data: how they are read and how they are
 received. No test uses the network. No real file was seen when this was written.
 """
 import json
@@ -63,8 +63,9 @@ def test_the_table_is_found_by_its_headers_wherever_it_is():
     order = [3, 1, 2, 0, 5, 4]
     mixed = [[row[i] for i in order] if len(row) == 6 else row for row in sheets[3][1]]
     assert read([("Any", mixed), *sheets[:3]]) == read(sheets)
-    names = ["date of record", "EX DIVIDEND DATE", "Pay Date", "Distribution per Share (USD)", "Other", "More"]
-    assert read(ishares("EFA", headers=names)) == read(sheets)
+    names = ["date of record", "EX DIVIDEND DATE", "Pay Date", "Distribution per Share (USD)", "Income", "More"]
+    parts = [[*r[:4], 0, "--"] for r in quarterly()]
+    assert read(ishares("EFA", parts, headers=names)) == read(sheets)
 
 
 @pytest.mark.parametrize("headers", [["Record Date", "Ex-Date", "Payable Date", "Quantity", "x", "y"],
@@ -72,18 +73,39 @@ def test_the_table_is_found_by_its_headers_wherever_it_is():
                                      ["Record Date", "Ex-Date", "Payable Date", "Total Distribution", "Total", "y"]])
 def test_unknown_or_repeated_headers_are_refused_and_only_the_structure_is_told(headers):
     error = refused(as_xlsx(ishares("EFA", headers=headers)))
-    assert "sheet: Distributions" in error.structure and error.structure[0].startswith("type: Excel .xlsx")
-    assert any("Record Date" in x and "Payable Date" in x for x in error.structure)
-    assert not re.search(r"\d", "".join(x for x in error.structure[1:]))
+    assert error.structure[0].startswith("type: Excel .xlsx") and error.structure[1:3] == ["sheets: 4", "sheet: (text)"]
+    assert any("record date" in x and "payable date" in x for x in error.structure)
+    assert not re.search(r"\d", "".join(x for x in error.structure[2:]))
 
 
-def test_the_structure_hides_the_digits_of_headers_and_sheets():
-    error = refused(as_xml([("Prices 2026-12-20", [["Date", f"NAV {PRICE}", "Total Return 19-Mar-2026"], [LATE, PRICE, 1]])]))
-    assert error.structure[1:] == ["sheet: Prices ####-##-##", "  headers: Date | NAV #####.### | Total Return ##-Mar-####"]
+def test_n2_the_structure_hides_all_that_is_not_a_usual_header():
+    error = refused(as_xml([("Prices 2026-12-20", [["Ex-Date", f"NAV {PRICE}", "Total Return 19-Mar-2026"], [LATE, PRICE, 1]])]))
+    assert error.structure[1:] == ["sheets: 1", "sheet: (text)", "  headers: ex date | (text) | (text)"]
+
+
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_n2_returns_as_text_companies_and_months_never_come_out(fmt):
+    """The case of M-1: rows of data that look like headers, because their numbers are text."""
+    rows = [["Total Return", "-12.35%", "+104.20%"], ["Fund total return", "-12.35%", "+104.20%"], ["Capital One Income Fund", "Dividend", "+1.10%"],
+            ["Realty Income", "Price", "(3.4)%"], ["Return in March", "19-Dec-2024 *", "Dec 2024"]]
+    error = refused(FORMATS[fmt]([("Returns to 19-Mar", [x for r in rows for x in (r, ["a", "b", 1])])]))
+    text = "\n".join(error.structure[1:])
+    assert not [x for x in ("12", "35", "%", "-", "+", "One", "one", "Realty", "ec", "arch", "24", "#", "to 19") if x in text.replace("sheets: 1", "")]
+    assert "total return | (text) | (text)" in text and "(text) | dividend | (text)" in text and "(text) | price | (text)" in text
+    allowed = {"headers:", "(text)", "|", "total", "return", "dividend", "price", "sheet:"}
+    assert set(text.replace("sheets: 1", "").split()) <= allowed
+
+
+@pytest.mark.parametrize("cell, text", [("Ex-Date", "ex date"), ("Dividend ($)", "dividend"), ("Fund Name", "fund name"), ("Fund", "fund"), ("NAV per Share", "nav per share"),
+                                        ("Income Fund", "(text)"), ("May", "(text)"), ("Date 2024", "(text)"), ("-3.1%", "(text)"), (3.1, "(text)"), ("", "(text)"),
+                                        ("Distribution in Dec", "(text)"), ("Banco Santander", "(text)"), ("Capital One", "(text)")])
+def test_n2_the_closed_list(cell, text):
+    assert issuers.shown(cell) == text and not issuers.USUAL_WORDS & {*issuers.MONTHS, *issuers.FULL_MONTHS}
 
 
 @pytest.mark.parametrize("change, why", [
-    (lambda r: r[:2], "record date or the payable date"),               # the row was cut
+    (lambda r: r[:2], "amount is missing"),                             # the row was cut
+    (lambda r: ["Secret", *r[1:]], "record date or the payable date cannot be read"),
     (lambda r: r[:3], "amount is missing"),
     (lambda r: r[:3] + ["--"] + r[4:], "amount is missing"),            # an empty amount
     (lambda r: r[:3] + ["Secret"] + r[4:], "amount is missing"),
@@ -154,6 +176,39 @@ def test_amounts(cell, value):
     assert issuers.read_amount(cell) == value
 
 
+@pytest.mark.parametrize("fmt", FORMATS)
+def test_n3_a_row_without_record_or_payable_date_is_valid(fmt):
+    rows = quarterly()
+    rows[30], rows[31], rows[32] = [None, *rows[30][1:]], [*rows[31][:2], "--", *rows[31][3:]], [None, rows[32][1], None, *rows[32][3:]]
+    out, whole = read(ishares("EFA", rows), fmt=fmt)["payments"], read(ishares("EFA"), fmt=fmt)["payments"]
+    assert [(p["ex_date"], p["amount"]) for p in out] == [(p["ex_date"], p["amount"]) for p in whole]
+    empty = {fa.iso(rows[i][1]): [k for k in ("record_date", "payable_date") if p[k] is None] for i in (30, 31, 32)
+             for p in out if p["ex_date"] == fa.iso(rows[i][1])}
+    assert list(empty.values()) == [["record_date"], ["payable_date"], ["record_date", "payable_date"]]
+    assert sum(None in p.values() for p in out) == 3
+
+
+def test_n3_such_a_row_after_an_empty_one_is_not_lost_in_silence():
+    rows = quarterly()
+    error = refused(as_xlsx(ishares("EFA", [*rows[:10], [], *([None, r[1], None, *r[3:]] for r in rows[10:])], notes=False)))
+    assert "goes on after an empty row" in str(error)
+
+
+@pytest.mark.parametrize("cell, ok", [(0.05, False), ("$0.05", False), ("0.05*", False), (0, True), ("--", True), (None, True), ("Final", True),
+                                      (date(2015, 3, 1), True)])
+@pytest.mark.parametrize("header", ["ST Cap Gains", None])
+def test_n3_an_unknown_column_that_could_be_part_of_the_amount_refuses_the_file(header, cell, ok):
+    """L-8. Only in a table without a total, and only in the rows that are read."""
+    headers = ["Record Date", "Ex-Date", "Payable Date", "Distribution", "CUSIP", header]
+    rows = [[*r[:4], "46428", None] for r in quarterly()]
+    rows[30][5], rows[-1][5] = cell, 0.07                               # the last row is of 2003
+    if ok:
+        assert len(read(ishares("EFA", rows, headers=headers))["payments"]) == len(quarterly(2006))
+    else:
+        assert "column that is not known could be part of the amount" in str(refused(as_xlsx(ishares("EFA", rows, headers=headers))))
+    assert read(ishares("EFA", rows, headers=[*headers[:3], "Total Distribution", *headers[4:]]))
+
+
 def test_two_payments_of_the_same_day_are_kept_and_a_repeated_row_is_refused():
     rows = quarterly()
     out = read(ishares("EFA", [pay("2020-12-14", 0.1), pay("2020-12-14", 0.2), *rows]))
@@ -184,9 +239,9 @@ def test_the_name_inside_a_row_of_holdings_is_not_the_title():
 
 def test_a_table_that_starts_late_does_not_count():
     assert "does not reach back to 2006" in str(refused(as_xlsx(ishares("EFA", quarterly(2007)))))
-    assert "does not reach back to 2008" in str(refused(as_xlsx(ishares("IEF", quarterly(2009))), "IEF"))
+    assert "does not reach back to 2006" in str(refused(as_xlsx(ishares("IEF", quarterly(2007))), "IEF"))                  # N1
+    assert "does not reach back to 2006" in str(refused(as_xlsx(state_street(quarterly(2007))), "SPY"))
     assert read(ishares("EFA", quarterly(2006)))["rows_before_2006"] is False
-    assert read(ishares("IEF", quarterly(2007)), "IEF")["rows_before_2006"] is False
 
 
 # --- State Street -------------------------------------------------------------------------------------
@@ -254,7 +309,7 @@ def in_downloads(place):
 
 
 def test_the_whole_reception(place, capsys):
-    code, screen, record = receive(place, [{"a.xlsx": GOOD["SPY"]}, {"fund": GOOD["EFA"]}, {"b.xls": GOOD["EEM"]}, {"c": GOOD["IEF"]}], capsys)
+    code, screen, record = receive(place, [{"a.xlsx": GOOD["SPY"]}, {"fund.XML": GOOD["EFA"]}, {"b.xls": GOOD["EEM"]}, {"c.csv": GOOD["IEF"]}], capsys)
     assert code == 0 and in_downloads(place) == ["old.csv"] and not record["refused"]
     assert list(record["funds"]) == list(issuers.ISSUERS) and record["finished_utc"] and record["window"] == ["2006-01-01", "2025-11-30"]
     for fund, facts in record["funds"].items():
@@ -268,20 +323,29 @@ def test_the_whole_reception(place, capsys):
 
 def test_none_several_unfinished_or_empty_files_ask_again(place, capsys):
     (place / "Downloads" / "x.crdownload").write_bytes(b"1")
-    steps = ["", "what", {"a": b"1", "b": b"2"}, KeyboardInterrupt]
+    steps = ["", "what", {"a.csv": b"1", "b.csv": b"2"}, KeyboardInterrupt]
     _, screen, record = receive(place, steps, capsys)
-    assert "no new file yet" in screen and "2 new files (a, b)" in screen and "not understood" in screen and record is None
+    assert "no new file yet" in screen and "2 new files (a.csv, b.csv)" in screen and "not understood" in screen and record is None
     _, screen, record = receive(place, [{"n.crdownload": b"1"}, KeyboardInterrupt], capsys)
     assert "has not finished" in screen and record is None
-    _, screen, record = receive(place, [{"e": b""}, KeyboardInterrupt], capsys)
+    _, screen, record = receive(place, [{"e.csv": b""}, KeyboardInterrupt], capsys)
     assert "it is empty" in screen and record is None
+
+
+def test_n2_a_new_file_of_another_type_is_not_taken_nor_opened(place, capsys):
+    steps = [{"letter.pdf": GOOD["SPY"]}, {"photo": b"mine"}, {"a.xlsx": GOOD["SPY"]}, KeyboardInterrupt]
+    _, screen, record = receive(place, steps, capsys)
+    assert screen.count("its name does not end in .xls, .xlsx, .xml, .csv") == 2 and "letter" not in screen and "photo" not in screen
+    assert list(record["funds"]) == ["SPY"] and not record["refused"]
+    assert in_downloads(place) == ["letter.pdf", "old.csv", "photo"]    # only the file that was taken goes
 
 
 def test_a_file_that_is_not_recognised_stays_and_its_values_are_not_shown(place, capsys):
     bad = as_xlsx(ishares("EFA", headers=["a", "b", "c", "d", "e", "f"]))
     code, screen, record = receive(place, [{"bad.xlsx": bad}, {"good.xlsx": GOOD["SPY"]}], capsys)
     assert code == 1 and in_downloads(place) == ["bad.xlsx", "old.csv"] and list(record["funds"]) == ["SPY"]
-    assert "NOT SAVED" in screen and "sheet: Holdings" in screen and "headers: Ticker | Name | Sector | Price" in screen
+    assert "NOT SAVED" in screen and "sheets: 4" in screen and "headers: ticker | name | sector | price" in screen
+    assert "Holdings" not in screen and "sheet: (text)" in screen
     assert record["refused"][0]["sha256"] == im.sha256(bad) and "structure" not in record["refused"][0]
 
 
@@ -289,17 +353,17 @@ def test_an_unexpected_error_shows_no_value(place, capsys, monkeypatch):
     def broken(*args):
         raise RuntimeError(f"price {PRICE} of 2026-03-19")
     monkeypatch.setattr(issuers, "read_sheets", broken)
-    code, screen, record = receive(place, [{"a": b"x"}], capsys)
+    code, screen, record = receive(place, [{"a.xls": b"x"}], capsys)
     assert code == 1 and "RuntimeError" in screen and "RuntimeError" in record["refused"][0]["why"]
 
 
 def test_it_can_be_interrupted_and_goes_on(place, capsys):
-    code, screen, record = receive(place, [{"a": GOOD["SPY"]}, KeyboardInterrupt], capsys)
+    code, screen, record = receive(place, [{"a.xlsx": GOOD["SPY"]}, KeyboardInterrupt], capsys)
     assert code == 1 and "Interrupted" in screen and list(record["funds"]) == ["SPY"] and record["finished_utc"] is None
-    (place / "Downloads" / "again").write_bytes(GOOD["SPY"])            # interrupted before the copy was deleted
-    code, screen, record = receive(place, ["skip", {"m": GOOD["EEM"]}, {"i": GOOD["IEF"]}], capsys)
+    (place / "Downloads" / "again.xlsx").write_bytes(GOOD["SPY"])            # interrupted before the copy was deleted
+    code, screen, record = receive(place, ["skip", {"m.xls": GOOD["EEM"]}, {"i.csv": GOOD["IEF"]}], capsys)
     assert code == 1 and "SPY: already saved" in screen and "Not complete yet: EFA" in screen and in_downloads(place) == ["old.csv"]
-    code, _, record = receive(place, [{"f": GOOD["EFA"]}], capsys)
+    code, _, record = receive(place, [{"f.xls": GOOD["EFA"]}], capsys)
     assert code == 0 and record["finished_utc"] and set(record["funds"]) == set(issuers.ISSUERS)
 
 
@@ -308,8 +372,8 @@ def test_an_interruption_while_the_copy_is_deleted_loses_nothing(place, capsys, 
         raise KeyboardInterrupt
     with monkeypatch.context() as m:
         m.setattr(im, "_retry_if_locked", interrupted)
-        code, _, record = receive(place, [{"a": GOOD["SPY"]}], capsys)
-    assert code == 1 and list(record["funds"]) == ["SPY"] and in_downloads(place) == ["a", "old.csv"]
+        code, _, record = receive(place, [{"a.xlsx": GOOD["SPY"]}], capsys)
+    assert code == 1 and list(record["funds"]) == ["SPY"] and in_downloads(place) == ["a.xlsx", "old.csv"]
     receive(place, [], capsys)
     assert in_downloads(place) == ["old.csv"]
 
