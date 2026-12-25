@@ -32,8 +32,8 @@ def fresh(fund="EFA"):
             "adjusted": b["adjusted"].copy(), "events": dict(b["events"])}
 
 
-def issuer(fund, years=fa.ISSUER_YEARS):
-    return [issuer_entry(fund, y, BASE[fund]["events"]) for y in years]
+def issuer(fund, years=None):
+    return [issuer_entry(fund, y, BASE[fund]["events"]) for y in years or fa.issuer_years(fund)]
 
 
 def scaled(d):

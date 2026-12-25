@@ -202,7 +202,7 @@ def test_healthy_download_then_audit(place, capsys, caplog):
     register(place)
     assert ra.main(data=place / "data", out=out, repo=place) == 0
     assert json.loads((out / "results.json").read_text())["passes"] is False
-    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
+    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
     (out / "resolutions.json").write_text(json.dumps({"issuer_years": years}), encoding="utf-8")
     assert ra.main(data=place / "data", out=out, repo=place) == 0
     assert json.loads((out / "results.json").read_text())["passes"] is True
@@ -647,7 +647,7 @@ def audit(place, save=False, sleep=lambda s: None, **changed):
     out = place / "audit"
     out.mkdir(exist_ok=True)
     if not save or changed:
-        years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
+        years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
         (out / "resolutions.json").write_text(json.dumps({"issuer_years": years} | changed), encoding="utf-8")
     return ra.main(["--save"] if save else [], data=place / "data", out=out, repo=place, sleep=sleep)
 
@@ -712,7 +712,7 @@ def another_result():
     record = issuer_entry("EFA", 2013, BASE["EFA"]["events"])
     record["payments"][0]["amount"] = 0.4321
     event = {"fund": "EFA", "date": record["payments"][0]["date"], "dividend": 0.4321, "split": 1} | WHO
-    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.ISSUER_YEARS]
+    years = [issuer_entry(f, y, BASE[f]["events"]) for f in fa.FUNDS for y in fa.issuer_years(f)]
     return {"events": [event | {"cause": "issuer year"}], "confirmations": [event | {"by": "owner"}],
             "issuer_years": years + [record]}
 

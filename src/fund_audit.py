@@ -80,7 +80,8 @@ MAX_CLOSE_DISAGREE = 0.005                                              # A7: sh
 MAX_OPEN_DISAGREE = 0.05                                                # A7: share of the months
 KEEP_MAIN_DIFF = 0.01                                                   # A7, step 2
 DIVIDEND_TOL = (0.001, 0.005)                                           # A8: USD, share of the amount
-ISSUER_YEARS = (2008, 2020)                                             # A8
+ISSUER_YEARS = (2008, 2020)                                             # A8: for the seven funds
+MORE_ISSUER_YEARS = {"EEM": (2007,)}                                    # K3: the year of its group (WITNESS_GROUPS)
 NO_PAYMENT_FUND = "GLD"                                                 # A8
 MAX_GAP_RATIO = 1.5                                                     # A8
 RATE_MAX_AGE_DAYS = 5                                                   # A9
@@ -667,6 +668,11 @@ class ThirdWitness:
 
 # --- A8. events ---------------------------------------------------------------------------------------
 
+def issuer_years(fund: str) -> tuple[int, ...]:
+    """The years whose payments are always checked with the issuer (A8 and K3)."""
+    return tuple(sorted(ISSUER_YEARS + MORE_ISSUER_YEARS.get(fund, ())))
+
+
 def dividends_agree(a: float, b: float) -> bool:
     """``a`` is the amount of Tiingo: the 0.5 % is taken over it (D2.7)."""
     return abs(a - b) <= max(DIVIDEND_TOL[0], DIVIDEND_TOL[1] * a) + EPS
@@ -1062,11 +1068,12 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         if f == fund and (a, b) not in gaps_now:                        # F4, R5
             raise ResolutionError(f"{fund}: the gap from {iso(a)} to {iso(b)} is confirmed as empty and is not in doubt")
 
-    # A8: the record of the issuer for 2008 and 2020, or for every year after one error
+    # A8 and K3: the record of the issuer for the years of the fund, or for every year after one error
+    always = issuer_years(fund)
     checked = {yr: p for (f, yr), p in resolutions["issuer_years"].items() if f == fund}
-    wrong = [yr for yr in ISSUER_YEARS if yr in checked and not same_payments(payments(t_events, yr), checked[yr])]
+    wrong = [yr for yr in always if yr in checked and not same_payments(payments(t_events, yr), checked[yr])]
     few = fund != NO_PAYMENT_FUND and len(payments(events)) < MIN_PAYMENTS                  # E2.6
-    needed = range(sessions[0].year, sessions[-1].year + 1) if wrong or few else ISSUER_YEARS
+    needed = range(sessions[0].year, sessions[-1].year + 1) if wrong or few else always
     for yr in needed:
         if yr not in checked:
             doubtful.append({"date": str(yr), "what": "issuer", "why": "payments not checked with the issuer"})

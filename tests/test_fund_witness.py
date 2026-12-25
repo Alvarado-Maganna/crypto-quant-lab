@@ -578,6 +578,30 @@ def test_j2_2_one_part_of_three_is_of_another_fund(healthy):
     assert run(fresh(), good)[0]["passes"]
 
 
+# --- K3. the years checked with the issuer ------------------------------------------------------------
+
+@pytest.mark.parametrize("with_witness", [True, False])
+def test_k3_eem_also_needs_2007(with_witness):
+    w = good_witness("EEM") if with_witness else None
+    doubts = lambda years: [x["date"] for x in run(fresh("EEM"), w, "EEM", issuer_years=issuer("EEM", years))[0]["doubtful"]]  # noqa: E731
+    assert doubts((2008, 2020)) == ["2007"] and doubts((2007, 2008)) == ["2020"] and doubts((2007, 2008, 2020)) == []
+
+
+@pytest.mark.parametrize("fund", [f for f in fa.FUNDS if f != "EEM"])
+def test_k3_another_fund_does_not_need_2007(fund):
+    assert fa.issuer_years(fund) == (2008, 2020) and fa.issuer_years("EEM") == (2007, 2008, 2020)
+    assert run(fresh(fund), good_witness(fund), fund, issuer_years=issuer(fund, (2008, 2020)))[0]["passes"]
+
+
+def test_k3_an_error_in_2007_opens_every_year_of_eem():
+    """The rule of A8."""
+    record = issuer("EEM")
+    assert record[0]["year"] == 2007
+    record[0]["payments"][0]["amount"] += 0.05
+    result, _ = run(fresh("EEM"), good_witness("EEM"), "EEM", issuer_years=record)
+    assert {x["date"] for x in result["doubtful"]} == {str(y) for y in range(2006, 2026)} - {"2008", "2020"}
+
+
 def test_h4_the_key_days_one_by_one_and_the_first_result_in_sight(healthy):
     assert SESSIONS[1000] < ts("2009-12-31") < SESSIONS[1059]
     d = spoil(fresh(), "tiingo", SESSIONS[1000:1060], 1.006)
