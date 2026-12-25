@@ -1,0 +1,2784 @@
+{
+ "days": [],
+ "names": [],
+ "events": [
+  {
+   "fund": "EEM",
+   "date": "2008-07-24",
+   "dividend": 0,
+   "split": 3.0,
+   "cause": "sources differ",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "Split of 3 for 1. The issuer gives the factor and the month. The day comes from the notice of CME Clearing and is the one of both sources (N6). The table of distributions of the issuer has no payment that day",
+   "source": "Factor: letter of iShares, Inc. to the SEC, 2008-10-27, https://sec.gov/Archives/edgar/data/930667/000119312508216881/0001193125-08-216881.txt. Day: notice 08-158 of CME Clearing. Dividend: https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  }
+ ],
+ "confirmations": [],
+ "issuer_years": [
+  {
+   "fund": "SPY",
+   "year": 2008,
+   "payments": [
+    {
+     "date": "2008-03-20",
+     "amount": 0.64195
+    },
+    {
+     "date": "2008-06-20",
+     "amount": 0.66922
+    },
+    {
+     "date": "2008-09-19",
+     "amount": 0.69092
+    },
+    {
+     "date": "2008-12-19",
+     "amount": 0.71934
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2020,
+   "payments": [
+    {
+     "date": "2020-03-20",
+     "amount": 1.405559
+    },
+    {
+     "date": "2020-06-19",
+     "amount": 1.366242
+    },
+    {
+     "date": "2020-09-18",
+     "amount": 1.339224
+    },
+    {
+     "date": "2020-12-18",
+     "amount": 1.58
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2008,
+   "payments": [
+    {
+     "date": "2008-06-25",
+     "amount": 1.30832
+    },
+    {
+     "date": "2008-12-23",
+     "amount": 0.541115
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2020,
+   "payments": [
+    {
+     "date": "2020-06-15",
+     "amount": 0.857737
+    },
+    {
+     "date": "2020-12-14",
+     "amount": 0.694495
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2007,
+   "payments": [
+    {
+     "date": "2007-12-24",
+     "amount": 0.648931
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2008,
+   "payments": [
+    {
+     "date": "2008-06-25",
+     "amount": 0.517255
+    },
+    {
+     "date": "2008-12-23",
+     "amount": 0.340423
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2020,
+   "payments": [
+    {
+     "date": "2020-06-15",
+     "amount": 0.230289
+    },
+    {
+     "date": "2020-12-14",
+     "amount": 0.518894
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2008,
+   "payments": [
+    {
+     "date": "2008-02-01",
+     "amount": 0.280643
+    },
+    {
+     "date": "2008-03-03",
+     "amount": 0.280063
+    },
+    {
+     "date": "2008-04-01",
+     "amount": 0.310872
+    },
+    {
+     "date": "2008-05-01",
+     "amount": 0.279997
+    },
+    {
+     "date": "2008-06-02",
+     "amount": 0.307167
+    },
+    {
+     "date": "2008-07-01",
+     "amount": 0.291827
+    },
+    {
+     "date": "2008-08-01",
+     "amount": 0.304371
+    },
+    {
+     "date": "2008-09-02",
+     "amount": 0.295404
+    },
+    {
+     "date": "2008-10-01",
+     "amount": 0.305
+    },
+    {
+     "date": "2008-11-03",
+     "amount": 0.32
+    },
+    {
+     "date": "2008-12-01",
+     "amount": 0.3125
+    },
+    {
+     "date": "2008-12-29",
+     "amount": 0.369008
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2020,
+   "payments": [
+    {
+     "date": "2020-02-03",
+     "amount": 0.153292
+    },
+    {
+     "date": "2020-03-02",
+     "amount": 0.140289
+    },
+    {
+     "date": "2020-04-01",
+     "amount": 0.144016
+    },
+    {
+     "date": "2020-05-01",
+     "amount": 0.127983
+    },
+    {
+     "date": "2020-06-01",
+     "amount": 0.122219
+    },
+    {
+     "date": "2020-07-01",
+     "amount": 0.110052
+    },
+    {
+     "date": "2020-08-03",
+     "amount": 0.099876
+    },
+    {
+     "date": "2020-09-01",
+     "amount": 0.088008
+    },
+    {
+     "date": "2020-10-01",
+     "amount": 0.079256
+    },
+    {
+     "date": "2020-11-02",
+     "amount": 0.075943
+    },
+    {
+     "date": "2020-12-01",
+     "amount": 0.079751
+    },
+    {
+     "date": "2020-12-17",
+     "amount": 0.072535
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "GLD",
+   "year": 2008,
+   "payments": [],
+   "fiscal_years": [
+    [
+     "2007-10-01",
+     "2008-09-30"
+    ],
+    [
+     "2008-10-01",
+     "2009-09-30"
+    ]
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "No payment in the fiscal years ended 2008-09-30 and 2009-09-30 (M5)",
+   "source": "10-K of 2009, https://www.sec.gov/Archives/edgar/data/1222333/000095012309066100/y02316e10vk.htm"
+  },
+  {
+   "fund": "GLD",
+   "year": 2020,
+   "payments": [],
+   "fiscal_years": [
+    [
+     "2019-10-01",
+     "2020-09-30"
+    ],
+    [
+     "2020-10-01",
+     "2021-09-30"
+    ]
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "No payment in the fiscal years ended 2020-09-30 and 2021-09-30 (M5)",
+   "source": "10-K of 2020, https://www.sec.gov/Archives/edgar/data/1222333/000119312520301561/d74464d10k.htm; 10-K of 2021, https://www.sec.gov/Archives/edgar/data/1222333/000119312521340496/d121499d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2008,
+   "payments": [
+    {
+     "date": "2008-12-15",
+     "amount": 0.34,
+     "decimals": 2
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2008-12-17. The ex-date is derived from it (M3)",
+   "source": "10-K of 2008, https://www.sec.gov/Archives/edgar/data/1328237/000119312509035871/d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2020,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2020",
+   "source": "10-K of 2020, https://www.sec.gov/Archives/edgar/data/1328237/000156459021009012/dbc-10k_20201231.htm"
+  },
+  {
+   "fund": "SPY",
+   "year": 2006,
+   "payments": [
+    {
+     "date": "2006-03-17",
+     "amount": 0.51947
+    },
+    {
+     "date": "2006-06-16",
+     "amount": 0.55547
+    },
+    {
+     "date": "2006-09-15",
+     "amount": 0.57934
+    },
+    {
+     "date": "2006-12-15",
+     "amount": 0.79265
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2007,
+   "payments": [
+    {
+     "date": "2007-03-16",
+     "amount": 0.55127
+    },
+    {
+     "date": "2007-06-15",
+     "amount": 0.6556
+    },
+    {
+     "date": "2007-09-21",
+     "amount": 0.71872
+    },
+    {
+     "date": "2007-12-21",
+     "amount": 0.77541
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2009,
+   "payments": [
+    {
+     "date": "2009-03-20",
+     "amount": 0.56143
+    },
+    {
+     "date": "2009-06-19",
+     "amount": 0.51819
+    },
+    {
+     "date": "2009-09-18",
+     "amount": 0.50833
+    },
+    {
+     "date": "2009-12-18",
+     "amount": 0.59019
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2010,
+   "payments": [
+    {
+     "date": "2010-03-19",
+     "amount": 0.48038
+    },
+    {
+     "date": "2010-06-18",
+     "amount": 0.53128
+    },
+    {
+     "date": "2010-09-17",
+     "amount": 0.60213
+    },
+    {
+     "date": "2010-12-17",
+     "amount": 0.65276
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2011,
+   "payments": [
+    {
+     "date": "2011-03-18",
+     "amount": 0.55332
+    },
+    {
+     "date": "2011-06-17",
+     "amount": 0.62762
+    },
+    {
+     "date": "2011-09-16",
+     "amount": 0.624954
+    },
+    {
+     "date": "2011-12-16",
+     "amount": 0.77013
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2012,
+   "payments": [
+    {
+     "date": "2012-03-16",
+     "amount": 0.61389
+    },
+    {
+     "date": "2012-06-15",
+     "amount": 0.68826
+    },
+    {
+     "date": "2012-09-21",
+     "amount": 0.77945
+    },
+    {
+     "date": "2012-12-21",
+     "amount": 1.02183
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2013,
+   "payments": [
+    {
+     "date": "2013-03-15",
+     "amount": 0.69372
+    },
+    {
+     "date": "2013-06-21",
+     "amount": 0.83912
+    },
+    {
+     "date": "2013-09-20",
+     "amount": 0.83795
+    },
+    {
+     "date": "2013-12-20",
+     "amount": 0.98025
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2014,
+   "payments": [
+    {
+     "date": "2014-03-21",
+     "amount": 0.82461
+    },
+    {
+     "date": "2014-06-20",
+     "amount": 0.93669
+    },
+    {
+     "date": "2014-09-19",
+     "amount": 0.93919
+    },
+    {
+     "date": "2014-12-19",
+     "amount": 1.13492
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2015,
+   "payments": [
+    {
+     "date": "2015-03-20",
+     "amount": 0.93081
+    },
+    {
+     "date": "2015-06-19",
+     "amount": 1.03007
+    },
+    {
+     "date": "2015-09-18",
+     "amount": 1.03343
+    },
+    {
+     "date": "2015-12-18",
+     "amount": 1.21155
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2016,
+   "payments": [
+    {
+     "date": "2016-03-18",
+     "amount": 1.049604
+    },
+    {
+     "date": "2016-06-17",
+     "amount": 1.078442
+    },
+    {
+     "date": "2016-09-16",
+     "amount": 1.082068
+    },
+    {
+     "date": "2016-12-16",
+     "amount": 1.32893
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2017,
+   "payments": [
+    {
+     "date": "2017-03-17",
+     "amount": 1.033118
+    },
+    {
+     "date": "2017-06-16",
+     "amount": 1.183108
+    },
+    {
+     "date": "2017-09-15",
+     "amount": 1.234574
+    },
+    {
+     "date": "2017-12-15",
+     "amount": 1.351333
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2018,
+   "payments": [
+    {
+     "date": "2018-03-16",
+     "amount": 1.096775
+    },
+    {
+     "date": "2018-06-15",
+     "amount": 1.245568
+    },
+    {
+     "date": "2018-09-21",
+     "amount": 1.322611
+    },
+    {
+     "date": "2018-12-21",
+     "amount": 1.435429
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2019,
+   "payments": [
+    {
+     "date": "2019-03-15",
+     "amount": 1.233119
+    },
+    {
+     "date": "2019-06-21",
+     "amount": 1.43164
+    },
+    {
+     "date": "2019-09-20",
+     "amount": 1.383619
+    },
+    {
+     "date": "2019-12-20",
+     "amount": 1.569992
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2021,
+   "payments": [
+    {
+     "date": "2021-03-19",
+     "amount": 1.277788
+    },
+    {
+     "date": "2021-06-18",
+     "amount": 1.375875
+    },
+    {
+     "date": "2021-09-17",
+     "amount": 1.428117
+    },
+    {
+     "date": "2021-12-17",
+     "amount": 1.636431
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2022,
+   "payments": [
+    {
+     "date": "2022-03-18",
+     "amount": 1.366009
+    },
+    {
+     "date": "2022-06-17",
+     "amount": 1.576871
+    },
+    {
+     "date": "2022-09-16",
+     "amount": 1.596398
+    },
+    {
+     "date": "2022-12-16",
+     "amount": 1.7814
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2023,
+   "payments": [
+    {
+     "date": "2023-03-17",
+     "amount": 1.506204
+    },
+    {
+     "date": "2023-06-16",
+     "amount": 1.638367
+    },
+    {
+     "date": "2023-09-15",
+     "amount": 1.583169
+    },
+    {
+     "date": "2023-12-15",
+     "amount": 1.906073
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2024,
+   "payments": [
+    {
+     "date": "2024-03-15",
+     "amount": 1.594937
+    },
+    {
+     "date": "2024-06-21",
+     "amount": 1.759024
+    },
+    {
+     "date": "2024-09-20",
+     "amount": 1.745531
+    },
+    {
+     "date": "2024-12-20",
+     "amount": 1.965548
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "SPY",
+   "year": 2025,
+   "payments": [
+    {
+     "date": "2025-03-21",
+     "amount": 1.695528
+    },
+    {
+     "date": "2025-06-20",
+     "amount": 1.761117
+    },
+    {
+     "date": "2025-09-19",
+     "amount": 1.831114
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year until 2025-11-30 in the table of distributions of the issuer.",
+   "source": "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx (file of 2026-12-25T20:45:56Z, sha256 c6308a961a06d19d166cec19fdbfda308591cc43542e9a7ed01baf4117e0855b)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2006,
+   "payments": [
+    {
+     "date": "2006-12-21",
+     "amount": 1.533457
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2007,
+   "payments": [
+    {
+     "date": "2007-12-24",
+     "amount": 2.000182
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2009,
+   "payments": [
+    {
+     "date": "2009-06-23",
+     "amount": 0.945188
+    },
+    {
+     "date": "2009-12-22",
+     "amount": 0.495735
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2010,
+   "payments": [
+    {
+     "date": "2010-06-23",
+     "amount": 0.858631
+    },
+    {
+     "date": "2010-12-21",
+     "amount": 0.538194
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2011,
+   "payments": [
+    {
+     "date": "2011-06-22",
+     "amount": 1.140993
+    },
+    {
+     "date": "2011-12-20",
+     "amount": 0.569228
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2012,
+   "payments": [
+    {
+     "date": "2012-06-21",
+     "amount": 1.149092
+    },
+    {
+     "date": "2012-12-18",
+     "amount": 0.609522
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2013,
+   "payments": [
+    {
+     "date": "2013-06-27",
+     "amount": 1.151504
+    },
+    {
+     "date": "2013-12-18",
+     "amount": 0.551711
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2014,
+   "payments": [
+    {
+     "date": "2014-06-25",
+     "amount": 1.676205
+    },
+    {
+     "date": "2014-12-17",
+     "amount": 0.58518
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2015,
+   "payments": [
+    {
+     "date": "2015-06-25",
+     "amount": 1.111288
+    },
+    {
+     "date": "2015-12-21",
+     "amount": 0.508359
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2016,
+   "payments": [
+    {
+     "date": "2016-06-22",
+     "amount": 1.174823
+    },
+    {
+     "date": "2016-12-21",
+     "amount": 0.596173
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2017,
+   "payments": [
+    {
+     "date": "2017-06-20",
+     "amount": 1.061731
+    },
+    {
+     "date": "2017-12-19",
+     "amount": 0.742566
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2018,
+   "payments": [
+    {
+     "date": "2018-06-19",
+     "amount": 1.353546
+    },
+    {
+     "date": "2018-12-18",
+     "amount": 0.63799
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2019,
+   "payments": [
+    {
+     "date": "2019-06-17",
+     "amount": 1.376123
+    },
+    {
+     "date": "2019-12-16",
+     "amount": 0.775802
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2021,
+   "payments": [
+    {
+     "date": "2021-06-10",
+     "amount": 1.10181
+    },
+    {
+     "date": "2021-12-13",
+     "amount": 1.352231
+    },
+    {
+     "date": "2021-12-30",
+     "amount": 0.163147
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2022,
+   "payments": [
+    {
+     "date": "2022-06-09",
+     "amount": 1.497565
+    },
+    {
+     "date": "2022-12-13",
+     "amount": 0.268433
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2023,
+   "payments": [
+    {
+     "date": "2023-06-07",
+     "amount": 1.311353
+    },
+    {
+     "date": "2023-12-20",
+     "amount": 0.930719
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2024,
+   "payments": [
+    {
+     "date": "2024-06-11",
+     "amount": 1.392822
+    },
+    {
+     "date": "2024-12-17",
+     "amount": 1.05717
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "year": 2025,
+   "payments": [
+    {
+     "date": "2025-06-16",
+     "amount": 1.519422
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year until 2025-11-30 in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2006,
+   "payments": [
+    {
+     "date": "2006-12-20",
+     "amount": 0.524171
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2009,
+   "payments": [
+    {
+     "date": "2009-06-23",
+     "amount": 0.247284
+    },
+    {
+     "date": "2009-12-22",
+     "amount": 0.322891
+    },
+    {
+     "date": "2009-12-29",
+     "amount": 0.012012
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2010,
+   "payments": [
+    {
+     "date": "2010-06-23",
+     "amount": 0.261603
+    },
+    {
+     "date": "2010-12-21",
+     "amount": 0.359415
+    },
+    {
+     "date": "2010-12-29",
+     "amount": 0.025122
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2011,
+   "payments": [
+    {
+     "date": "2011-06-22",
+     "amount": 0.460916
+    },
+    {
+     "date": "2011-12-20",
+     "amount": 0.346963
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2012,
+   "payments": [
+    {
+     "date": "2012-06-21",
+     "amount": 0.468357
+    },
+    {
+     "date": "2012-12-18",
+     "amount": 0.262327
+    },
+    {
+     "date": "2012-12-27",
+     "amount": 0.014234
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2013,
+   "payments": [
+    {
+     "date": "2013-06-27",
+     "amount": 0.492599
+    },
+    {
+     "date": "2013-12-18",
+     "amount": 0.365778
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2014,
+   "payments": [
+    {
+     "date": "2014-06-25",
+     "amount": 0.34063
+    },
+    {
+     "date": "2014-12-17",
+     "amount": 0.535021
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2015,
+   "payments": [
+    {
+     "date": "2015-06-25",
+     "amount": 0.301252
+    },
+    {
+     "date": "2015-12-21",
+     "amount": 0.500839
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2016,
+   "payments": [
+    {
+     "date": "2016-06-22",
+     "amount": 0.265983
+    },
+    {
+     "date": "2016-12-21",
+     "amount": 0.396208
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2017,
+   "payments": [
+    {
+     "date": "2017-06-20",
+     "amount": 0.191711
+    },
+    {
+     "date": "2017-12-19",
+     "amount": 0.696547
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2018,
+   "payments": [
+    {
+     "date": "2018-06-19",
+     "amount": 0.289868
+    },
+    {
+     "date": "2018-12-18",
+     "amount": 0.583789
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2019,
+   "payments": [
+    {
+     "date": "2019-06-17",
+     "amount": 0.311437
+    },
+    {
+     "date": "2019-12-16",
+     "amount": 0.929022
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2021,
+   "payments": [
+    {
+     "date": "2021-06-10",
+     "amount": 0.240811
+    },
+    {
+     "date": "2021-12-13",
+     "amount": 0.706827
+    },
+    {
+     "date": "2021-12-30",
+     "amount": 0.026007
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2022,
+   "payments": [
+    {
+     "date": "2022-06-09",
+     "amount": 0.361869
+    },
+    {
+     "date": "2022-12-13",
+     "amount": 0.584321
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2023,
+   "payments": [
+    {
+     "date": "2023-06-07",
+     "amount": 0.310139
+    },
+    {
+     "date": "2023-12-20",
+     "amount": 0.748036
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2024,
+   "payments": [
+    {
+     "date": "2024-06-11",
+     "amount": 0.289856
+    },
+    {
+     "date": "2024-12-17",
+     "amount": 0.72737
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "year": 2025,
+   "payments": [
+    {
+     "date": "2025-06-16",
+     "amount": 0.4516
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year until 2025-11-30 in the table of distributions of the issuer. The amounts are as the table shows them: the audit decides their units before the split (M2 and P1)",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2006,
+   "payments": [
+    {
+     "date": "2006-02-01",
+     "amount": 0.26352
+    },
+    {
+     "date": "2006-03-01",
+     "amount": 0.267073
+    },
+    {
+     "date": "2006-04-03",
+     "amount": 0.260258
+    },
+    {
+     "date": "2006-05-01",
+     "amount": 0.293988
+    },
+    {
+     "date": "2006-06-01",
+     "amount": 0.294288
+    },
+    {
+     "date": "2006-07-03",
+     "amount": 0.312173
+    },
+    {
+     "date": "2006-08-01",
+     "amount": 0.319344
+    },
+    {
+     "date": "2006-09-01",
+     "amount": 0.311585
+    },
+    {
+     "date": "2006-10-02",
+     "amount": 0.315666
+    },
+    {
+     "date": "2006-11-01",
+     "amount": 0.308354
+    },
+    {
+     "date": "2006-12-01",
+     "amount": 0.304142
+    },
+    {
+     "date": "2006-12-27",
+     "amount": 0.239297
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2007,
+   "payments": [
+    {
+     "date": "2007-02-01",
+     "amount": 0.311091
+    },
+    {
+     "date": "2007-03-01",
+     "amount": 0.274746
+    },
+    {
+     "date": "2007-04-02",
+     "amount": 0.321919
+    },
+    {
+     "date": "2007-05-01",
+     "amount": 0.314451
+    },
+    {
+     "date": "2007-06-01",
+     "amount": 0.329226
+    },
+    {
+     "date": "2007-07-02",
+     "amount": 0.313321
+    },
+    {
+     "date": "2007-08-01",
+     "amount": 0.322098
+    },
+    {
+     "date": "2007-09-04",
+     "amount": 0.333602
+    },
+    {
+     "date": "2007-10-01",
+     "amount": 0.31013
+    },
+    {
+     "date": "2007-11-01",
+     "amount": 0.296534
+    },
+    {
+     "date": "2007-12-03",
+     "amount": 0.295346
+    },
+    {
+     "date": "2007-12-27",
+     "amount": 0.313169
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2009,
+   "payments": [
+    {
+     "date": "2009-02-02",
+     "amount": 0.26625
+    },
+    {
+     "date": "2009-03-02",
+     "amount": 0.2475
+    },
+    {
+     "date": "2009-04-01",
+     "amount": 0.276244
+    },
+    {
+     "date": "2009-05-01",
+     "amount": 0.28034
+    },
+    {
+     "date": "2009-06-01",
+     "amount": 0.27219
+    },
+    {
+     "date": "2009-07-01",
+     "amount": 0.251586
+    },
+    {
+     "date": "2009-08-03",
+     "amount": 0.263877
+    },
+    {
+     "date": "2009-09-01",
+     "amount": 0.257498
+    },
+    {
+     "date": "2009-10-01",
+     "amount": 0.253367
+    },
+    {
+     "date": "2009-11-02",
+     "amount": 0.769909
+    },
+    {
+     "date": "2009-12-01",
+     "amount": 0.20784
+    },
+    {
+     "date": "2009-12-29",
+     "amount": 0.164229
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2010,
+   "payments": [
+    {
+     "date": "2010-02-01",
+     "amount": 0.2995
+    },
+    {
+     "date": "2010-03-01",
+     "amount": 0.24354
+    },
+    {
+     "date": "2010-04-01",
+     "amount": 0.254951
+    },
+    {
+     "date": "2010-05-03",
+     "amount": 0.273317
+    },
+    {
+     "date": "2010-06-01",
+     "amount": 0.259842
+    },
+    {
+     "date": "2010-07-01",
+     "amount": 0.24823
+    },
+    {
+     "date": "2010-08-02",
+     "amount": 0.253285
+    },
+    {
+     "date": "2010-09-01",
+     "amount": 0.247179
+    },
+    {
+     "date": "2010-10-01",
+     "amount": 0.233354
+    },
+    {
+     "date": "2010-11-01",
+     "amount": 0.234653
+    },
+    {
+     "date": "2010-12-01",
+     "amount": 0.239392
+    },
+    {
+     "date": "2010-12-28",
+     "amount": 0.248376
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2011,
+   "payments": [
+    {
+     "date": "2011-02-01",
+     "amount": 0.235353
+    },
+    {
+     "date": "2011-03-01",
+     "amount": 0.216469
+    },
+    {
+     "date": "2011-04-01",
+     "amount": 0.248253
+    },
+    {
+     "date": "2011-05-02",
+     "amount": 0.2414
+    },
+    {
+     "date": "2011-06-01",
+     "amount": 0.244437
+    },
+    {
+     "date": "2011-07-01",
+     "amount": 0.23064
+    },
+    {
+     "date": "2011-08-01",
+     "amount": 0.238186
+    },
+    {
+     "date": "2011-09-01",
+     "amount": 0.229073
+    },
+    {
+     "date": "2011-10-03",
+     "amount": 0.211388
+    },
+    {
+     "date": "2011-11-01",
+     "amount": 0.209291
+    },
+    {
+     "date": "2011-12-01",
+     "amount": 0.200255
+    },
+    {
+     "date": "2011-12-27",
+     "amount": 0.189303
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2012,
+   "payments": [
+    {
+     "date": "2012-02-01",
+     "amount": 0.19082
+    },
+    {
+     "date": "2012-03-01",
+     "amount": 0.169604
+    },
+    {
+     "date": "2012-04-02",
+     "amount": 0.177317
+    },
+    {
+     "date": "2012-05-01",
+     "amount": 0.168253
+    },
+    {
+     "date": "2012-06-01",
+     "amount": 0.170729
+    },
+    {
+     "date": "2012-07-02",
+     "amount": 0.160121
+    },
+    {
+     "date": "2012-08-01",
+     "amount": 0.162208
+    },
+    {
+     "date": "2012-09-04",
+     "amount": 0.150782
+    },
+    {
+     "date": "2012-10-01",
+     "amount": 0.141279
+    },
+    {
+     "date": "2012-11-01",
+     "amount": 0.145278
+    },
+    {
+     "date": "2012-12-03",
+     "amount": 0.136792
+    },
+    {
+     "date": "2012-12-26",
+     "amount": 0.150589
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2013,
+   "payments": [
+    {
+     "date": "2013-02-01",
+     "amount": 0.140073
+    },
+    {
+     "date": "2013-03-01",
+     "amount": 0.126749
+    },
+    {
+     "date": "2013-04-01",
+     "amount": 0.144612
+    },
+    {
+     "date": "2013-05-01",
+     "amount": 0.134933
+    },
+    {
+     "date": "2013-06-03",
+     "amount": 0.141562
+    },
+    {
+     "date": "2013-07-01",
+     "amount": 0.13928
+    },
+    {
+     "date": "2013-08-01",
+     "amount": 0.140747
+    },
+    {
+     "date": "2013-09-03",
+     "amount": 0.15088
+    },
+    {
+     "date": "2013-10-01",
+     "amount": 0.153328
+    },
+    {
+     "date": "2013-11-01",
+     "amount": 0.161459
+    },
+    {
+     "date": "2013-12-02",
+     "amount": 0.164077
+    },
+    {
+     "date": "2013-12-26",
+     "amount": 0.163803
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2014,
+   "payments": [
+    {
+     "date": "2014-02-03",
+     "amount": 0.175249
+    },
+    {
+     "date": "2014-03-03",
+     "amount": 0.165796
+    },
+    {
+     "date": "2014-04-01",
+     "amount": 0.189607
+    },
+    {
+     "date": "2014-05-01",
+     "amount": 0.194078
+    },
+    {
+     "date": "2014-06-02",
+     "amount": 0.175425
+    },
+    {
+     "date": "2014-07-01",
+     "amount": 0.192136
+    },
+    {
+     "date": "2014-08-01",
+     "amount": 0.195573
+    },
+    {
+     "date": "2014-09-02",
+     "amount": 0.180951
+    },
+    {
+     "date": "2014-10-01",
+     "amount": 0.188931
+    },
+    {
+     "date": "2014-11-03",
+     "amount": 0.18052
+    },
+    {
+     "date": "2014-12-01",
+     "amount": 0.179983
+    },
+    {
+     "date": "2014-12-24",
+     "amount": 0.155544
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2015,
+   "payments": [
+    {
+     "date": "2015-02-02",
+     "amount": 0.181933
+    },
+    {
+     "date": "2015-03-02",
+     "amount": 0.170064
+    },
+    {
+     "date": "2015-04-01",
+     "amount": 0.174827
+    },
+    {
+     "date": "2015-05-01",
+     "amount": 0.163235
+    },
+    {
+     "date": "2015-06-01",
+     "amount": 0.169088
+    },
+    {
+     "date": "2015-07-01",
+     "amount": 0.162466
+    },
+    {
+     "date": "2015-08-03",
+     "amount": 0.164209
+    },
+    {
+     "date": "2015-09-01",
+     "amount": 0.167105
+    },
+    {
+     "date": "2015-10-01",
+     "amount": 0.1643
+    },
+    {
+     "date": "2015-11-02",
+     "amount": 0.163008
+    },
+    {
+     "date": "2015-12-01",
+     "amount": 0.16502
+    },
+    {
+     "date": "2015-12-24",
+     "amount": 0.163574
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2016,
+   "payments": [
+    {
+     "date": "2016-02-01",
+     "amount": 0.159166
+    },
+    {
+     "date": "2016-03-01",
+     "amount": 0.157368
+    },
+    {
+     "date": "2016-04-01",
+     "amount": 0.168336
+    },
+    {
+     "date": "2016-05-02",
+     "amount": 0.16117
+    },
+    {
+     "date": "2016-06-01",
+     "amount": 0.163443
+    },
+    {
+     "date": "2016-07-01",
+     "amount": 0.157509
+    },
+    {
+     "date": "2016-08-01",
+     "amount": 0.158313
+    },
+    {
+     "date": "2016-09-01",
+     "amount": 0.155452
+    },
+    {
+     "date": "2016-10-03",
+     "amount": 0.149905
+    },
+    {
+     "date": "2016-11-01",
+     "amount": 0.153709
+    },
+    {
+     "date": "2016-12-01",
+     "amount": 0.149408
+    },
+    {
+     "date": "2016-12-22",
+     "amount": 0.164725
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2017,
+   "payments": [
+    {
+     "date": "2017-02-01",
+     "amount": 0.159282
+    },
+    {
+     "date": "2017-03-01",
+     "amount": 0.144834
+    },
+    {
+     "date": "2017-04-03",
+     "amount": 0.158696
+    },
+    {
+     "date": "2017-05-01",
+     "amount": 0.160289
+    },
+    {
+     "date": "2017-06-01",
+     "amount": 0.163645
+    },
+    {
+     "date": "2017-07-03",
+     "amount": 0.159282
+    },
+    {
+     "date": "2017-08-01",
+     "amount": 0.165256
+    },
+    {
+     "date": "2017-09-01",
+     "amount": 0.162455
+    },
+    {
+     "date": "2017-10-02",
+     "amount": 0.158852
+    },
+    {
+     "date": "2017-11-01",
+     "amount": 0.164305
+    },
+    {
+     "date": "2017-12-01",
+     "amount": 0.159691
+    },
+    {
+     "date": "2017-12-21",
+     "amount": 0.164141
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2018,
+   "payments": [
+    {
+     "date": "2018-02-01",
+     "amount": 0.167741
+    },
+    {
+     "date": "2018-03-01",
+     "amount": 0.159318
+    },
+    {
+     "date": "2018-04-02",
+     "amount": 0.175035
+    },
+    {
+     "date": "2018-05-01",
+     "amount": 0.191181
+    },
+    {
+     "date": "2018-06-01",
+     "amount": 0.2023
+    },
+    {
+     "date": "2018-07-02",
+     "amount": 0.189658
+    },
+    {
+     "date": "2018-08-01",
+     "amount": 0.199905
+    },
+    {
+     "date": "2018-09-04",
+     "amount": 0.205728
+    },
+    {
+     "date": "2018-10-01",
+     "amount": 0.204227
+    },
+    {
+     "date": "2018-11-01",
+     "amount": 0.216136
+    },
+    {
+     "date": "2018-12-03",
+     "amount": 0.212309
+    },
+    {
+     "date": "2018-12-18",
+     "amount": 0.212602
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2019,
+   "payments": [
+    {
+     "date": "2019-02-01",
+     "amount": 0.220083
+    },
+    {
+     "date": "2019-03-01",
+     "amount": 0.199053
+    },
+    {
+     "date": "2019-04-01",
+     "amount": 0.217854
+    },
+    {
+     "date": "2019-05-01",
+     "amount": 0.211512
+    },
+    {
+     "date": "2019-06-03",
+     "amount": 0.212517
+    },
+    {
+     "date": "2019-07-01",
+     "amount": 0.192288
+    },
+    {
+     "date": "2019-08-01",
+     "amount": 0.193542
+    },
+    {
+     "date": "2019-09-03",
+     "amount": 0.190273
+    },
+    {
+     "date": "2019-10-01",
+     "amount": 0.170727
+    },
+    {
+     "date": "2019-11-01",
+     "amount": 0.168071
+    },
+    {
+     "date": "2019-12-02",
+     "amount": 0.160157
+    },
+    {
+     "date": "2019-12-19",
+     "amount": 0.156406
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2021,
+   "payments": [
+    {
+     "date": "2021-02-01",
+     "amount": 0.077553
+    },
+    {
+     "date": "2021-03-01",
+     "amount": 0.069871
+    },
+    {
+     "date": "2021-04-01",
+     "amount": 0.069712
+    },
+    {
+     "date": "2021-05-03",
+     "amount": 0.074471
+    },
+    {
+     "date": "2021-06-01",
+     "amount": 0.078615
+    },
+    {
+     "date": "2021-07-01",
+     "amount": 0.076732
+    },
+    {
+     "date": "2021-08-02",
+     "amount": 0.076119
+    },
+    {
+     "date": "2021-09-01",
+     "amount": 0.080411
+    },
+    {
+     "date": "2021-10-01",
+     "amount": 0.080198
+    },
+    {
+     "date": "2021-11-01",
+     "amount": 0.081436
+    },
+    {
+     "date": "2021-12-01",
+     "amount": 0.087705
+    },
+    {
+     "date": "2021-12-16",
+     "amount": 0.105857
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2022,
+   "payments": [
+    {
+     "date": "2022-02-01",
+     "amount": 0.108126
+    },
+    {
+     "date": "2022-03-01",
+     "amount": 0.100999
+    },
+    {
+     "date": "2022-04-01",
+     "amount": 0.121442
+    },
+    {
+     "date": "2022-05-02",
+     "amount": 0.125114
+    },
+    {
+     "date": "2022-06-01",
+     "amount": 0.129264
+    },
+    {
+     "date": "2022-07-01",
+     "amount": 0.155368
+    },
+    {
+     "date": "2022-08-01",
+     "amount": 0.184051
+    },
+    {
+     "date": "2022-09-01",
+     "amount": 0.179026
+    },
+    {
+     "date": "2022-10-03",
+     "amount": 0.186566
+    },
+    {
+     "date": "2022-11-01",
+     "amount": 0.202775
+    },
+    {
+     "date": "2022-12-01",
+     "amount": 0.194028
+    },
+    {
+     "date": "2022-12-15",
+     "amount": 0.191817
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2023,
+   "payments": [
+    {
+     "date": "2023-02-01",
+     "amount": 0.212178
+    },
+    {
+     "date": "2023-03-01",
+     "amount": 0.196207
+    },
+    {
+     "date": "2023-04-03",
+     "amount": 0.195983
+    },
+    {
+     "date": "2023-05-01",
+     "amount": 0.238589
+    },
+    {
+     "date": "2023-06-01",
+     "amount": 0.231595
+    },
+    {
+     "date": "2023-07-03",
+     "amount": 0.231854
+    },
+    {
+     "date": "2023-08-01",
+     "amount": 0.24154
+    },
+    {
+     "date": "2023-09-01",
+     "amount": 0.241752
+    },
+    {
+     "date": "2023-10-02",
+     "amount": 0.238922
+    },
+    {
+     "date": "2023-11-01",
+     "amount": 0.248776
+    },
+    {
+     "date": "2023-12-01",
+     "amount": 0.248948
+    },
+    {
+     "date": "2023-12-14",
+     "amount": 0.281606
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2024,
+   "payments": [
+    {
+     "date": "2024-02-01",
+     "amount": 0.235883
+    },
+    {
+     "date": "2024-03-01",
+     "amount": 0.249254
+    },
+    {
+     "date": "2024-04-01",
+     "amount": 0.275844
+    },
+    {
+     "date": "2024-05-01",
+     "amount": 0.27086
+    },
+    {
+     "date": "2024-06-03",
+     "amount": 0.276435
+    },
+    {
+     "date": "2024-07-01",
+     "amount": 0.285078
+    },
+    {
+     "date": "2024-08-01",
+     "amount": 0.289105
+    },
+    {
+     "date": "2024-09-03",
+     "amount": 0.288194
+    },
+    {
+     "date": "2024-10-01",
+     "amount": 0.285919
+    },
+    {
+     "date": "2024-11-01",
+     "amount": 0.291583
+    },
+    {
+     "date": "2024-12-02",
+     "amount": 0.292013
+    },
+    {
+     "date": "2024-12-18",
+     "amount": 0.307517
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "year": 2025,
+   "payments": [
+    {
+     "date": "2025-02-03",
+     "amount": 0.296357
+    },
+    {
+     "date": "2025-03-03",
+     "amount": 0.275368
+    },
+    {
+     "date": "2025-04-01",
+     "amount": 0.303674
+    },
+    {
+     "date": "2025-05-01",
+     "amount": 0.313378
+    },
+    {
+     "date": "2025-06-02",
+     "amount": 0.310131
+    },
+    {
+     "date": "2025-07-01",
+     "amount": 0.30321
+    },
+    {
+     "date": "2025-08-01",
+     "amount": 0.308775
+    },
+    {
+     "date": "2025-09-02",
+     "amount": 0.314136
+    },
+    {
+     "date": "2025-10-01",
+     "amount": 0.294485
+    },
+    {
+     "date": "2025-11-03",
+     "amount": 0.303792
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "All the payments of that year until 2025-11-30 in the table of distributions of the issuer.",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "DBC",
+   "year": 2006,
+   "payments": [
+    {
+     "date": "2006-12-18",
+     "amount": 0.61,
+     "decimals": 2
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2006-12-20. The ex-date is derived from it (M3)",
+   "source": "10-K of 2008, https://www.sec.gov/Archives/edgar/data/1328237/000119312509035871/d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2007,
+   "payments": [
+    {
+     "date": "2007-12-17",
+     "amount": 0.76,
+     "decimals": 2
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2007-12-19. The ex-date is derived from it (M3)",
+   "source": "10-K of 2008, https://www.sec.gov/Archives/edgar/data/1328237/000119312509035871/d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2009,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2009",
+   "source": "10-K of 2010, https://www.sec.gov/Archives/edgar/data/1328237/000119312511049988/d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2010,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2010",
+   "source": "10-K of 2010, https://www.sec.gov/Archives/edgar/data/1328237/000119312511049988/d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2011,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2011",
+   "source": "10-K of 2013, https://www.sec.gov/Archives/edgar/data/1328237/000119312514080467/d643148d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2012,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2012",
+   "source": "10-K of 2013, https://www.sec.gov/Archives/edgar/data/1328237/000119312514080467/d643148d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2013,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2013",
+   "source": "10-K of 2013, https://www.sec.gov/Archives/edgar/data/1328237/000119312514080467/d643148d10k.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2014,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2014",
+   "source": "10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2015,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2015",
+   "source": "10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2016,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2016",
+   "source": "10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2017,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2017",
+   "source": "10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2018,
+   "payments": [
+    {
+     "date": "2018-12-24",
+     "amount": 0.18853,
+     "decimals": 5
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2018-12-26. The ex-date is derived from it (M3)",
+   "source": "10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2019,
+   "payments": [
+    {
+     "date": "2019-12-23",
+     "amount": 0.25383,
+     "decimals": 5
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2019-12-24. The ex-date is derived from it (M3)",
+   "source": "10-K of 2020, https://www.sec.gov/Archives/edgar/data/1328237/000156459021009012/dbc-10k_20201231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2021,
+   "payments": [],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record says that nothing was distributed in 2021",
+   "source": "10-K of 2022, https://www.sec.gov/Archives/edgar/data/1328237/000156459023002358/dbc-10k_20221231.htm"
+  },
+  {
+   "fund": "DBC",
+   "year": 2022,
+   "payments": [
+    {
+     "date": "2022-12-19",
+     "amount": 0.14467,
+     "decimals": 5
+    }
+   ],
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The record gives the record date, 2022-12-20. The ex-date is derived from it (M3). The report of 2022 describes one distribution that year, and it does not say expressly that it was the only one",
+   "source": "10-K of 2022, https://www.sec.gov/Archives/edgar/data/1328237/000156459023002358/dbc-10k_20221231.htm"
+  }
+ ],
+ "issuer_totals": [
+  {
+   "fund": "VNQ",
+   "from": "2007-02-01",
+   "to": "2008-01-31",
+   "total": 3.111,
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "Total distributed by one ETF share in the fiscal year (M4)",
+   "source": "N-CSR of January 2012, \"ETF Shares\", https://www.sec.gov/Archives/edgar/data/734383/000093247112004007/specialized_final.htm"
+  },
+  {
+   "fund": "VNQ",
+   "from": "2008-02-01",
+   "to": "2009-01-31",
+   "total": 3.0,
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "Total distributed by one ETF share in the fiscal year (M4)",
+   "source": "N-CSR of January 2012, \"ETF Shares\", https://www.sec.gov/Archives/edgar/data/734383/000093247112004007/specialized_final.htm"
+  },
+  {
+   "fund": "VNQ",
+   "from": "2019-02-01",
+   "to": "2020-01-31",
+   "total": 3.144,
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "Total distributed by one ETF share in the fiscal year (M4)",
+   "source": "N-CSR of January 2022, \"ETF Shares\", https://www.sec.gov/Archives/edgar/data/734383/000110465922040752/tm228084d2_ncsr.htm"
+  },
+  {
+   "fund": "VNQ",
+   "from": "2020-02-01",
+   "to": "2021-01-31",
+   "total": 3.334,
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "Total distributed by one ETF share in the fiscal year (M4)",
+   "source": "N-CSR of January 2022, \"ETF Shares\", https://www.sec.gov/Archives/edgar/data/734383/000110465922040752/tm228084d2_ncsr.htm"
+  }
+ ],
+ "gaps": [
+  {
+   "fund": "EFA",
+   "from": "2006-01-03",
+   "to": "2006-12-21",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EFA",
+   "from": "2006-12-21",
+   "to": "2007-12-24",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239623&component=fundDownload&userType=individual (file of 2026-12-25T20:46:13Z, sha256 105bbfe6257b14ed6336cc3ed42e53148cc3c510effdc86f32b666d4c7c4462c)"
+  },
+  {
+   "fund": "EEM",
+   "from": "2006-01-03",
+   "to": "2006-12-20",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "EEM",
+   "from": "2006-12-20",
+   "to": "2007-12-24",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239637&component=fundDownload&userType=individual (file of 2026-12-25T20:46:25Z, sha256 86633ddbb424b22ea58dc1019bce4978fb0651bbaa90df6bb4964e65a87a441e)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2019-12-19",
+   "to": "2020-02-03",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2020-12-17",
+   "to": "2021-02-01",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2021-12-16",
+   "to": "2022-02-01",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2022-12-15",
+   "to": "2023-02-01",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2023-12-14",
+   "to": "2024-02-01",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "IEF",
+   "from": "2024-12-18",
+   "to": "2025-02-03",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The table of distributions of the issuer covers those dates and has no payment between them",
+   "source": "https://www.blackrock.com/varnish-api/blk-one01-product-data/product-data/api/v1/get-fund-document?appType=PRODUCT_PAGE&appSubType=ISHARES&targetSite=us-ishares&locale=en_US&portfolioId=239456&component=fundDownload&userType=individual (file of 2026-12-25T20:46:35Z, sha256 46363dffa9a4ac3d7ea92fb2e6fed79a190de81474b74775e2f84d4def8ccd7f)"
+  },
+  {
+   "fund": "DBC",
+   "from": "2008-12-15",
+   "to": "2018-12-24",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The records show no distribution from 2009 to 2017. The one of 2018 has the record date 2018-12-26, which gives the ex-date 2018-12-24 (M3)",
+   "source": "10-K of 2010, https://www.sec.gov/Archives/edgar/data/1328237/000119312511049988/d10k.htm; 10-K of 2013, https://www.sec.gov/Archives/edgar/data/1328237/000119312514080467/d643148d10k.htm; 10-K of 2018, https://www.sec.gov/Archives/edgar/data/1328237/000156459019005072/dbc-10k_20181231.htm"
+  },
+  {
+   "fund": "DBC",
+   "from": "2019-12-23",
+   "to": "2022-12-19",
+   "decided_on": "2026-12-25",
+   "by": "issuer",
+   "reason": "The records show no distribution in 2020 and 2021. The one of 2019 has the record date 2019-12-24 and the one of 2022 has 2022-12-20, which give the ex-dates 2019-12-23 and 2022-12-19 (M3). The report of 2022 describes one distribution that year, and it does not say expressly that it was the only one",
+   "source": "10-K of 2020, https://www.sec.gov/Archives/edgar/data/1328237/000156459021009012/dbc-10k_20201231.htm; 10-K of 2022, https://www.sec.gov/Archives/edgar/data/1328237/000156459023002358/dbc-10k_20221231.htm"
+  }
+ ],
+ "rate": []
+}

@@ -1,0 +1,4046 @@
+{
+ "passes": true,
+ "stops": [],
+ "addenda": 11,
+ "sessions_expected": 5009,
+ "first_graded_month": "2007-03",
+ "calendar_conflicts": {
+  "missing_everywhere": [],
+  "open_everywhere": []
+ },
+ "rate": {
+  "passes": true,
+  "rows": 5194,
+  "empty_days": 213,
+  "first_row": "2006-01-03",
+  "last_row": "2025-11-28",
+  "sessions_with_old_value": [],
+  "outside_limits": [],
+  "outside_limits_not_checked": []
+ },
+ "funds": {
+  "SPY": {
+   "fund": "SPY",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "SPDR S&P 500 ETF Trust",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 4,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2015-08-21",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.101,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-08-26",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.113,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-08-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.055,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-08-31",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.066,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-09-03",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.051,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-09-28",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.053,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 79,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 2,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2015-08-25",
+     "to": "2015-08-26",
+     "by": "close of 2015-08-26, resolved: witness: yahoo; close of 2015-08-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2015-08-26",
+     "to": "2015-08-27",
+     "by": "close of 2015-08-26, resolved: witness: yahoo; close of 2015-08-27, resolved: witness: yahoo"
+    }
+   ],
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2820,
+     "adjusted for splits": 2820
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 4,
+    "files": {
+     "SPY_1.csv": {
+      "control_closes": 2825,
+      "agrees": 2820,
+      "agrees_pct": 99.82,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2825,
+     "control_days_with_price": 2825,
+     "agrees": 2820,
+     "agrees_pct": 99.82,
+     "disputes": {
+      "tiingo": {
+       "days": 1,
+       "equal_to_tiingo": 1
+      },
+      "yahoo": {
+       "days": 5,
+       "equal_to_yahoo": 5
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2827,
+     "control_days_with_price": 2827,
+     "agrees": 2818,
+     "agrees_pct": 99.68,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 0,
+       "equal_to_yahoo": 0
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "settled": {
+     "close": 6,
+     "open": 0
+    },
+    "without_witness": {
+     "close": 6,
+     "open": 0
+    },
+    "prices_of_yahoo": {
+     "close": 5,
+     "open": 0
+    }
+   }
+  },
+  "EFA": {
+   "fund": "EFA",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "ISHARES MSCI EAFE ETF ",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 29,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2006-01-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.296,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-04-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.107,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-06-09",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.338,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-05",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.146,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-15",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.105,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-26",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.119,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-10-04",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.058,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-02",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.138,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-30",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.052,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.643,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-28",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.1,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-07-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.052,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-08-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.107,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-12-03",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.338,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2011-10-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.253,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-07-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.781,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 38,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 16,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-01-17",
+     "to": "2006-01-18",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-01-18",
+     "to": "2006-01-19",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-04-13",
+     "to": "2006-04-17",
+     "by": "close of 2006-04-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-04-17",
+     "to": "2006-04-18",
+     "by": "close of 2006-04-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-06-08",
+     "to": "2006-06-09",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-06-09",
+     "to": "2006-06-12",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-03-01",
+     "to": "2007-03-02",
+     "by": "close of 2007-03-02, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-03-02",
+     "to": "2007-03-05",
+     "by": "close of 2007-03-02, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-19",
+     "to": "2007-06-20",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-20",
+     "to": "2007-06-21",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-16",
+     "to": "2007-08-17",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-17",
+     "to": "2007-08-20",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-26",
+     "to": "2011-10-27",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-27",
+     "to": "2011-10-28",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-07-16",
+     "to": "2014-07-17",
+     "by": "close of 2014-07-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-07-17",
+     "to": "2014-07-18",
+     "by": "close of 2014-07-17, resolved: witness: yahoo"
+    }
+   ],
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2815,
+     "adjusted for splits": 2815
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 2,
+    "files": {
+     "EFA_1.csv": {
+      "control_closes": 2816,
+      "agrees": 2815,
+      "agrees_pct": 99.96,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2816,
+     "control_days_with_price": 2816,
+     "agrees": 2815,
+     "agrees_pct": 99.96,
+     "disputes": {
+      "tiingo": {
+       "days": 6,
+       "equal_to_tiingo": 6
+      },
+      "yahoo": {
+       "days": 9,
+       "equal_to_yahoo": 9
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2804,
+     "control_days_with_price": 2804,
+     "agrees": 2803,
+     "agrees_pct": 99.96,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 1,
+       "equal_to_yahoo": 1
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "settled": {
+     "close": 15,
+     "open": 1
+    },
+    "without_witness": {
+     "close": 15,
+     "open": 1
+    },
+    "prices_of_yahoo": {
+     "close": 9,
+     "open": 1
+    }
+   }
+  },
+  "EEM": {
+   "fund": "EEM",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "ISHARES MSCI EMERGING MARKETS ETF ",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 116,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2006-01-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.64,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-08-01",
+     "what": "open",
+     "resolution": "for information",
+     "key_day": true,
+     "diff_pct": 0.8,
+     "witness": "yahoo",
+     "without_witness": "for information"
+    },
+    {
+     "date": "2006-11-01",
+     "what": "open",
+     "resolution": "for information",
+     "key_day": true,
+     "diff_pct": 0.345,
+     "witness": "yahoo",
+     "without_witness": "for information"
+    },
+    {
+     "date": "2007-01-03",
+     "what": "open",
+     "resolution": "for information",
+     "key_day": true,
+     "diff_pct": 0.389,
+     "witness": "yahoo",
+     "without_witness": "for information"
+    },
+    {
+     "date": "2007-02-22",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.127,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-02-28",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.774,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-05",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.057,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-07",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.073,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-08",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.197,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-13",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.339,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-16",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.063,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-19",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.053,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-20",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.115,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-23",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.094,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-26",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.189,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-03-28",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.21,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-02",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.128,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-03",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.101,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-05",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.183,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-13",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.114,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-23",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.131,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-25",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.105,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-05-31",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.126,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.273,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-12",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.056,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.634,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-07-16",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.057,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-07-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.418,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-08-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.529,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-10-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.466,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.543,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2009-03-24",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.317,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2011-10-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.14,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2012-10-25",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.072,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2017-03-20",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.088,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 41,
+   "splits_used": 1,
+   "events_resolved": [
+    {
+     "date": "2008-07-24",
+     "by": "issuer",
+     "cause": "sources differ",
+     "step": "none",
+     "matches": "Yahoo",
+     "confirmed": false,
+     "tiingo_factor_impossible": false,
+     "changes_agreed_event": false
+    }
+   ],
+   "closes_beside_ex_dates": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 12,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-01-17",
+     "to": "2006-01-18",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-01-18",
+     "to": "2006-01-19",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-19",
+     "to": "2007-06-20",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-20",
+     "to": "2007-06-21",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-07-26",
+     "to": "2007-07-27",
+     "by": "close of 2007-07-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-07-27",
+     "to": "2007-07-30",
+     "by": "close of 2007-07-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-16",
+     "to": "2007-08-17",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-17",
+     "to": "2007-08-20",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2009-03-23",
+     "to": "2009-03-24",
+     "by": "close of 2009-03-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2009-03-24",
+     "to": "2009-03-25",
+     "by": "close of 2009-03-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-26",
+     "to": "2011-10-27",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-27",
+     "to": "2011-10-28",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    }
+   ],
+   "issuer_units": {
+    "used": "all multiplied by 3",
+    "payments": 3,
+    "agree_as_they_come": 0,
+    "agree_multiplied": 3,
+    "factor_settled": true
+   },
+   "witness": {
+    "units": "adjusted for splits",
+    "control_closes_by_units": {
+     "raw": 2182,
+     "adjusted for splits": 2799
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 1,
+    "files": {
+     "EEM_1.csv": {
+      "control_closes": 2802,
+      "agrees": 2799,
+      "agrees_pct": 99.89,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2802,
+     "control_days_with_price": 2802,
+     "agrees": 2799,
+     "agrees_pct": 99.89,
+     "disputes": {
+      "tiingo": {
+       "days": 23,
+       "equal_to_tiingo": 23
+      },
+      "yahoo": {
+       "days": 6,
+       "equal_to_yahoo": 6
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2718,
+     "control_days_with_price": 2718,
+     "agrees": 2717,
+     "agrees_pct": 99.96,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 3,
+       "equal_to_yahoo": 3
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "group": {
+     "from": "2007-02-22",
+     "to": "2007-08-17",
+     "close": {
+      "tiingo": {
+       "days": 21,
+       "equal_to_tiingo": 21
+      },
+      "yahoo": {
+       "days": 3,
+       "equal_to_yahoo": 3
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     },
+     "open": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 1,
+       "equal_to_yahoo": 1
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "near_group": {
+     "before": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 18,
+       "with_price": 18,
+       "agrees": 18
+      }
+     },
+     "inside": {
+      "close": {
+       "control_days": 100,
+       "with_price": 100,
+       "agrees": 99
+      },
+      "open": {
+       "control_days": 105,
+       "with_price": 105,
+       "agrees": 105
+      }
+     },
+     "after": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      }
+     }
+    },
+    "settled": {
+     "close": 29,
+     "open": 3
+    },
+    "without_witness": {
+     "close": 29,
+     "open": 3
+    },
+    "prices_of_yahoo": {
+     "close": 6,
+     "open": 3
+    }
+   }
+  },
+  "VNQ": {
+   "fund": "VNQ",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "VANGUARD REAL ESTATE INDEX FUND ETF SHARES",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 65,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2006-03-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.592,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-06",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.126,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-22",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.949,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-29",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.153,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-12-26",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.066,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-02-28",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.123,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.29,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.505,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2007-12-03",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 1.315,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-03-03",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.388,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-04-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.52,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.575,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-08",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.076,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-06-02",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 1.446,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-07-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 1.335,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-08-08",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.258,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.063,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-12",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.096,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-14",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.096,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-15",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.144,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.571,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-19",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.2,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.116,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-21",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.102,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-22",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.279,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-26",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.385,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.631,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-28",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.161,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-29",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.374,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-02",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.113,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-03",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.143,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-05",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.147,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-09",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.523,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-10",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.13,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.611,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-12",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.7,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-15",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.322,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-16",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.521,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.276,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.143,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-06-23",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.856,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-07-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.98,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-08-01",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.691,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-08-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.207,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-08-26",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.853,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2015-09-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.867,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2017-03-20",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.086,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 79,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [
+    {
+     "date": "2006-03-17",
+     "resolution": "witness: yahoo",
+     "ex_dates": [
+      "2006-03-20"
+     ]
+    },
+    {
+     "date": "2006-09-22",
+     "resolution": "witness: yahoo",
+     "ex_dates": [
+      "2006-09-25"
+     ]
+    },
+    {
+     "date": "2006-12-26",
+     "resolution": "witness: tiingo",
+     "ex_dates": [
+      "2006-12-22"
+     ]
+    },
+    {
+     "date": "2014-06-23",
+     "resolution": "witness: yahoo",
+     "ex_dates": [
+      "2014-06-24"
+     ]
+    }
+   ],
+   "issuer_years_checked": [],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 39,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-03-16",
+     "to": "2006-03-17",
+     "by": "close of 2006-03-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-03-17",
+     "to": "2006-03-20",
+     "by": "close of 2006-03-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-09-21",
+     "to": "2006-09-22",
+     "by": "close of 2006-09-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-09-22",
+     "to": "2006-09-25",
+     "by": "close of 2006-09-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-19",
+     "to": "2007-06-20",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-20",
+     "to": "2007-06-21",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-07",
+     "to": "2008-08-08",
+     "by": "close of 2008-08-08, resolved: witness: yahoo; close of 2008-08-11, resolved: witness: yahoo; close of 2008-08-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-08",
+     "to": "2008-08-11",
+     "by": "close of 2008-08-08, resolved: witness: yahoo; close of 2008-08-11, resolved: witness: yahoo; close of 2008-08-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-15",
+     "to": "2008-08-18",
+     "by": "close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo; close of 2008-08-18, resolved: witness: yahoo; close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-18",
+     "to": "2008-08-19",
+     "by": "close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo; close of 2008-08-18, resolved: witness: yahoo; close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-21",
+     "to": "2008-08-22",
+     "by": "close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo; close of 2008-08-18, resolved: witness: yahoo; close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-22",
+     "to": "2008-08-25",
+     "by": "close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo; close of 2008-08-18, resolved: witness: yahoo; close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-25",
+     "to": "2008-08-26",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-26",
+     "to": "2008-08-27",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-27",
+     "to": "2008-08-28",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-28",
+     "to": "2008-08-29",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-29",
+     "to": "2008-09-02",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-03",
+     "to": "2008-09-04",
+     "by": "close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo; close of 2008-09-02, resolved: witness: yahoo; close of 2008-09-03, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-04",
+     "to": "2008-09-05",
+     "by": "close of 2008-09-05, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-05",
+     "to": "2008-09-08",
+     "by": "close of 2008-09-05, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-08",
+     "to": "2008-09-09",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-09",
+     "to": "2008-09-10",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-10",
+     "to": "2008-09-11",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-11",
+     "to": "2008-09-12",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-12",
+     "to": "2008-09-15",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-15",
+     "to": "2008-09-16",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-16",
+     "to": "2008-09-17",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-17",
+     "to": "2008-09-18",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-18",
+     "to": "2008-09-19",
+     "by": "close of 2008-09-09, resolved: witness: yahoo; close of 2008-09-10, resolved: witness: yahoo; close of 2008-09-11, resolved: witness: yahoo; close of 2008-09-12, resolved: witness: yahoo; close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-06-20",
+     "to": "2014-06-23",
+     "by": "close of 2014-06-23, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-06-23",
+     "to": "2014-06-24",
+     "by": "close of 2014-06-23, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-07-16",
+     "to": "2014-07-17",
+     "by": "close of 2014-07-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-07-17",
+     "to": "2014-07-18",
+     "by": "close of 2014-07-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-07-31",
+     "to": "2014-08-01",
+     "by": "close of 2014-08-01, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-01",
+     "to": "2014-08-04",
+     "by": "close of 2014-08-01, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-15",
+     "to": "2014-08-18",
+     "by": "close of 2014-08-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-18",
+     "to": "2014-08-19",
+     "by": "close of 2014-08-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-25",
+     "to": "2014-08-26",
+     "by": "close of 2014-08-26, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-26",
+     "to": "2014-08-27",
+     "by": "close of 2014-08-26, resolved: witness: yahoo"
+    }
+   ],
+   "issuer_totals": {
+    "years_checked": [
+     2008,
+     2020
+    ],
+    "periods": [
+     {
+      "from": "2007-02-01",
+      "to": "2008-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2008-02-01",
+      "to": "2009-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2019-02-01",
+      "to": "2020-01-31",
+      "agrees": true
+     },
+     {
+      "from": "2020-02-01",
+      "to": "2021-01-31",
+      "agrees": true
+     }
+    ]
+   },
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2792,
+     "adjusted for splits": 2792
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 4,
+    "files": {
+     "VNQ_1.csv": {
+      "control_closes": 2792,
+      "agrees": 2792,
+      "agrees_pct": 100.0,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2792,
+     "control_days_with_price": 2792,
+     "agrees": 2792,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 5,
+       "equal_to_tiingo": 5
+      },
+      "yahoo": {
+       "days": 34,
+       "equal_to_yahoo": 34
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2761,
+     "control_days_with_price": 2761,
+     "agrees": 2761,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 8,
+       "equal_to_yahoo": 8
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "group": {
+     "from": "2008-08-08",
+     "to": "2008-09-18",
+     "close": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 25,
+       "equal_to_yahoo": 25
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     },
+     "open": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 0,
+       "equal_to_yahoo": 0
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "near_group": {
+     "before": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 19,
+       "with_price": 19,
+       "agrees": 19
+      }
+     },
+     "inside": {
+      "close": {
+       "control_days": 4,
+       "with_price": 4,
+       "agrees": 4
+      },
+      "open": {
+       "control_days": 28,
+       "with_price": 28,
+       "agrees": 28
+      }
+     },
+     "after": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      }
+     }
+    },
+    "settled": {
+     "close": 39,
+     "open": 8
+    },
+    "without_witness": {
+     "close": 39,
+     "open": 8
+    },
+    "prices_of_yahoo": {
+     "close": 34,
+     "open": 8
+    }
+   }
+  },
+  "IEF": {
+   "fund": "IEF",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "ISHARES 7-10 YEAR TREASURY BOND ETF ",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 7,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2006-08-23",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.061,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-09-26",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.12,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-10-09",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.133,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-10-31",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.374,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-01-31",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.391,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-05-29",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.183,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.137,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-07-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.075,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-11-13",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.129,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-04-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.715,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 238,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [
+    {
+     "date": "2006-10-31",
+     "resolution": "witness: yahoo",
+     "ex_dates": [
+      "2006-11-01"
+     ]
+    },
+    {
+     "date": "2007-01-31",
+     "resolution": "witness: yahoo",
+     "ex_dates": [
+      "2007-02-01"
+     ]
+    }
+   ],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 8,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-10-30",
+     "to": "2006-10-31",
+     "by": "close of 2006-10-31, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-10-31",
+     "to": "2006-11-01",
+     "by": "close of 2006-10-31, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-01-30",
+     "to": "2007-01-31",
+     "by": "close of 2007-01-31, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-01-31",
+     "to": "2007-02-01",
+     "by": "close of 2007-01-31, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-05-25",
+     "to": "2007-05-29",
+     "by": "close of 2007-05-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-05-29",
+     "to": "2007-05-30",
+     "by": "close of 2007-05-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-19",
+     "to": "2007-06-20",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-20",
+     "to": "2007-06-21",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    }
+   ],
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2820,
+     "adjusted for splits": 2820
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 2,
+    "files": {
+     "IEF_1.csv": {
+      "control_closes": 2822,
+      "agrees": 2820,
+      "agrees_pct": 99.92,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2822,
+     "control_days_with_price": 2822,
+     "agrees": 2820,
+     "agrees_pct": 99.92,
+     "disputes": {
+      "tiingo": {
+       "days": 4,
+       "equal_to_tiingo": 4
+      },
+      "yahoo": {
+       "days": 5,
+       "equal_to_yahoo": 5
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2823,
+     "control_days_with_price": 2823,
+     "agrees": 2823,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 1,
+       "equal_to_yahoo": 1
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "settled": {
+     "close": 9,
+     "open": 1
+    },
+    "without_witness": {
+     "close": 9,
+     "open": 1
+    },
+    "prices_of_yahoo": {
+     "close": 5,
+     "open": 1
+    }
+   }
+  },
+  "GLD": {
+   "fund": "GLD",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "SPDR Gold Shares ETF",
+   "first_row": "2006-01-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 5009,
+   "rows_tiingo": 5009,
+   "rows_yahoo": 5009,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 25,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 74,
+   "days_without_witness": 0,
+   "disagreements": [
+    {
+     "date": "2006-01-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.807,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-06-01",
+     "what": "open",
+     "resolution": "for information",
+     "key_day": true,
+     "diff_pct": 0.433,
+     "witness": "yahoo",
+     "without_witness": "for information"
+    },
+    {
+     "date": "2006-06-09",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.155,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2007-01-26",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.109,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-02-21",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.104,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-04-02",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.612,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.311,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.74,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-06-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.507,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-08-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.154,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.321,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-03",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.294,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2009-03-24",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.055,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2010-10-01",
+     "what": "open",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.629,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2011-10-27",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.229,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 0,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [],
+   "issuer_years_checked": [
+    2008,
+    2020
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 5009,
+   "adjusted_close_steps": 8,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-01-17",
+     "to": "2006-01-18",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-01-18",
+     "to": "2006-01-19",
+     "by": "close of 2006-01-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-06-08",
+     "to": "2006-06-09",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-06-09",
+     "to": "2006-06-12",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-19",
+     "to": "2007-06-20",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-06-20",
+     "to": "2007-06-21",
+     "by": "close of 2007-06-20, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-16",
+     "to": "2007-08-17",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2007-08-17",
+     "to": "2007-08-20",
+     "by": "close of 2007-08-17, resolved: witness: yahoo"
+    }
+   ],
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2823,
+     "adjusted for splits": 2823
+    },
+    "sessions": 2831,
+    "rows_not_sessions": 0,
+    "files": {
+     "GLD_1.csv": {
+      "control_closes": 2823,
+      "agrees": 2823,
+      "agrees_pct": 100.0,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2823,
+     "control_days_with_price": 2823,
+     "agrees": 2823,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 3,
+       "equal_to_tiingo": 3
+      },
+      "yahoo": {
+       "days": 5,
+       "equal_to_yahoo": 5
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2831,
+     "sessions_pct": 100.0,
+     "control_days": 2753,
+     "control_days_with_price": 2753,
+     "agrees": 2753,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 1,
+       "equal_to_tiingo": 1
+      },
+      "yahoo": {
+       "days": 5,
+       "equal_to_yahoo": 5
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "settled": {
+     "close": 8,
+     "open": 6
+    },
+    "without_witness": {
+     "close": 8,
+     "open": 6
+    },
+    "prices_of_yahoo": {
+     "close": 5,
+     "open": 5
+    }
+   }
+  },
+  "DBC": {
+   "fund": "DBC",
+   "passes": true,
+   "failures": [],
+   "doubtful": [],
+   "name_in_tiingo": "Invesco DB Commodity Index Tracking Fund",
+   "first_row": "2006-02-03",
+   "last_row": "2025-11-28",
+   "sessions_expected": 4987,
+   "rows_tiingo": 4987,
+   "rows_yahoo": 4986,
+   "repeated_days": [],
+   "rows_on_closed_days": [],
+   "bad_rows_c3": [],
+   "copied_rows_c5": [],
+   "yahoo_ignored_rows": {
+    "repeated": [],
+    "closed_days": [],
+    "c3": [],
+    "c5": []
+   },
+   "replaced_days": [],
+   "missing_in_both": [],
+   "close_disagreements": 0,
+   "close_limit": 24,
+   "open_disagreements": 0,
+   "open_limit": 11,
+   "months_with_trade": 225,
+   "open_disagreements_other_days": 51,
+   "days_without_witness": 1,
+   "disagreements": [
+    {
+     "date": "2006-02-03",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": null,
+     "witness": "tiingo",
+     "without_witness": "no witness"
+    },
+    {
+     "date": "2006-02-03",
+     "what": "open",
+     "resolution": "for information",
+     "key_day": true,
+     "diff_pct": null,
+     "witness": "tiingo",
+     "without_witness": "for information"
+    },
+    {
+     "date": "2006-06-09",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.398,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-10-09",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.572,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-10-16",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.164,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2006-11-03",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.364,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-01-05",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": false,
+     "diff_pct": 0.431,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2007-02-28",
+     "what": "close",
+     "resolution": "witness: tiingo",
+     "key_day": true,
+     "diff_pct": 0.316,
+     "witness": "tiingo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-01",
+     "what": "open",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.296,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-05-08",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.1,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.269,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-13",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.145,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-14",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.529,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-15",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.536,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-19",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.316,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.365,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-21",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.35,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-22",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.182,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-25",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.104,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-26",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.078,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.171,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-28",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.211,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-08-29",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.553,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-05",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.309,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.088,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-15",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.152,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-16",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.186,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.365,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-09-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.18,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-19",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.607,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-22",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.385,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-09-23",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.564,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-24",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.171,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-26",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.425,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-09-30",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 0.743,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-02",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.319,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-06",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 2.825,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-10-07",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.202,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-10-08",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.233,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-09",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 2.22,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-10-10",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.905,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-13",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.311,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-14",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.391,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-10-15",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.624,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-16",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.45,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-17",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.629,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-21",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.151,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-22",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.64,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-24",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.818,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.166,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-28",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.161,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-29",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.153,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-30",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.594,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-10-31",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": true,
+     "diff_pct": 3.971,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-11-03",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.672,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-04",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 2.052,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-11-05",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.234,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-06",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.69,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-07",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.81,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-10",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.243,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-11",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.384,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-11-12",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.427,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-11-14",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.849,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.484,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-20",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 1.606,
+     "witness": "yahoo",
+     "without_witness": "doubtful"
+    },
+    {
+     "date": "2008-11-21",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.908,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2008-11-24",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.734,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2011-10-27",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.319,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-08-18",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.202,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    },
+    {
+     "date": "2014-08-25",
+     "what": "close",
+     "resolution": "witness: yahoo",
+     "key_day": false,
+     "diff_pct": 0.565,
+     "witness": "yahoo",
+     "without_witness": "kept"
+    }
+   ],
+   "range_or_volume": [],
+   "later_split_undone": false,
+   "payments_used": 8,
+   "splits_used": 0,
+   "events_resolved": [],
+   "closes_beside_ex_dates": [],
+   "issuer_years_checked": [
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022
+   ],
+   "issuer_differences": [],
+   "yahoo_other_events": {},
+   "days_without_high_low_or_volume": {
+    "tiingo": 0,
+    "yahoo": 0
+   },
+   "adjusted_close_days_compared": 4987,
+   "adjusted_close_steps": 72,
+   "adjusted_close_steps_unexplained": [],
+   "adjusted_close_steps_explained": [
+    {
+     "from": "2006-06-08",
+     "to": "2006-06-09",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2006-06-09",
+     "to": "2006-06-12",
+     "by": "close of 2006-06-09, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-05-07",
+     "to": "2008-05-08",
+     "by": "close of 2008-05-08, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-08",
+     "to": "2008-08-11",
+     "by": "close of 2008-08-11, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-11",
+     "to": "2008-08-12",
+     "by": "close of 2008-08-11, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-12",
+     "to": "2008-08-13",
+     "by": "close of 2008-08-13, resolved: witness: yahoo; close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-13",
+     "to": "2008-08-14",
+     "by": "close of 2008-08-13, resolved: witness: yahoo; close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-15",
+     "to": "2008-08-18",
+     "by": "close of 2008-08-13, resolved: witness: yahoo; close of 2008-08-14, resolved: witness: yahoo; close of 2008-08-15, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-18",
+     "to": "2008-08-19",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-21",
+     "to": "2008-08-22",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-22",
+     "to": "2008-08-25",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-26",
+     "to": "2008-08-27",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-27",
+     "to": "2008-08-28",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-28",
+     "to": "2008-08-29",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-08-29",
+     "to": "2008-09-02",
+     "by": "close of 2008-08-19, resolved: witness: yahoo; close of 2008-08-20, resolved: witness: yahoo; close of 2008-08-21, resolved: witness: yahoo; close of 2008-08-22, resolved: witness: yahoo; close of 2008-08-25, resolved: witness: yahoo; close of 2008-08-26, resolved: witness: yahoo; close of 2008-08-27, resolved: witness: yahoo; close of 2008-08-28, resolved: witness: yahoo; close of 2008-08-29, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-04",
+     "to": "2008-09-05",
+     "by": "close of 2008-09-05, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-05",
+     "to": "2008-09-08",
+     "by": "close of 2008-09-05, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-12",
+     "to": "2008-09-15",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-16",
+     "to": "2008-09-17",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-17",
+     "to": "2008-09-18",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-18",
+     "to": "2008-09-19",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-19",
+     "to": "2008-09-22",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-22",
+     "to": "2008-09-23",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-23",
+     "to": "2008-09-24",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-24",
+     "to": "2008-09-25",
+     "by": "close of 2008-09-15, resolved: witness: yahoo; close of 2008-09-16, resolved: witness: yahoo; close of 2008-09-17, resolved: witness: yahoo; close of 2008-09-18, resolved: witness: yahoo; close of 2008-09-19, resolved: witness: yahoo; close of 2008-09-22, resolved: witness: yahoo; close of 2008-09-23, resolved: witness: yahoo; close of 2008-09-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-25",
+     "to": "2008-09-26",
+     "by": "close of 2008-09-26, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-26",
+     "to": "2008-09-29",
+     "by": "close of 2008-09-26, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-29",
+     "to": "2008-09-30",
+     "by": "close of 2008-09-30, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-09-30",
+     "to": "2008-10-01",
+     "by": "close of 2008-09-30, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-01",
+     "to": "2008-10-02",
+     "by": "close of 2008-10-02, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-02",
+     "to": "2008-10-03",
+     "by": "close of 2008-10-02, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-03",
+     "to": "2008-10-06",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-06",
+     "to": "2008-10-07",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-07",
+     "to": "2008-10-08",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-08",
+     "to": "2008-10-09",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-09",
+     "to": "2008-10-10",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-10",
+     "to": "2008-10-13",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-13",
+     "to": "2008-10-14",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-14",
+     "to": "2008-10-15",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-15",
+     "to": "2008-10-16",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-16",
+     "to": "2008-10-17",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-17",
+     "to": "2008-10-20",
+     "by": "close of 2008-10-06, resolved: witness: yahoo; close of 2008-10-07, resolved: witness: yahoo; close of 2008-10-08, resolved: witness: yahoo; close of 2008-10-09, resolved: witness: yahoo; close of 2008-10-10, resolved: witness: yahoo; close of 2008-10-13, resolved: witness: yahoo; close of 2008-10-14, resolved: witness: yahoo; close of 2008-10-15, resolved: witness: yahoo; close of 2008-10-16, resolved: witness: yahoo; close of 2008-10-17, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-20",
+     "to": "2008-10-21",
+     "by": "close of 2008-10-21, resolved: witness: yahoo; close of 2008-10-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-21",
+     "to": "2008-10-22",
+     "by": "close of 2008-10-21, resolved: witness: yahoo; close of 2008-10-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-22",
+     "to": "2008-10-23",
+     "by": "close of 2008-10-21, resolved: witness: yahoo; close of 2008-10-22, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-23",
+     "to": "2008-10-24",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-24",
+     "to": "2008-10-27",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-28",
+     "to": "2008-10-29",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-29",
+     "to": "2008-10-30",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-30",
+     "to": "2008-10-31",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-10-31",
+     "to": "2008-11-03",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-03",
+     "to": "2008-11-04",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-04",
+     "to": "2008-11-05",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-05",
+     "to": "2008-11-06",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-06",
+     "to": "2008-11-07",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-07",
+     "to": "2008-11-10",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-10",
+     "to": "2008-11-11",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-12",
+     "to": "2008-11-13",
+     "by": "close of 2008-10-24, resolved: witness: yahoo; close of 2008-10-27, resolved: witness: yahoo; close of 2008-10-28, resolved: witness: yahoo; close of 2008-10-29, resolved: witness: yahoo; close of 2008-10-30, resolved: witness: yahoo; close of 2008-10-31, resolved: witness: yahoo; close of 2008-11-03, resolved: witness: yahoo; close of 2008-11-04, resolved: witness: yahoo; close of 2008-11-05, resolved: witness: yahoo; close of 2008-11-06, resolved: witness: yahoo; close of 2008-11-07, resolved: witness: yahoo; close of 2008-11-10, resolved: witness: yahoo; close of 2008-11-11, resolved: witness: yahoo; close of 2008-11-12, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-13",
+     "to": "2008-11-14",
+     "by": "close of 2008-11-14, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-14",
+     "to": "2008-11-17",
+     "by": "close of 2008-11-14, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-17",
+     "to": "2008-11-18",
+     "by": "close of 2008-11-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-18",
+     "to": "2008-11-19",
+     "by": "close of 2008-11-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-19",
+     "to": "2008-11-20",
+     "by": "close of 2008-11-20, resolved: witness: yahoo; close of 2008-11-21, resolved: witness: yahoo; close of 2008-11-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-20",
+     "to": "2008-11-21",
+     "by": "close of 2008-11-20, resolved: witness: yahoo; close of 2008-11-21, resolved: witness: yahoo; close of 2008-11-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-21",
+     "to": "2008-11-24",
+     "by": "close of 2008-11-20, resolved: witness: yahoo; close of 2008-11-21, resolved: witness: yahoo; close of 2008-11-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2008-11-24",
+     "to": "2008-11-25",
+     "by": "close of 2008-11-20, resolved: witness: yahoo; close of 2008-11-21, resolved: witness: yahoo; close of 2008-11-24, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-26",
+     "to": "2011-10-27",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2011-10-27",
+     "to": "2011-10-28",
+     "by": "close of 2011-10-27, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-15",
+     "to": "2014-08-18",
+     "by": "close of 2014-08-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-18",
+     "to": "2014-08-19",
+     "by": "close of 2014-08-18, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-22",
+     "to": "2014-08-25",
+     "by": "close of 2014-08-25, resolved: witness: yahoo"
+    },
+    {
+     "from": "2014-08-25",
+     "to": "2014-08-26",
+     "by": "close of 2014-08-25, resolved: witness: yahoo"
+    }
+   ],
+   "issuer_rounded": [
+    "2006-12-18",
+    "2007-12-17",
+    "2008-12-15"
+   ],
+   "witness": {
+    "units": "raw",
+    "control_closes_by_units": {
+     "raw": 2740,
+     "adjusted for splits": 2740
+    },
+    "sessions": 2809,
+    "rows_not_sessions": 0,
+    "files": {
+     "DBC_1.csv": {
+      "control_closes": 2741,
+      "agrees": 2740,
+      "agrees_pct": 99.96,
+      "below_half": false,
+      "other_funds": {},
+      "is_of": []
+     }
+    },
+    "close": {
+     "valid": true,
+     "sessions_with_price": 2809,
+     "sessions_pct": 100.0,
+     "control_days": 2741,
+     "control_days_with_price": 2741,
+     "agrees": 2740,
+     "agrees_pct": 99.96,
+     "disputes": {
+      "tiingo": {
+       "days": 6,
+       "equal_to_tiingo": 6
+      },
+      "yahoo": {
+       "days": 62,
+       "equal_to_yahoo": 62
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "open": {
+     "valid": true,
+     "sessions_with_price": 2809,
+     "sessions_pct": 100.0,
+     "control_days": 2757,
+     "control_days_with_price": 2757,
+     "agrees": 2757,
+     "agrees_pct": 100.0,
+     "disputes": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 1,
+       "equal_to_yahoo": 1
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "group": {
+     "from": "2008-08-11",
+     "to": "2008-11-24",
+     "close": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 57,
+       "equal_to_yahoo": 57
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     },
+     "open": {
+      "tiingo": {
+       "days": 0,
+       "equal_to_tiingo": 0
+      },
+      "yahoo": {
+       "days": 0,
+       "equal_to_yahoo": 0
+      },
+      "both": {
+       "days": 0,
+       "equal_to_tiingo": 0,
+       "equal_to_yahoo": 0
+      },
+      "neither": {
+       "days": 0
+      },
+      "no price": {
+       "days": 0
+      }
+     }
+    },
+    "near_group": {
+     "before": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      }
+     },
+     "inside": {
+      "close": {
+       "control_days": 18,
+       "with_price": 18,
+       "agrees": 18
+      },
+      "open": {
+       "control_days": 75,
+       "with_price": 75,
+       "agrees": 75
+      }
+     },
+     "after": {
+      "close": {
+       "control_days": 20,
+       "with_price": 20,
+       "agrees": 20
+      },
+      "open": {
+       "control_days": 18,
+       "with_price": 18,
+       "agrees": 18
+      }
+     }
+    },
+    "settled": {
+     "close": 68,
+     "open": 1
+    },
+    "without_witness": {
+     "close": 68,
+     "open": 1
+    },
+    "prices_of_yahoo": {
+     "close": 62,
+     "open": 1
+    }
+   }
+  }
+ },
+ "third_witness": true
+}

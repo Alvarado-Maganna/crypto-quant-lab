@@ -1,0 +1,207 @@
+{
+ "window": [
+  "2006-01-01",
+  "2025-11-30"
+ ],
+ "attempts": [
+  {
+   "started_utc": "2026-12-24T23:32:13Z",
+   "ended_utc": "2026-12-24T23:33:15Z",
+   "commit": "151291a8f47a0c51f0ab7da6298b9900c8f44944",
+   "outcome": "technical failure",
+   "detail": "FRED DGS3MO: ReadTimeout at funds.py:106"
+  },
+  {
+   "started_utc": "2026-12-25T00:17:03Z",
+   "ended_utc": "2026-12-25T00:17:38Z",
+   "commit": "4814d95a39133de23e7fc09d560feaf0f6fd4ae1",
+   "outcome": "technical failure",
+   "detail": "PermissionError at download_phase8_m1.py:244"
+  },
+  {
+   "started_utc": "2026-12-25T00:19:47Z",
+   "ended_utc": "2026-12-25T00:20:19Z",
+   "commit": "4814d95a39133de23e7fc09d560feaf0f6fd4ae1",
+   "outcome": "complete",
+   "detail": ""
+  }
+ ],
+ "manifest_sha256": "53bda5313cacfd262ca9d3df7b6ad89af02192a323ebb1d447474e90993bbacb",
+ "attempts_log_sha256": "1f533ba753f4f3e1490d6cd3fc0039c83d49ef8c6f0881de530556f005cd9256",
+ "files": {
+  "fred_DGS3MO.parquet": {
+   "sha256": "f2ada4c1f0379b6d43eeb31115426fa9c01e353767c4e121ba2b0c967722dea5",
+   "rows": 5194,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_DBC.parquet": {
+   "sha256": "a20a7da3f3fe9c28bbdae48bfb723c48cabaf0ff19a1cf298ff823c91a102615",
+   "rows": 4987,
+   "first": "2006-02-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_EEM.parquet": {
+   "sha256": "dce7e0a015e5486b6140811b4961b0df19e99f8b6346149a2a43f3d985150cac",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_EFA.parquet": {
+   "sha256": "0c1cd8f663c1cad5a75827b222629eb2d02c36eb1b89cacdb5f27ad799241fc6",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_GLD.parquet": {
+   "sha256": "a0e8ade65a2aab9d0ae26386492ccc4352dad15b16330ae068db1b4f59e58cb1",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_IEF.parquet": {
+   "sha256": "7cbe99042a90758cda495d6c1b883fc443b0ac2c41ba4ca12075b709444077eb",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_SPY.parquet": {
+   "sha256": "0b7c712abc091f24a1cbcfb4b26d158b0cdfa113d03006f8443bae3c4f071ff5",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_VNQ.parquet": {
+   "sha256": "d54f5778930da36e32af8a9ed0a4d5a6e339de315215f6b1fc9523fd5e51f2a8",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_DBC.parquet": {
+   "sha256": "9800f1f88adfc52778fa5d8b558a81bd5ae3fd45ec0ec64ddaaf561d8377e9fb",
+   "rows": 4987,
+   "first": "2006-02-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_EEM.parquet": {
+   "sha256": "94ba5ef10db55f3c904a578e007486f693f233d1de3f281783b008326ba89883",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_EFA.parquet": {
+   "sha256": "3c75c8f8ff46eca09df09529f8898f49571711639781eea8267bd4b01e2fa67f",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_GLD.parquet": {
+   "sha256": "8ce3d7199b57a5c0f92252185a0523a100f7ad292c8d1ee96df2ea436bc13d84",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_IEF.parquet": {
+   "sha256": "d65c23e4515ed400307bd91f9ca114740d2f1dd076f1b439445ebcd0000de783",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_SPY.parquet": {
+   "sha256": "964dc74e79ffe757f9572a3011b3f568381cd2c1d8efac1f902be93579636b4c",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "tiingo_adjusted_VNQ.parquet": {
+   "sha256": "f5f46098c38fb8faa5112aa2b7116e2d5e29ecd6f709f3304d23cfd5b4b0eded",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_DBC.parquet": {
+   "sha256": "f2edd68273cd27541be0c8dcdcd5b4ab186be1cf89f0afb5a6ddcbad72999c21",
+   "rows": 4986,
+   "first": "2006-02-06",
+   "last": "2025-11-28"
+  },
+  "yahoo_EEM.parquet": {
+   "sha256": "0bd6eecaaa92702ba6bb469f90631daf8ce2c807fb0023a850e38eafde100d06",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_EFA.parquet": {
+   "sha256": "338c4ecab69a01d1213c3b1ab94b6e1cc9e72942ba373d7bd5c74f7ce49f787a",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_GLD.parquet": {
+   "sha256": "85eb857d797f25443d3b99b9f5b6b20161926b82187e1ce6d8269ce224dc0bd3",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_IEF.parquet": {
+   "sha256": "713999e23c11b574974799afa96e8251ea10acd93a9679b9d31ddf1ac66af580",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_SPY.parquet": {
+   "sha256": "3a8e41cd236f6c972ed240592e2bc8bdcd724f27faeedea4e937e070f459c0c0",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_VNQ.parquet": {
+   "sha256": "1251fec107c05f7e55c79041d9bbfff416a50b0a88fc8040ec111eab17bccd71",
+   "rows": 5009,
+   "first": "2006-01-03",
+   "last": "2025-11-28"
+  },
+  "yahoo_events_DBC.parquet": {
+   "sha256": "c68f3024cc1f1db2ff33126e62ac5e84bc5d2fb175b815986864b9004c2e9afd",
+   "rows": 8,
+   "first": "2006-12-18",
+   "last": "2024-12-23"
+  },
+  "yahoo_events_EEM.parquet": {
+   "sha256": "045eecbcea4c5f8ff7964fb96066b6ad9f03cfadd1b3598a8f8fe4f2c0dd5535",
+   "rows": 42,
+   "first": "2006-12-20",
+   "last": "2025-06-16"
+  },
+  "yahoo_events_EFA.parquet": {
+   "sha256": "142f1bc9cdfeccba20bb32214c9f0c2d4106ceff3bbba3275512258887147924",
+   "rows": 38,
+   "first": "2006-12-21",
+   "last": "2025-06-16"
+  },
+  "yahoo_events_GLD.parquet": {
+   "sha256": "fea85fee1a9295f81dea5ed509e606666694a7a6afad51d13dfe957106c88392",
+   "rows": 0,
+   "first": null,
+   "last": null
+  },
+  "yahoo_events_IEF.parquet": {
+   "sha256": "b531a142ebc9772a8caa526d380d985792aec7a4f55b3db1dbe58c9469213787",
+   "rows": 238,
+   "first": "2006-02-01",
+   "last": "2025-11-03"
+  },
+  "yahoo_events_SPY.parquet": {
+   "sha256": "f79d981413cce022723a64d20ca783b23e99ea1bb553fccc03323dbcab53f2b5",
+   "rows": 79,
+   "first": "2006-03-17",
+   "last": "2025-09-19"
+  },
+  "yahoo_events_VNQ.parquet": {
+   "sha256": "04855b2b45bbde9d08a5703aa978d337dde1bf46549b46afef5b5e766bc67cb5",
+   "rows": 79,
+   "first": "2006-03-20",
+   "last": "2025-09-24"
+  }
+ }
+}
