@@ -513,12 +513,14 @@ def _pct_max_n(rep, bars, n, *, n_reps=None) -> float:
     return report.percentile_below(rep.base["rows"]["strategy"]["sharpe"], report.max_of_n(sims))
 
 
-def phase_label_inputs(rep, bars, *, n_final, n_reps=None) -> dict:
+def phase_label_inputs(rep, bars, *, n_final, n_reps=None, benchmark=verdict.BUY_AND_HOLD) -> dict:
     """``verdict.phase_label_inputs`` of a pooled report: with ``n_final`` above the report's counter, the DSR and the
-    percentile are recomputed on the pooled account, the percentile with both coins moving together."""
+    percentile are recomputed on the pooled account, the percentile with both coins moving together. ``benchmark``: the row of
+    the report that 8.4.c compares with, also a pooled account."""
     if rep.pooled is None:
         raise ValueError("not a pooled report: use verdict.phase_label_inputs")
-    return verdict.phase_label_inputs(rep, by_coin(bars, "bars"), n_final=n_final, n_reps=n_reps, pct_max_n=_pct_max_n)
+    return verdict.phase_label_inputs(rep, by_coin(bars, "bars"), n_final=n_final, n_reps=n_reps, pct_max_n=_pct_max_n,
+                                      benchmark=benchmark)
 
 
 def benchmark_oos(bars, benchmarks, test_periods, *, train_start, purge_days, label_horizon_days) -> dict:

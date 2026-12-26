@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src import report, search, verdict as vd
+from src import pooled, report, search, verdict as vd
 from src.long_flat import sma_signal
 from src.verdict import Criterion
 
@@ -497,7 +497,9 @@ def a_verdict(outcome, mixed=False, n5=N5_OK):
 
 
 BASE = dict(run_status="run", n5_met=True, n_final=20, dsr_min=0.85, pct_max_n=93,          # HAND
-            sharpe_costs_x2=0.4, sharpe_ex_best_year=0.3)                                    # HAND
+            sharpe_costs_x2=0.4, sharpe_ex_best_year=0.3,                                    # HAND
+            sharpe=0.9, sharpe_benchmark=0.7)                                                # protocol 8.4.c (v2.0)
+WITHOUT_SHARPES = {"sharpe": None, "sharpe_benchmark": None}
 
 
 @pytest.mark.parametrize("outcome, mixed, change, label", [
@@ -518,9 +520,14 @@ def test_phase_label_boundaries(outcome, mixed, change, label):
     assert out["label"] == label
     assert "DSR ≤" in out["text"] and "N = 20" in out["text"]
     assert out["text"] == f"{label} (DSR ≤ {out['dsr_min']:.3f}, N = 20)"
-    assert set(out["checks"]["pass"]) == {"verdict is confirmed", "not mixed", "dsr_min ≥ 0.95"}
+    assert set(out["checks"]["pass"]) == {"verdict is confirmed", "not mixed", "dsr_min ≥ 0.95", "sharpe > benchmark"}
     assert set(out["checks"]["indications"]) == {"n5_met", "dsr_min ≥ 0.80", "pct_max_N ≥ 90", "sharpe_costs_x2 > 0",
-                                                 "not mixed", "sharpe_ex_best_year > 0"}
+                                                 "not mixed", "sharpe_ex_best_year > 0", "sharpe > benchmark"}
+    old = vd.phase_label(verdict=a_verdict(outcome, mixed), rule="1.3", **{**BASE, **change, **WITHOUT_SHARPES})
+    assert old["label"] == label and old["text"] == out["text"]              # the new condition is met: nothing else moved
+    for checks in out["checks"].values():
+        assert checks.pop("sharpe > benchmark") is True
+    assert old == out
 
 
 def test_phase_label_not_run():                                                              # HAND
@@ -538,10 +545,11 @@ def test_phase_label_inconclusive_by_n5():                                      
     assert out["label"] == "not evaluable" and out["text"] == "not evaluable (inconclusive: N5)"
 
 
-@pytest.mark.parametrize("key", ["n_final", "dsr_min", "pct_max_n", "sharpe_costs_x2", "sharpe_ex_best_year"])
+@pytest.mark.parametrize("key", ["n_final", "dsr_min", "pct_max_n", "sharpe_costs_x2", "sharpe_ex_best_year", "sharpe",
+                                 "sharpe_benchmark"])
 @pytest.mark.parametrize("bad", [float("nan"), None])
 def test_phase_label_refuses_nan_and_none(key, bad):
-    with pytest.raises(ValueError, match=key):
+    with pytest.raises(ValueError, match=f"^{key} must be a number"):
         vd.phase_label(verdict=a_verdict("refuted"), **{**BASE, key: bad})
 
 
@@ -560,6 +568,59 @@ def test_phase_label_errors():
         vd.phase_label(verdict=known, **BASE)
     with pytest.raises(ValueError, match="verdict"):
         vd.phase_label(verdict=None, **BASE)
+
+
+# protocol 8.4.c (v2.0), BK15 and BK16: the label also needs a Sharpe above that of the benchmark
+@pytest.mark.parametrize("outcome, dsr, label", [("refuted", 0.85, "indications"), ("confirmed", 0.95, "pass")])
+def test_a_rule_worse_than_its_benchmark_gets_no_label(outcome, dsr, label):
+    """Known answer: worse in Sharpe (0.7 < 0.9) and in money (1,500 < 2,000 USDT) is not "mixed". Before 8.4.c it got the
+    label; now it gets "nothing", and the new condition is the only one that fails."""
+    mixed = report.is_mixed(0.7, 0.9, 1500.0, 2000.0)
+    assert not mixed
+    v, base = a_verdict(outcome, bool(mixed)), {**BASE, "dsr_min": dsr}
+    out = vd.phase_label(verdict=v, **{**base, "sharpe": 0.7, "sharpe_benchmark": 0.9})
+    assert out["label"] == "nothing"
+    assert [k for k, met in out["checks"]["indications"].items() if not met] == ["sharpe > benchmark"]
+    assert out["checks"]["pass"]["sharpe > benchmark"] is False
+    if label == "pass":
+        assert [k for k, met in out["checks"]["pass"].items() if not met] == ["sharpe > benchmark"]
+    assert vd.phase_label(verdict=v, rule="1.3", **{**base, **WITHOUT_SHARPES})["label"] == label
+    assert vd.phase_label(verdict=v, **base)["label"] == label                # the same, above its benchmark
+
+
+@pytest.mark.parametrize("outcome, dsr, label", [("refuted", 0.85, "indications"), ("confirmed", 0.95, "pass")])
+def test_equal_to_the_benchmark_is_not_above(outcome, dsr, label):
+    base = {**BASE, "dsr_min": dsr, "sharpe_benchmark": 0.7}
+    assert vd.phase_label(verdict=a_verdict(outcome), **{**base, "sharpe": 0.7})["label"] == "nothing"
+    assert vd.phase_label(verdict=a_verdict(outcome), **{**base, "sharpe": math.nextafter(0.7, 1)})["label"] == label
+
+
+def test_both_negative_and_above_the_benchmark_counts():
+    """The condition compares two numbers; it does not ask for a positive one."""
+    out = vd.phase_label(verdict=a_verdict("refuted"), **{**BASE, "sharpe": -0.1, "sharpe_benchmark": -0.2})
+    assert out["label"] == "indications"
+
+
+def test_the_rule_of_the_label_is_asked_by_name():
+    v = a_verdict("refuted")
+    for given in ({"sharpe": 0.9}, {"sharpe_benchmark": 0.7}, {"sharpe": 0.9, "sharpe_benchmark": 0.7}):
+        with pytest.raises(ValueError, match="does not use sharpe"):
+            vd.phase_label(verdict=v, rule="1.3", **{**BASE, **WITHOUT_SHARPES, **given})
+    for rule in ("1.2", "2", 2.0, None, ""):
+        with pytest.raises(ValueError, match="rule must be one of"):
+            vd.phase_label(verdict=v, rule=rule, **BASE)
+    without = {k: x for k, x in BASE.items() if k not in WITHOUT_SHARPES}
+    with pytest.raises(ValueError, match="^sharpe must be a number"):        # v2.0 is the default and guesses nothing
+        vd.phase_label(verdict=v, **without)
+
+
+@pytest.mark.parametrize("rule", ["2.0", "1.3"])
+def test_the_two_sharpes_may_be_missing_when_no_label_is_computed(rule):
+    numbers = {k: None for k in BASE if k not in ("run_status", *WITHOUT_SHARPES)}
+    out = vd.phase_label(run_status=vd.NOT_RUN_N5, verdict=None, rule=rule, **numbers)
+    assert out["label"] == "not evaluable"
+    out = vd.phase_label(run_status="run", verdict=a_verdict("confirmed", n5=N5_FAIL), rule=rule, **numbers)
+    assert out["label"] == "not evaluable"
 
 
 def test_phase_label_never_changes_the_verdict():
@@ -585,6 +646,62 @@ def test_inputs_reuse_the_report_at_the_same_counter(any_report):
     assert got["sharpe_costs_x2"] == rep.x2["rows"]["strategy"]["sharpe"]
     assert got["sharpe_ex_best_year"] == rep.base["ex_best_year"]["sharpe_ex_best_year"]
     assert got["n5_met"] == (not rep.n5["inconclusive_forced"]) and got["n_final"] == n
+    rows = rep.base["rows"]
+    assert got["sharpe"] == rows["strategy"]["sharpe"] and got["sharpe_benchmark"] == rows["buy & hold"]["sharpe"]
+    both = [b["rows"]["buy & hold"]["sharpe"] for b in (rep.base, rep.x2)]
+    assert both[0] != both[1] and rows["SMA(20) fixed"]["sharpe"] not in both     # the test tells them apart
+
+
+def test_inputs_take_another_benchmark_by_its_name(any_report):
+    bars, rep = any_report
+    n = rep.settings["n_trials_after"]
+    base, other = vd.phase_label_inputs(rep, bars, n_final=n), vd.phase_label_inputs(rep, bars, n_final=n,
+                                                                                     benchmark="SMA(20) fixed")
+    assert other.pop("sharpe_benchmark") == rep.base["rows"]["SMA(20) fixed"]["sharpe"] != base.pop("sharpe_benchmark")
+    assert other == base
+    for name in ("SMA(20)", "Buy & hold", "strategy", None):
+        with pytest.raises(ValueError, match="benchmark must be one of"):
+            vd.phase_label_inputs(rep, bars, n_final=n, benchmark=name)
+
+
+def rising_bars(seed, n=1676):
+    """Invented market that rises 0.6 % a day while ``every5_rule`` holds it and 0.3 % on the other days, plus noise. The
+    rule picks its days well and still loses to holding always."""
+    rng = np.random.default_rng(seed)
+    held = np.r_[0.0, ((np.arange(n) // 5) % 2)[:-1]]
+    opens = 100 * np.exp(np.r_[0.0, np.cumsum(np.where(held == 1, 0.006, 0.003) + rng.normal(0, 0.02, n))[:-1]])
+    close = np.r_[opens[1:], opens[-1]]
+    return pd.DataFrame({"open": opens, "high": np.maximum(opens, close) * 1.01, "low": np.minimum(opens, close) * 0.99,
+                         "close": close}, index=pd.date_range("2017-06-01", periods=n, freq="D", tz="UTC"))
+
+
+def one_coin():
+    bars = rising_bars(3)
+    rep = report.build_report(bars, every5_rule, START, END, seeds=[31], n_trials_after=3, counter_is_floor=True,
+                              n_reps=8)
+    return rep, vd.phase_label_inputs(rep, bars, n_final=3)
+
+
+def two_coins():
+    bars = {"BTC": rising_bars(3), "ETH": rising_bars(53)}
+    lazy = search.Variant("5 of 40 days", rule=lambda b: pd.Series((np.arange(len(b)) % 40 < 5) * 1.0, index=b.index))
+    rep = pooled.build_pooled_report(bars, [search.Variant("every 5", rule=every5_rule), lazy], SEARCH_FOLDS,
+                                     train_start="2017-09-01", seeds=[41], n_trials_after=3, counter_is_floor=True, n_reps=8)
+    return rep, pooled.phase_label_inputs(rep, bars, n_final=3)
+
+
+@pytest.mark.parametrize("case", [one_coin, two_coins])
+def test_the_gap_of_the_old_label_from_a_whole_report(case):
+    """BK16 end to end: a real report that is worse than buy & hold in Sharpe and in money, and meets everything else."""
+    rep, inputs = case()
+    mixed = rep.base["mixed"]
+    assert mixed["sharpe_diff"] < 0 and mixed["balance_diff"] < 0 and not mixed["mixed"]
+    v = vd.verdict([crit("a", False)], n5=rep.n5, mixed=bool(mixed["mixed"]))
+    out = vd.phase_label(run_status="run", verdict=v, **inputs)
+    assert out["label"] == "nothing"
+    assert [k for k, met in out["checks"]["indications"].items() if not met] == ["sharpe > benchmark"]
+    old = {k: x for k, x in inputs.items() if k not in WITHOUT_SHARPES}
+    assert vd.phase_label(run_status="run", verdict=v, rule="1.3", **old)["label"] == "indications"
 
 
 def test_pct_max_n_recomputes_the_report_sensitivity(any_report):

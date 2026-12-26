@@ -247,6 +247,11 @@ def test_identical_coins_same_criteria_verdict_and_label(same):
         i1 = vd.phase_label_inputs(one, bars, n_final=n_final)
         i2 = pooled.phase_label_inputs(two, both, n_final=n_final)
         assert i1 == i2
+        assert i2["sharpe_benchmark"] == two.base["rows"]["buy & hold"]["sharpe"]
+    other = pooled.phase_label_inputs(two, both, n_final=5, benchmark="SMA(20) fixed")
+    assert other["sharpe_benchmark"] == two.base["rows"]["SMA(20) fixed"]["sharpe"] != i2["sharpe_benchmark"]
+    with pytest.raises(ValueError, match="benchmark must be one of"):
+        pooled.phase_label_inputs(two, both, n_final=5, benchmark="hold")
     v1 = vd.verdict(c1, n5=one.n5, mixed=one.base["mixed"]["mixed"])
     v2 = vd.verdict(c2, n5=two.n5, mixed=two.base["mixed"]["mixed"])
     assert v1 == v2
