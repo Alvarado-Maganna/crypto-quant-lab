@@ -8,7 +8,9 @@ because of the phase label: ``phase_label`` only reads it.
   report gives margins and flags, never the verdict; the thresholds come from the card (8.1).
 - ``criteria_from_report`` builds the three criteria of cards 23-24 from a ``report.ProtocolReport``
   (B7): (i) net annual Sharpe > threshold, (ii) minimum DSR ≥ threshold, (iii) percentile ≥ threshold.
-- ``phase_label`` and ``phase_label_inputs``: the plan's label (B9, B10).
+- ``phase_label`` and ``phase_label_inputs``: the plan's label (B9, B10). Since protocol v2.0 (8.4.c; BK15 of
+  ``experiments/phase-8-m2-decisions.md``) "indications" and "pass" also need a net Sharpe above that of the benchmark; the
+  rule before it is asked for by name (``rule="1.3"``).
 
 Order of the verdict (8.2): (1) N5 not met (4.3.b, 8.2.b) → "inconclusive", reason "N5", checked
 first; (2) the card's own decision table says inconclusive → "inconclusive", reason "card"; (3) every
@@ -337,6 +339,9 @@ NOT_RUN_STATUSES = (NOT_RUN_DATA, NOT_RUN_N5, NOT_RUN_COST, NOT_RUN_CONDITION)  
 RUN = "run"
 LABELS = ("not evaluable", "pass", "indications", "nothing")
 PASS_DSR, INDICATIONS_DSR, INDICATIONS_PCT = 0.95, 0.80, 90      # plan D10, rules 2 and 3
+LABEL_RULES = ("2.0", "1.3")         # protocol version whose label rule is applied: 2.0 adds 8.4.c
+ABOVE_BENCHMARK = "sharpe > benchmark"      # name of the condition of 8.4.c in the checks
+BUY_AND_HOLD = "buy & hold"          # the row of the report that 8.4.c compares with; "mixed" uses it too
 
 
 def _number(name, x) -> float:
@@ -347,7 +352,7 @@ def _number(name, x) -> float:
 
 
 def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2,
-                sharpe_ex_best_year) -> dict:
+                sharpe_ex_best_year, sharpe=None, sharpe_benchmark=None, rule="2.0") -> dict:
     """The phase label of ``experiments/phase-5-plan.md`` D10, in its order (B9). It reads the verdict
     and never changes it.
 
@@ -355,20 +360,29 @@ def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sha
        by design", "not run — cost gate", "not run — condition not met"; phase 6 plan D13, C14; the other
        arguments may be None), or the verdict is "inconclusive" by N5 (4.3.b). "Inconclusive" for any other reason raises
        ``ValueError``: the owner decides (R3/R8).
-    2. **pass**: "confirmed" (firm or at threshold), not "mixed", ``dsr_min`` ≥ 0.95.
+    2. **pass**: "confirmed" (firm or at threshold), not "mixed", ``dsr_min`` ≥ 0.95; ``sharpe`` > ``sharpe_benchmark``.
     3. **indications**: not pass, and ``n5_met``; ``dsr_min`` ≥ 0.80; ``pct_max_N`` ≥ 90;
-       ``sharpe_costs_x2`` > 0; not "mixed"; ``sharpe_ex_best_year`` > 0.
+       ``sharpe_costs_x2`` > 0; not "mixed"; ``sharpe_ex_best_year`` > 0; ``sharpe`` > ``sharpe_benchmark``.
     4. **nothing**: everything else.
+
+    ``sharpe`` and ``sharpe_benchmark``: net annual Sharpe (costs × 1) of the strategy and of its benchmark, on the same days.
+    The first must be strictly above the second (protocol 8.4.c, v2.0). They may be missing only when the label is not
+    computed (rule 1). ``rule="1.3"`` is the label before 8.4.c, for studies that were closed with it: the last condition of
+    rules 2 and 3 does not exist, and giving either number is an error, so that no one believes it was used.
 
     ``ValueError`` for: another ``run_status``; a missing or known-answer verdict; ``n5_met`` that
     contradicts the verdict (False with a verdict that is not inconclusive by N5, True with one that is);
-    a NaN or None number, or ``mixed`` None, when the label is computed.
+    a NaN or None number, or ``mixed`` None, when the label is computed; a ``rule`` that is not in ``LABEL_RULES``.
 
     Returns ``label``, ``text`` ("<label> (DSR ≤ x, N = n)"; "not evaluable (<run_status>)", e.g. "not
     evaluable (not run — cost gate)", when not run; "not evaluable (inconclusive: N5)" when the numbers are missing for an inconclusive-by-N5
     run *[post-inspection]*), ``checks`` (yes/no of every condition of rules 2 and 3, with the plan's
     names; None when not evaluable *[post-inspection]*), ``n_final`` and ``dsr_min``.
     """
+    if rule not in LABEL_RULES:
+        raise ValueError(f"rule must be one of {LABEL_RULES}, got {rule!r}")
+    if rule == "1.3" and not (sharpe is None and sharpe_benchmark is None):
+        raise ValueError("the rule of v1.3 does not use sharpe or sharpe_benchmark: do not give them")
     if isinstance(run_status, str) and run_status in NOT_RUN_STATUSES:
         return {"label": "not evaluable", "text": f"not evaluable ({run_status})", "checks": None,
                 "n_final": n_final, "dsr_min": dsr_min}
@@ -412,6 +426,9 @@ def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sha
     ind_checks = {"n5_met": bool(n5_met), "dsr_min ≥ 0.80": dsr >= INDICATIONS_DSR,
                   "pct_max_N ≥ 90": pct >= INDICATIONS_PCT, "sharpe_costs_x2 > 0": x2 > 0,
                   "not mixed": not_mixed, "sharpe_ex_best_year > 0": ex > 0}
+    if rule == "2.0":                                                # 8.4.c: strictly above
+        above = _number("sharpe", sharpe) > _number("sharpe_benchmark", sharpe_benchmark)
+        pass_checks[ABOVE_BENCHMARK] = ind_checks[ABOVE_BENCHMARK] = above
     if all(pass_checks.values()):
         label = "pass"
     elif all(ind_checks.values()):
@@ -439,7 +456,7 @@ def _pct_max_n(report, bars, n, *, n_reps=None) -> float:
 
 
 def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict:
-    """The numbers ``phase_label`` needs, from a report and its bars (plan D10; B10).
+    """The numbers ``phase_label`` needs, from a report and its bars (plan D10; B10), for the rule of v2.0.
 
     ``n_final`` (the model's counter at the end of Phase 5) below the report's ``n_trials_after`` →
     ``ValueError`` (the counter never goes down). Equal: the report's minimum DSR and its
@@ -448,7 +465,9 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) ->
     with the variants' out-of-sample returns (a search), always ``counter_is_floor=True``; the percentile
     with ``_pct_max_n`` (``n_reps`` defaults to the report's). ``sharpe_costs_x2`` is the strategy's
     Sharpe at costs × 2; ``sharpe_ex_best_year`` comes from the base block (B11) and a "not applicable"
-    there raises ``ValueError``.
+    there raises ``ValueError``. ``sharpe`` and ``sharpe_benchmark`` are the net annual Sharpe at costs × 1 of the rows
+    "strategy" and "buy & hold" (8.4.c). The benchmark is always buy & hold, the same one as in the "mixed" of the report. A
+    card whose hypothesis names another benchmark (8.4.b) first needs a report that computes "mixed" against that one.
 
     ``pct_max_n``: the function that recomputes the percentile, default ``_pct_max_n`` (one coin). A pooled report
     (``report.pooled`` not None) is refused without it: its random benchmark moves two coins, so use
@@ -458,6 +477,7 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) ->
         if getattr(report, "pooled", None) is not None:
             raise ValueError("a pooled report needs pooled.phase_label_inputs (the random benchmark moves two coins)")
         pct_max_n = _pct_max_n
+    rows = report.base["rows"]
     st = report.settings
     after = int(st["n_trials_after"])
     if n_final < after:
@@ -479,4 +499,5 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) ->
         raise ValueError(f"Sharpe without the best year: {eb}")
     return {"n5_met": not report.n5["inconclusive_forced"], "n_final": int(n_final), "dsr_min": dsr_min,
             "pct_max_n": pct, "sharpe_costs_x2": float(report.x2["rows"]["strategy"]["sharpe"]),
-            "sharpe_ex_best_year": float(eb["sharpe_ex_best_year"])}
+            "sharpe_ex_best_year": float(eb["sharpe_ex_best_year"]), "sharpe": float(rows["strategy"]["sharpe"]),
+            "sharpe_benchmark": float(rows[BUY_AND_HOLD]["sharpe"])}

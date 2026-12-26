@@ -434,11 +434,12 @@ def placeholder_verdict(n5, mixed) -> vd.Verdict:
 
 def label_of(*, n5, mixed, n_final, dsr_min, pct_max_n, sharpe_costs_x2, sharpe_ex_best_year) -> dict:
     """``verdict.phase_label`` on the placeholder verdict (MP10): "indications" exactly when the six numeric
-    conditions of rule 3 hold; "not evaluable" when N5 is not met."""
+    conditions of rule 3 hold; "not evaluable" when N5 is not met. The study is closed, so it asks for the rule of protocol
+    v1.3 by name (BK15 of ``experiments/phase-8-m2-decisions.md``): 8.4.c does not apply and its results stay the same."""
     return vd.phase_label(run_status=vd.RUN, verdict=placeholder_verdict(n5, mixed),
                           n5_met=not n5["inconclusive_forced"], n_final=n_final, dsr_min=dsr_min,
                           pct_max_n=pct_max_n, sharpe_costs_x2=sharpe_costs_x2,
-                          sharpe_ex_best_year=sharpe_ex_best_year)
+                          sharpe_ex_best_year=sharpe_ex_best_year, rule="1.3")
 
 
 def percentile_decision(sharpe, maxima, threshold=vd.INDICATIONS_PCT, shift=NEAR_TIE) -> dict:

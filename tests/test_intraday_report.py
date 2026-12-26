@@ -197,7 +197,7 @@ def test_fall_inside_day_and_markdown(rep4):
         assert f["pct"] >= block["rows"]["strategy"]["max_dd_pct"] - 1e-12     # daily marks are a subset
         assert "never changes the label" in f["label"]
     md = rep.to_markdown()
-    for text in ("protocol v1.3", "### Costs × 3 (I8)", "Largest fall measured at bar opens", "4h bars:",
+    for text in ("protocol v2.0", "### Costs × 3 (I8)", "Largest fall measured at bar opens", "4h bars:",
                  "bar_size: 4h", "Position agreement with the fixed SMA(20) (D2.e): see Not applicable"):
         assert text in md
 

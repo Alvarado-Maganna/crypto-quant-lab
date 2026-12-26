@@ -216,7 +216,9 @@ def test_end_to_end_matches_build_report(case):
         rep = report.build_report(mk.bars, lambda b: mk.target.loc[b.index], market.start_ts, market.end_ts,
                                   seeds=[mk.strategy_seed], n_trials_after=n, counter_is_floor=True, n_reps=reps)
     inp = vd.phase_label_inputs(rep, mk.bars, n_final=n)
-    lab = vd.phase_label(run_status=vd.RUN, verdict=pm.placeholder_verdict(rep.n5, rep.base["mixed"]["mixed"]), **inp)
+    old = {k: x for k, x in inp.items() if k not in ("sharpe", "sharpe_benchmark")}        # the closed study: rule of v1.3
+    lab = vd.phase_label(run_status=vd.RUN, verdict=pm.placeholder_verdict(rep.n5, rep.base["mixed"]["mixed"]), rule="1.3",
+                         **old)
     row = pm.grade_market(mk, n_trials=(n,), n_reps=reps, market=market)[0]
     if prop == "percentile strictly between 0 and 100":
         assert 0 < inp["pct_max_n"] < 100
@@ -243,8 +245,15 @@ N5_OK, N5_NO = report.min_sample_check(800, 40), report.min_sample_check(800, 10
 def test_placeholder_never_gives_pass():
     assert pm.label_of(n5=N5_OK, mixed=False, **GOOD)["label"] == "indications"
     confirmed = vd.verdict([vd.Criterion("x", True, 2.0, {}, no_sensitivities=True)], n5=N5_OK, mixed=False)
-    assert vd.phase_label(run_status=vd.RUN, verdict=confirmed, n5_met=True, **GOOD)["label"] == "pass"   # contrast
+    assert vd.phase_label(run_status=vd.RUN, verdict=confirmed, n5_met=True, rule="1.3",
+                          **GOOD)["label"] == "pass"                         # contrast
     assert pm.placeholder_verdict(N5_OK, False).outcome == "refuted"
+
+
+def test_the_study_keeps_the_label_rule_of_v1_3():
+    """BK15: the closed study has the six conditions it had, without the one of protocol 8.4.c."""
+    checks = pm.label_of(n5=N5_OK, mixed=False, **GOOD)["checks"]["indications"]
+    assert tuple(sorted(checks)) == tuple(sorted(pm.CONDITIONS)) and vd.ABOVE_BENCHMARK not in checks
 
 
 @pytest.mark.parametrize("broken", [("dsr_min", 0.7999), ("pct_max_n", 89.9), ("sharpe_costs_x2", 0.0),

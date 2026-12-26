@@ -423,4 +423,4 @@ def test_search_report_on_1h_bars_end_to_end():
             assert main.in_sample_sharpes[k, j] == pytest.approx(metrics.sharpe(daily_r(res), 365), rel=1e-12)
     assert rep.settings["bar_size"] == "1h" and rep.x3 is not None and "fall_inside_day" in rep.base
     md = rep.to_markdown()
-    assert "1h bars" in md and "protocol v1.3" in md
+    assert "1h bars" in md and "protocol v2.0" in md

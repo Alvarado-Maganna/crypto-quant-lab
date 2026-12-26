@@ -515,7 +515,8 @@ def _pct_max_n(rep, bars, n, *, n_reps=None) -> float:
 
 def phase_label_inputs(rep, bars, *, n_final, n_reps=None) -> dict:
     """``verdict.phase_label_inputs`` of a pooled report: with ``n_final`` above the report's counter, the DSR and the
-    percentile are recomputed on the pooled account, the percentile with both coins moving together."""
+    percentile are recomputed on the pooled account, the percentile with both coins moving together. The benchmark
+    of 8.4.c is the pooled buy & hold, the same one as in "mixed"."""
     if rep.pooled is None:
         raise ValueError("not a pooled report: use verdict.phase_label_inputs")
     return verdict.phase_label_inputs(rep, by_coin(bars, "bars"), n_final=n_final, n_reps=n_reps, pct_max_n=_pct_max_n)

@@ -21,8 +21,11 @@ section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `c
 **Phase 7, M6 — 2026-12-23:** brought up to date with the code: signatures (section 3, checked by
 [`tests/test_docs.py`](../tests/test_docs.py)), code cited by function name, the Phase 6–7 helpers outside the engine
 (section 3.8), how to count the tests (section 6) and how a sealed notebook reproduces (section 11).
+**Phase 8, M2 — 2026-12-25:** the label must beat its benchmark (protocol 8.4.c; section 3.6), protocol stamp v2.0, and a
+second engine, for baskets of several markets (`src/basket.py`, `src/basket_grade.py`, `src/basket_data.py`; section 14).
+Decisions BK1–BK20: [`experiments/phase-8-m2-decisions.md`](../experiments/phase-8-m2-decisions.md).
 
-**Current protocol version:** v1.3 (`report.PROTOCOL_VERSION`; `tests/test_docs.py` fails if the two differ). Older
+**Current protocol version:** v2.0 (`report.PROTOCOL_VERSION`; `tests/test_docs.py` fails if the two differ). Older
 versions named below are history: the version in force when that part was written.
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
@@ -99,6 +102,9 @@ flags, never the verdict; each experiment's card fixes its own verdict rule befo
 
 **Added later:** 4h and 1h bars (Phase 6, section 12) and BTC and ETH in one account (Phase 6, section 13). Still
 long/flat with a position of 0 or 1 on one spot leg, and still the development block only.
+
+Baskets of markets outside crypto (protocol, section 13) have their own engine, described in section 14. Sections 2 to 13
+are about the crypto engine, `src/backtest.py` and `src/report.py`.
 
 ---
 
@@ -205,7 +211,7 @@ class ProtocolReport:
 
 def plot_equity_drawdown(report: ProtocolReport): ...
 
-PROTOCOL_VERSION = "1.3"
+PROTOCOL_VERSION = "2.0"
 ```
 
 Phase 5, code A (a search over several variants, protocol 5.3.h):
@@ -422,8 +428,11 @@ NOT_RUN_DATA = "not run — data gate"
 NOT_RUN_COST = "not run — cost gate"
 NOT_RUN_CONDITION = "not run — condition not met"
 def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2,
-                sharpe_ex_best_year) -> dict: ...
+                sharpe_ex_best_year, sharpe=None, sharpe_benchmark=None, rule="2.0") -> dict: ...
 def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict: ...
+LABEL_RULES = ("2.0", "1.3")
+ABOVE_BENCHMARK = "sharpe > benchmark"
+BUY_AND_HOLD = "buy & hold"
 
 # src/features.py
 def join_non_candle(bars, series, name, *, bar_size="1d") -> pd.DataFrame: ...
@@ -460,8 +469,16 @@ def curve_from_runs(run_with, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0,
 - **`phase_label()`** (plan D10, B9): "not evaluable", "pass", "indications" or "nothing", in the plan's order, with
   the text "DSR ≤ x (N = n)". It reads the verdict and never changes it; a NaN input, a known-answer verdict, an
   "inconclusive" that is not N5, or contradictory N5 inputs raise `ValueError`.
+  Since protocol v2.0 (8.4.c; BK15), "indications" and "pass" also need `sharpe` strictly above `sharpe_benchmark`, both net
+  and on the same days; the check is called "sharpe > benchmark". Without the two numbers the label is not computed: it is an
+  error, except when the label is "not evaluable" anyway. `rule="1.3"` gives the label before 8.4.c and refuses the two
+  numbers. Only closed studies ask for it (`src/power_map.py`). "Not mixed" did not change, and no finished card is graded
+  again.
 - **`phase_label_inputs()`** (B10): reuses the report's minimum DSR and "max of N, sensitivity" percentile when
-  `n_final` equals the report's counter, recomputes both with a larger `n_final`, refuses a smaller one.
+  `n_final` equals the report's counter, recomputes both with a larger `n_final`, refuses a smaller one. It also gives
+  `sharpe` and `sharpe_benchmark` (costs × 1). The benchmark is always "buy & hold", the same one as in the "mixed" of
+  the report. A card whose hypothesis names another benchmark needs, before it can be labelled, that the report computes
+  "mixed" against that benchmark (8.4.b): both conditions must use the same one.
 - **Report, new informative lines** (each block, costs × 1 and × 2): "Sharpe without the best year (informative;
   plan D10, B11)" (`ev["ex_best_year"]`; "not applicable (fewer than 2 calendar years)" in shorter windows) and
   "Kill switch at 30% below the running peak, sensitivity (plan D9): no verdict, DSR or label" (`ev["kill_switch"]`:
@@ -496,7 +513,7 @@ the engine, and grade no card.
 | Module | What it does | Prices |
 |---|---|---|
 | [`src/seal_check.py`](../src/seal_check.py) | `check_seal(repo, *, cards, notebook)`: finds the seal commit of sealed cards and checks that `src/`, `tests/`, `requirements.txt`, the notebook (without outputs), the governing documents (sha256 of card section 0) and card sections 0–5 are the same in the seal commit, at HEAD and on disk; raises `SealError` (AM14, AM15 of `experiments/phase-6-amendment-3.md`) | none: reads Git and files |
-| [`src/power_map.py`](../src/power_map.py) | Phase 7 M1 power map: how often an invented market with a known edge gets the label "indications"; each market is graded with the engine, `report` and `verdict.phase_label`; a fast random benchmark is tested against `report.random_sharpes` (MP1–MP20 of `experiments/phase-7-m1-decisions.md`) | invented |
+| [`src/power_map.py`](../src/power_map.py) | Phase 7 M1 power map: how often an invented market with a known edge gets the label "indications"; each market is graded with the engine, `report` and `verdict.phase_label` (with `rule="1.3"`, because the study is closed); a fast random benchmark is tested against `report.random_sharpes` (MP1–MP20 of `experiments/phase-7-m1-decisions.md`) | invented |
 | [`src/myths.py`](../src/myths.py) | Phase 7 M2 myth kitchen: popular ideas (grid, averaging down, long + short, …) with its own account (`simulate`, a long and a short leg) (MK1–MK16 of `experiments/phase-7-m2-decisions.md`) | invented, outside the engine |
 | [`src/h1_range.py`](../src/h1_range.py) | `h1_signal(bars, *, n_bars)`: the long/flat range signal of card 38 (sealed list; RB2–RB5 of `experiments/phase-7-m3-decisions.md`); positions only, run through the engine | real 4h bars in card 38; synthetic in tests |
 | [`src/vol_target.py`](../src/vol_target.py) | Phase 7 M4 volatility targeting: fractional weights in its own simulator (`simulate`) (VT1–VT14 of `experiments/phase-7-m4-decisions.md`) | invented, outside the engine |
@@ -625,7 +642,7 @@ Counts per file are from `python -m pytest --collect-only -q <file>` when each r
 | [`tests/test_phase6_preflight.py`](../tests/test_phase6_preflight.py) | 55 | Phase 6 M3, preflight of cards 31–33: HAND 5.1 (the F6.2 chain on 4h with a missing print and a missing bar; NaN funding never read as 0), 5.2 (F4.3 on 4h with a missing bar), 5.3 (`preflight_counts` on 4h), 5.4 (`decision_counts`, counted at the execution time), 5.5 (gates and route; exactly 25 % passes, also where floating point would fail; the unrounded estimate for (c)); causality of F6.2 and F4.3 on 4h with `EVERY_BAR`; argument errors |
 | [`tests/test_intraday_r2.py`](../tests/test_intraday_r2.py) | 46 | Phase 6 M2, after the R2 review (H2–H7): missing-value counts and the `join_non_candle` warning; `weekly_signal` refuses intraday bars; declared decision points on intraday bars (`assert_causal`, `Variant`, `run_search`, `build_report`, which runs `assert_causal` itself on the C10 dates); bars with more hours than declared; fall-inside-the-day times; leak tests cut at the 6 opens of 4h bars for the engine, the kill switch and benchmarks 1–4; N5 with many bars and 8 hand-counted round trips; a small 1h search report end to end |
 | [`tests/test_pooled.py`](../tests/test_pooled.py) | 58 | Phase 6 M5, two coins: the HAND values of section 3 of `experiments/pooling-decisions-f6.md` (effective round trips, the sum of two balances, the random benchmark, the gates of F8.1); two identical coins give exactly the one-coin report with 1,000 USDT, and the only difference possible (the order size above 10,000 USDT) is measured; the common variant is the best of the sum; what the random shuffle must keep; a missing candle or funding print in one coin; the future of one coin changes no earlier position; each coin reads its own bars and funding; the gates at 29 / 30 / 31, 729 / 730 days and exactly 25 % |
-| **How to count** | — | The number changes with every new test, so it is not written here. Count the whole suite with `python -m pytest --collect-only -q` (its last line says "N tests collected") and one file with `python -m pytest --collect-only -q <file>`. Not listed here: the data and analysis modules of Phases 1–3, the helpers of section 3.8 (`test_seal_check.py`, `test_power_map.py`, `test_myths.py`, `test_h1_range.py`, `test_vol_target.py`) and `test_docs.py`, which checks the signatures of section 3 and the current protocol version of this document |
+| **How to count** | — | The number changes with every new test, so it is not written here. Count the whole suite with `python -m pytest --collect-only -q` (its last line says "N tests collected") and one file with `python -m pytest --collect-only -q <file>`. Not listed here: the data and analysis modules of Phases 1–3, the helpers of section 3.8 (`test_seal_check.py`, `test_power_map.py`, `test_myths.py`, `test_h1_range.py`, `test_vol_target.py`) and `test_docs.py`, which checks the signatures of section 3 and the current protocol version of this document, and the tests of the basket (section 14) |
 
 The `n_variants != 1` error of `build_report` is covered by `test_build_report_points_to_search_report`.
 
@@ -710,7 +727,7 @@ Fractional size (point 4) was not needed either (cards 29–30 did not run).
 5. ~~**One shared verdict function**~~ **Done** (Phase 5 code B): `src/verdict.py` with `verdict()`,
    `criteria_from_report`, `phase_label()` and `phase_label_inputs` (section 3.6); cards 22–24 keep their own labels.
 6. ~~**Version stamp**~~ **Done** (commit d4ec5da): `PROTOCOL_VERSION = "1.1"` in `src/report.py`; every report
-   stamped "protocol v1.1". Raised later to 1.2 (Phase 6, C18) and 1.3 (Phase 7); the current value is at the top of
+   stamped "protocol v1.1". Raised later to 1.2 (Phase 6, C18), 1.3 (Phase 7) and 2.0 (Phase 8, M2); the current value is at the top of
    this document.
 7. ~~**No test covers the `n_variants > 1` error**~~ **Done** (commit f2306aa): `build_report(..., n_variants != 1)`
    raises `ValueError` pointing to `build_search_report`, tested.
@@ -891,3 +908,111 @@ Two identical coins give, bit by bit, the report of one coin with 1,000 USDT. Ab
 equal, because two orders of half the size pay a little less impact than one.
 
 `scripts/time_pooled_report.py` estimates the run time of the three plan B reports on synthetic data.
+
+---
+
+## 14. Baskets of several markets (Phase 8, M2)
+
+A second engine, for one account that holds several markets at once with weights between 0 and 1 (protocol v2.0, section 13;
+decisions BK1–BK20 of [`experiments/phase-8-m2-decisions.md`](../experiments/phase-8-m2-decisions.md)). `src/backtest.py` and
+`src/report.py` are still the ones for crypto. **A basket does not use `build_report` or `phase_label`**: it is graded by
+`basket_grade.grade_basket`, which has its own label and verdict (PF9).
+
+```python
+# src/basket_data.py
+@dataclass(frozen=True)
+class BasketData:
+    sessions: pd.DatetimeIndex
+    closes: pd.DataFrame
+    opens: pd.DataFrame
+    cash: pd.Series
+    close_sources: pd.DataFrame
+    open_sources: pd.DataFrame
+
+def load_basket_data(repo: Path, data: Path, first: str | pd.Timestamp) -> BasketData: ...
+
+# src/basket.py
+@dataclass(frozen=True)
+class Account:
+    balances: pd.Series
+    returns: pd.Series
+    excess: pd.Series
+    paid: pd.Series
+    drifted: pd.DataFrame
+    costs: pd.Series
+
+@dataclass(frozen=True)
+class CappedWeights:
+    weights: pd.DataFrame
+    volatility: pd.Series
+    factor: pd.Series
+
+@dataclass(frozen=True)
+class Count:
+    change_months: int
+    years: float
+    enough: bool
+
+def cash_returns(rate: pd.Series, sessions: pd.DatetimeIndex) -> pd.Series: ...
+def trend_signal(closes: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
+                 first: str | pd.Period) -> pd.DataFrame: ...
+def volatility_cap(closes: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
+                   held: pd.DataFrame) -> CappedWeights: ...
+def count_changes(held: pd.DataFrame, graded: pd.DatetimeIndex) -> Count: ...
+def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weights: pd.DataFrame,
+                sessions: pd.DatetimeIndex, *, rate: float | None = None,
+                fractions: pd.Series | None = None) -> Account: ...
+def excess_sharpe(excess: pd.Series) -> float: ...
+def worst_drawdown(account: Account) -> float: ...
+def years_covered(graded: pd.DatetimeIndex) -> float: ...
+
+# src/basket_grade.py
+def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
+                 held: pd.DataFrame, weights: pd.DataFrame, *, later: str | pd.Period, rate: float, n_trials: int,
+                 other_n: tuple[int, ...], seed_pass: int, seed_interval: int, seed_range: int) -> Grade: ...
+def label_and_verdict(m: Measured, *, n_trials: int) -> Label: ...
+def label_not_run(count: bk.Count) -> Label: ...
+def deflated(excess: pd.Series, n_trials: int) -> float: ...
+def mean_without_best_year(excess: pd.Series, months: pd.DatetimeIndex) -> YearCheck: ...
+def bootstrap_share(rule: pd.Series, basket: pd.Series, months: pd.DatetimeIndex, seed: int) -> float: ...
+def equal_risk(rule: pd.Series, basket: pd.Series, cash: pd.Series) -> EqualRisk: ...
+def alarm_dates(balances: pd.Series) -> list[pd.Timestamp]: ...
+def monthly_returns(balances: pd.Series, months: pd.DatetimeIndex) -> np.ndarray: ...
+def drawdown_range(returns: np.ndarray, seed: int) -> DrawdownRange: ...
+def metrics_row(account: bk.Account, weights: pd.DataFrame, held: pd.DataFrame, seed: int) -> dict: ...
+```
+
+In the order of a run:
+
+1. **`load_basket_data`** (BK14) is the only door to the audited prices. Before opening any table it checks, by sha256, the
+   records of the audit against `experiments/sealed-files.json`, that the audit passed, the 14 audited files and the file of
+   the rate. It returns adjusted closes, the adjusted opens of the first session of each graded month (the only ones that the
+   audit resolved), the return of cash, and how many prices come from each source. The data folder has no default.
+2. **`trend_signal`** says which markets are held each month: 12-month growth strictly above that of cash.
+   **`volatility_cap`** turns that table into weights, with the cap of 10 % a year (PF10).
+3. **`count_changes`** is the count before the run (PF8). It receives no price and returns no result. If it falls short, the
+   card uses **`label_not_run`** and stops there: `grade_basket` does not decide this.
+4. **`grade_basket`** runs the accounts of PF7 and measures everything that PF9 to PF11 ask for. **`label_and_verdict`** is
+   PF9 alone. The other functions are its pieces. The result keeps what it was run with: the cost per side, the three seeds,
+   the first and last graded month, and `weights_are_capped`, which says whether the weights received are those that
+   `volatility_cap` gives for the same markets held. Other weights are accepted, so the card must check these values.
+
+**`run_account`** is the account itself (PF4, PF5). At each monthly open the old holdings move to the open, cash earns its
+interest, the cost is taken out, and what is left is split with the target weights. Inside the month nothing is traded and
+the weights drift.
+
+Limits:
+
+- Long only, no debt, one trade a month at the open. Amounts in U.S. dollars. Development block only (up to 2025-11-30).
+- The execution price is the open itself. Spread and slippage are inside the cost rate, which the card states (ASSUMED).
+- Taxes, currency exchange and withholdings are not in the account (PF5).
+- The two monthly rules inside (`trend_signal`, `volatility_cap`) are those of E1. The account accepts any weights.
+- The 30 % alarm is reported and does not stop the account (PF10).
+- `grade_basket` returns numbers, not a written report.
+- The loader knows the seven funds of the audit and no other.
+
+How it was verified, with invented data only: by hand; against a second, slower version that shares no code with it
+(`tests/basket_ledger.py`, `tests/basket_rule.py`, `tests/basket_jury.py`); against the study of Phase 8 M0a
+(`src/portfolio_bar.py`) where both rules are the same (BK18); and with errors planted on purpose (BK20). Tests:
+[`tests/test_basket.py`](../tests/test_basket.py), [`tests/test_basket_rule.py`](../tests/test_basket_rule.py),
+[`tests/test_basket_grade.py`](../tests/test_basket_grade.py) and [`tests/test_basket_data.py`](../tests/test_basket_data.py).
