@@ -125,17 +125,20 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 ## Backtester
 
 - [The backtester](docs/backtester.md): design, verification and limits of the lab's own engine (`src/backtest.py` +
-  `src/report.py`).
+  `src/report.py`), and of the engine for baskets of several markets.
 
 It turns a rule into a day-by-day USDT account: the signal is read at the close of day t, traded at the open of
 t+1, and every change of position pays fees, spread and impact. The report then computes every number the protocol
-asks for (metrics table, Sharpe uncertainty, DSR, four benchmarks, costs × 2). Scope today: Binance spot, long/flat
+asks for (metrics table, Sharpe uncertainty, DSR, four benchmarks, costs × 2). Scope of this engine: Binance spot, long/flat
 (position 0 or 1), development block only; daily candles, or 4h and 1h bars built from 1h klines that still give
 one account row per day (Phase 6); one coin (BTC/USDT) or two coins pooled 500 + 500 without rebalancing (BTC/USDT +
 ETH/USDT, daily candles, `src/pooled.py`, Phase 6); one fixed variant or a walk-forward search over several
 variants (with refit and purge). Two legs (spot + perpetual) with funding is not supported (postponed).
 Phase 7 added modules that work on invented prices only and grade no card: `src/power_map.py`, `src/myths.py` and
 `src/vol_target.py`. The signal of card 38 is in `src/h1_range.py`.
+Phase 8 added a second engine, for one account with several markets outside crypto and monthly weights: `src/basket.py` (the
+account and its rule), `src/basket_grade.py` (its grade) and `src/basket_data.py` (the only door to the audited prices). See
+[section 14](docs/backtester.md#14-baskets-of-several-markets-phase-8-m2). So far it has only run on invented data.
 
 Verification (a verdict on the engine, not on strategies):
 

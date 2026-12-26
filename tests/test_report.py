@@ -518,14 +518,14 @@ def test_build_report_points_to_search_report():
 
 def test_report_protocol_stamp(full_report):
     md = full_report.to_markdown()
-    assert report.PROTOCOL_VERSION == "1.3"                       # C18: every new report (Phase 6, M2)
-    assert "protocol v1.3" in md and "protocol v1.1" not in md and "protocol v1.0" not in md
-    assert full_report.settings["protocol version"] == "1.3" and full_report.search is None
+    assert report.PROTOCOL_VERSION == "2.0"                       # C18, BK17: every new report
+    assert "protocol v2.0" in md and "protocol v1.3" not in md and "protocol v1.1" not in md and "protocol v1.0" not in md
+    assert full_report.settings["protocol version"] == "2.0" and full_report.search is None
 
 
-# (protocol version, code version) declared on purpose. Protocol v2.0 is written before its code: the pair becomes
-# ("2.0", "2.0") when the code meets 8.4.c and section 13 of the protocol (report.PROTOCOL_VERSION moves then).
-DECLARED_VERSIONS = ("2.0", "1.3")
+# (protocol version, code version) declared on purpose. A new protocol may be written before its code: the second one moves
+# only when the code meets it. v2.0: 8.4.c is in src/verdict.py, and section 13 in src/basket.py and src/basket_grade.py.
+DECLARED_VERSIONS = ("2.0", "2.0")
 
 
 def test_protocol_version_matches_protocol_and_template():
