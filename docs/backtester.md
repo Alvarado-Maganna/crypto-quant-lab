@@ -429,7 +429,7 @@ NOT_RUN_COST = "not run — cost gate"
 NOT_RUN_CONDITION = "not run — condition not met"
 def phase_label(*, run_status, verdict, n5_met, n_final, dsr_min, pct_max_n, sharpe_costs_x2,
                 sharpe_ex_best_year, sharpe=None, sharpe_benchmark=None, rule="2.0") -> dict: ...
-def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None, benchmark=BUY_AND_HOLD) -> dict: ...
+def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict: ...
 LABEL_RULES = ("2.0", "1.3")
 ABOVE_BENCHMARK = "sharpe > benchmark"
 BUY_AND_HOLD = "buy & hold"
@@ -476,8 +476,9 @@ def curve_from_runs(run_with, *, drawdown=KILL_SWITCH_DRAWDOWN, initial=1_000.0,
   again.
 - **`phase_label_inputs()`** (B10): reuses the report's minimum DSR and "max of N, sensitivity" percentile when
   `n_final` equals the report's counter, recomputes both with a larger `n_final`, refuses a smaller one. It also gives
-  `sharpe` and `sharpe_benchmark` (costs × 1). `benchmark` is the name of a row of the report: "buy & hold", or the benchmark
-  that the hypothesis names (8.4.b), for example "SMA(20) fixed". The "mixed" of the report is always against buy & hold.
+  `sharpe` and `sharpe_benchmark` (costs × 1). The benchmark is always "buy & hold", the same one as in the "mixed" of
+  the report. A card whose hypothesis names another benchmark needs, before it can be labelled, that the report computes
+  "mixed" against that benchmark (8.4.b): both conditions must use the same one.
 - **Report, new informative lines** (each block, costs × 1 and × 2): "Sharpe without the best year (informative;
   plan D10, B11)" (`ev["ex_best_year"]`; "not applicable (fewer than 2 calendar years)" in shorter windows) and
   "Kill switch at 30% below the running peak, sensitivity (plan D9): no verdict, DSR or label" (`ev["kill_switch"]`:
@@ -992,7 +993,9 @@ In the order of a run:
 3. **`count_changes`** is the count before the run (PF8). It receives no price and returns no result. If it falls short, the
    card uses **`label_not_run`** and stops there: `grade_basket` does not decide this.
 4. **`grade_basket`** runs the accounts of PF7 and measures everything that PF9 to PF11 ask for. **`label_and_verdict`** is
-   PF9 alone. The other functions are its pieces.
+   PF9 alone. The other functions are its pieces. The result keeps what it was run with: the cost per side, the three seeds,
+   the first and last graded month, and `weights_are_capped`, which says whether the weights received are those that
+   `volatility_cap` gives for the same markets held. Other weights are accepted, so the card must check these values.
 
 **`run_account`** is the account itself (PF4, PF5). At each monthly open the old holdings move to the open, cash earns its
 interest, the cost is taken out, and what is left is split with the target weights. Inside the month nothing is traded and

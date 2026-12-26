@@ -410,3 +410,10 @@ def test_refuses_a_table_that_is_not_true_or_false(dtype):
         bk.volatility_cap(**args, held=held.astype(dtype))
     with pytest.raises(ValueError, match="true or false"):
         bk.count_changes(held.astype(dtype), utc("2011-02-01"))
+    for name in held.columns:                                                  # one wrong column is enough
+        one_wrong = held.astype({name: dtype})
+        assert sorted(one_wrong.dtypes == bool) == [False, True]
+        with pytest.raises(ValueError, match="true or false"):
+            bk.volatility_cap(**args, held=one_wrong)
+        with pytest.raises(ValueError, match="true or false"):
+            bk.count_changes(one_wrong, utc("2011-02-01"))

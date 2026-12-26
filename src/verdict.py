@@ -341,7 +341,7 @@ LABELS = ("not evaluable", "pass", "indications", "nothing")
 PASS_DSR, INDICATIONS_DSR, INDICATIONS_PCT = 0.95, 0.80, 90      # plan D10, rules 2 and 3
 LABEL_RULES = ("2.0", "1.3")         # protocol version whose label rule is applied: 2.0 adds 8.4.c
 ABOVE_BENCHMARK = "sharpe > benchmark"      # name of the condition of 8.4.c in the checks
-BUY_AND_HOLD = "buy & hold"          # the benchmark of 8.4.b if the hypothesis names none; a row of the report
+BUY_AND_HOLD = "buy & hold"          # the row of the report that 8.4.c compares with; "mixed" uses it too
 
 
 def _number(name, x) -> float:
@@ -455,7 +455,7 @@ def _pct_max_n(report, bars, n, *, n_reps=None) -> float:
     return rp.percentile_below(report.base["rows"]["strategy"]["sharpe"], rp.max_of_n(sims))
 
 
-def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None, benchmark=BUY_AND_HOLD) -> dict:
+def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None) -> dict:
     """The numbers ``phase_label`` needs, from a report and its bars (plan D10; B10), for the rule of v2.0.
 
     ``n_final`` (the model's counter at the end of Phase 5) below the report's ``n_trials_after`` →
@@ -466,9 +466,8 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None, be
     with ``_pct_max_n`` (``n_reps`` defaults to the report's). ``sharpe_costs_x2`` is the strategy's
     Sharpe at costs × 2; ``sharpe_ex_best_year`` comes from the base block (B11) and a "not applicable"
     there raises ``ValueError``. ``sharpe`` and ``sharpe_benchmark`` are the net annual Sharpe at costs × 1 of the rows
-    "strategy" and ``benchmark`` (8.4.c). ``benchmark`` is the name of a row of the report: buy & hold, or the one that the
-    hypothesis names (8.4.b); a name that is not there, or the strategy itself, raises ``ValueError``. The "mixed" of the
-    report is always against buy & hold.
+    "strategy" and "buy & hold" (8.4.c). The benchmark is always buy & hold, the same one as in the "mixed" of the report. A
+    card whose hypothesis names another benchmark (8.4.b) first needs a report that computes "mixed" against that one.
 
     ``pct_max_n``: the function that recomputes the percentile, default ``_pct_max_n`` (one coin). A pooled report
     (``report.pooled`` not None) is refused without it: its random benchmark moves two coins, so use
@@ -479,8 +478,6 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None, be
             raise ValueError("a pooled report needs pooled.phase_label_inputs (the random benchmark moves two coins)")
         pct_max_n = _pct_max_n
     rows = report.base["rows"]
-    if benchmark == "strategy" or benchmark not in rows:
-        raise ValueError(f"benchmark must be one of {[r for r in rows if r != 'strategy']}, got {benchmark!r}")
     st = report.settings
     after = int(st["n_trials_after"])
     if n_final < after:
@@ -503,4 +500,4 @@ def phase_label_inputs(report, bars, *, n_final, n_reps=None, pct_max_n=None, be
     return {"n5_met": not report.n5["inconclusive_forced"], "n_final": int(n_final), "dsr_min": dsr_min,
             "pct_max_n": pct, "sharpe_costs_x2": float(report.x2["rows"]["strategy"]["sharpe"]),
             "sharpe_ex_best_year": float(eb["sharpe_ex_best_year"]), "sharpe": float(rows["strategy"]["sharpe"]),
-            "sharpe_benchmark": float(rows[benchmark]["sharpe"])}
+            "sharpe_benchmark": float(rows[BUY_AND_HOLD]["sharpe"])}

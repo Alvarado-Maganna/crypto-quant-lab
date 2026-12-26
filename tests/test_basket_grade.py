@@ -181,6 +181,30 @@ def test_alarm_by_hand():
     assert bg.alarm_dates(pd.Series([1000.0, 701, 900, 701, 1000, 701, 701], index=days)) == []
 
 
+def test_alarm_sounds_at_exactly_30_percent():
+    days = sessions_of("2010-01", [2])
+    assert bg.alarm_dates(pd.Series([1000.10, 700.07], index=days)) == [days[1]]
+    assert bg.alarm_dates(pd.Series([1000.10, 700.08], index=days)) == []
+    # 20,000 episodes in cents, each with a higher peak: 1,000.10 and 700.07, 1,000.20 and 700.14, and so on
+    tens = np.arange(10_001, 30_001)
+    when = pd.date_range("1900-01-01", periods=2 * len(tens), tz="UTC")
+    exact = np.column_stack([tens * 10, tens * 7]).ravel() / 100
+    assert (exact[1::2] / exact[::2] - 1 > -0.30).sum() > 1000                 # rounding does hide many of them
+    assert bg.alarm_dates(pd.Series(exact, index=when)) == list(when[1::2])
+    a_cent_less = np.column_stack([tens * 10, tens * 7 + 1]).ravel() / 100
+    assert bg.alarm_dates(pd.Series(a_cent_less, index=when)) == []
+
+
+def test_the_alarm_includes_its_exact_limit(monkeypatch):
+    """With 25 % and a tolerance of 2 ** -40 there is no rounding, so the limit itself can be tested."""
+    assert bg.ALARM_TOLERANCE == 1e-12
+    monkeypatch.setattr(bg, "ALARM_DRAWDOWN", 0.25)
+    monkeypatch.setattr(bg, "ALARM_TOLERANCE", 2.0 ** -40)
+    days, limit = sessions_of("2010-01", [2]), 0.75 + 2.0 ** -40
+    assert bg.alarm_dates(pd.Series([1.0, limit], index=days)) == [days[1]]
+    assert bg.alarm_dates(pd.Series([1.0, np.nextafter(limit, 1)], index=days)) == []
+
+
 def test_range_by_hand():
     returns = np.array([0.10, 0, -0.20, -0.10])
     got = bg.drawdown_range(returns, seed=1)
@@ -375,6 +399,7 @@ def test_metrics_against_plain_formulas(both):
         end = dates[low + back[0]] if back.size else dates[-1]
         text = f"{(end - dates[peak]).days} days"
         assert row["peak_to_recovery"] == (text if back.size else f"not recovered, ≥ {text}")
+        assert row["recovered"] is bool(back.size)
         assert row["sharpe"] == pytest.approx(x.mean() / x.std(ddof=1) * np.sqrt(252), rel=1e-12)
         assert row["sharpe_se"] == pytest.approx(mt.sharpe_standard_error(x) * np.sqrt(252), rel=1e-12)
         assert row["ci_analytic"] == pytest.approx((row["sharpe"] - 1.96 * row["sharpe_se"], row["sharpe"] + 1.96 * row["sharpe_se"]))
@@ -415,6 +440,74 @@ def test_costs_in_dollars_and_exposure(both):
     assert row["mean_total_weight"] == pytest.approx(weight / len(both.weights), rel=1e-12)
     assert row["sessions_invested"] == pytest.approx(invested / sessions, rel=1e-12) and row["sessions_invested"] < 1
     assert both.got.metrics["basket"]["sessions_invested"] == 1
+
+
+def test_each_row_uses_the_weights_of_its_own_account(both):
+    args = both.args
+    always = pd.DataFrame(True, index=args["held"].index, columns=args["held"].columns)
+    capped = bk.volatility_cap(args["closes"], args["cash"], args["sessions"], always).weights
+    mean = {name: row["mean_total_weight"] for name, row in both.got.metrics.items()}
+    assert mean["capped_basket"] == pytest.approx(capped.to_numpy().sum() / len(capped), rel=1e-12)
+    assert mean["basket"] == pytest.approx(1, rel=1e-12) and mean["rule"] < mean["capped_basket"] < 0.9
+
+
+def test_the_length_of_the_later_window(both):
+    later = [d for d in both.rule if (d.year, d.month) >= (2009, 6)]
+    assert both.got.later_years == ((later[-1] - later[0]).days + 1) / 365 < both.got.measured.years - 2
+
+
+def test_the_first_peak_is_dated_at_the_close_before_the_first_purchase():
+    """The account falls from the first session: its peak is the 1,000 USD of Friday the 29th, three days before."""
+    days = utc("2010-01-29").append(pd.date_range("2010-02-01", periods=28, tz="UTC"))
+    closes = pd.DataFrame({"A": 100 - np.arange(29.0)}, index=days)
+    first = days[1:2]
+    held = pd.DataFrame({"A": [True]}, index=first)
+    account = bk.run_account(closes, closes.iloc[:1].set_axis(first), pd.Series(0.0, index=days[1:]), held * 1.0, days, rate=0.0)
+    row = bg.metrics_row(account, held * 1.0, held, seed=1)
+    assert row["peak_to_recovery"] == "not recovered, ≥ 30 days" and row["recovered"] is False
+
+
+def test_mixed_compares_the_accounts_at_costs_x_1():
+    """At 0.5 % the rule has the higher Sharpe ratio and ends above the basket. At costs x 2 it would end below it."""
+    closes, cash, days = long_market(27, k=3, first="2006-01-01", last="2019-12-31")
+    args = inputs(closes, cash, days, "2007-02", gap=0.01)
+    got = bg.grade_basket(**args, later=LATER, rate=0.005, n_trials=19, other_n=(), **SEEDS)
+    m, final = got.measured, {name: a.balances.iloc[-1] for name, a in got.accounts.items()}
+    assert min(m.sharpe_rule, m.sharpe_x2) > m.sharpe_basket and final["rule"] > final["basket"] > final["rule_x2"]
+    assert m.mixed is False
+
+
+# =========================================================================================================
+# What the grade was run with
+# =========================================================================================================
+
+def test_the_result_shows_what_it_was_run_with(both):
+    got = both.got
+    assert (got.rate, got.seed_pass, got.seed_interval, got.seed_range) == (0.0034, 11, 12, 13)
+    assert (str(got.first_month), str(got.last_month)) == ("2007-02", "2019-12")
+    assert got.weights_are_capped is True
+
+
+def test_the_result_shows_other_values_and_weights_without_the_cap(one):
+    base = one.args["held"] / 3
+    got = grade(one, weights=base, rate=0.001, seed_pass=5, seed_interval=6, seed_range=7)
+    assert (got.rate, got.seed_pass, got.seed_interval, got.seed_range) == (0.001, 5, 6, 7)
+    assert got.weights_are_capped is False and got.accounts["rule"].balances.iloc[-1] > 0
+
+
+@pytest.mark.parametrize("change, capped", [(-5e-13, True), (-2e-12, False)])
+def test_one_different_weight_is_enough(one, change, capped):
+    weights = one.args["weights"].copy()
+    row = int(np.flatnonzero(weights.iloc[:, 1] > 0)[0])
+    weights.iloc[row, 1] += change
+    assert grade(one, weights=weights).weights_are_capped is capped
+
+
+def test_the_graded_months_are_those_of_the_table(one):
+    """A table that starts one month later is accepted, and the result says so."""
+    later = {name: one.args[name].iloc[1:] for name in ("opens", "held", "weights")}
+    got = grade(one, **later)
+    assert (str(got.first_month), str(got.last_month)) == ("2007-03", "2019-12") and got.weights_are_capped is True
 
 
 def test_the_accounts_are_the_ones_of_pf7(both):

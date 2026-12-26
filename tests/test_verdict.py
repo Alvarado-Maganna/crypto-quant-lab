@@ -652,15 +652,14 @@ def test_inputs_reuse_the_report_at_the_same_counter(any_report):
     assert both[0] != both[1] and rows["SMA(20) fixed"]["sharpe"] not in both     # the test tells them apart
 
 
-def test_inputs_take_another_benchmark_by_its_name(any_report):
+def test_the_label_and_mixed_use_the_same_benchmark(any_report):
+    """Both compare with buy & hold, and no other benchmark can be named (8.4.b)."""
     bars, rep = any_report
     n = rep.settings["n_trials_after"]
-    base, other = vd.phase_label_inputs(rep, bars, n_final=n), vd.phase_label_inputs(rep, bars, n_final=n,
-                                                                                     benchmark="SMA(20) fixed")
-    assert other.pop("sharpe_benchmark") == rep.base["rows"]["SMA(20) fixed"]["sharpe"] != base.pop("sharpe_benchmark")
-    assert other == base
-    for name in ("SMA(20)", "Buy & hold", "strategy", None):
-        with pytest.raises(ValueError, match="benchmark must be one of"):
+    got = vd.phase_label_inputs(rep, bars, n_final=n)
+    assert got["sharpe"] - got["sharpe_benchmark"] == pytest.approx(rep.base["mixed"]["sharpe_diff"], rel=1e-12)
+    for name in ("SMA(20) fixed", "buy & hold"):
+        with pytest.raises(TypeError, match="benchmark"):
             vd.phase_label_inputs(rep, bars, n_final=n, benchmark=name)
 
 

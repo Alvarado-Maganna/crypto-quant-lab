@@ -41,6 +41,9 @@ BOOT_SAMPLES = 500
 # PF0 and PF10
 LATER_MIN_YEARS = 10
 ALARM_DRAWDOWN = 0.30
+ALARM_TOLERANCE = 1e-12             # rounding allowed, so that a fall of exactly 30 % always sounds
+# grade_basket: largest difference between the weights received and those of the cap
+WEIGHTS_TOLERANCE = 1e-12
 # PF11
 RANGE_BLOCK_MONTHS = 3
 RANGE_SAMPLES = 1_000
@@ -128,6 +131,14 @@ class Grade:
     equal_risk: dict                 # "whole" and "later" -> EqualRisk
     alarm: list                      # first date of each episode of the rule
     drawdown_range: DrawdownRange    # of the rule
+    # What it was run with
+    rate: float                      # cost per side at x 1
+    seed_pass: int
+    seed_interval: int
+    seed_range: int
+    first_month: pd.Period           # first graded month
+    last_month: pd.Period            # last graded month
+    weights_are_capped: bool         # the weights received are those that volatility_cap gives for the markets held
 
 
 # --- Label and verdict (PF9) ----------------------------------------------------------------------------
@@ -252,13 +263,14 @@ def equal_risk(rule: pd.Series, basket: pd.Series, cash: pd.Series) -> EqualRisk
 def alarm_dates(balances: pd.Series) -> list[pd.Timestamp]:
     """First close of each episode with a drawdown of 30 % or more (PF10). The first balance is the first peak.
 
-    An episode ends with a close strictly above every earlier one. The alarm does not stop the account.
+    An episode ends with a close strictly above every earlier one. The alarm does not stop the account. The comparison has
+    a tolerance of 1e-12, because rounding can turn a fall of exactly 30 % into 0.2999999....
     """
     dates, peak, sounding = [], -np.inf, False
     for day, balance in balances.items():
         if balance > peak:
             peak, sounding = balance, False
-        elif not sounding and balance / peak - 1 <= -ALARM_DRAWDOWN:
+        elif not sounding and balance / peak - 1 <= -ALARM_DRAWDOWN + ALARM_TOLERANCE:
             dates.append(day)
             sounding = True
     return dates
@@ -374,6 +386,11 @@ def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, ses
     (``weights``). ``later`` is the first month of the later window ("2013-01"), ``rate`` the cost per side at x 1,
     ``n_trials`` the N of the DSR that decides and ``other_n`` those shown for information. The seeds are those of the
     bootstrap of "pass", of the bootstrap interval of 3.3 and of the range of PF11.
+
+    Other weights than those of the cap are accepted, and so are any cost that ``run_account`` accepts and any window that is
+    long enough. The result shows them: it keeps the cost, the three seeds and the first and last graded month, and
+    ``weights_are_capped`` says whether ``weights`` is what ``volatility_cap`` gives for ``held`` (each weight within
+    1e-12). The card must check them.
     """
     n_trials = _whole(n_trials, "n_trials", 1)
     all_n = [n_trials, *(_whole(n, "other_n", 1) for n in other_n)]
@@ -392,6 +409,8 @@ def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, ses
     always = pd.DataFrame(True, index=months, columns=closes.columns)
     base = always / closes.shape[1]
     capped = bk.volatility_cap(closes, cash, sessions, always).weights
+    of_the_cap = bk.volatility_cap(closes, cash, sessions, held).weights
+    names = months.tz_localize(None).to_period("M")
     accounts = {"rule": rule, "rule_x2": account(weights, rate=2 * rate),
                 "basket": account(base, rate=rate), "capped_basket": account(capped, rate=rate)}
     basket = accounts["basket"]
@@ -426,4 +445,6 @@ def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, ses
         n_trials=n_trials, dsr_by_n=dsr, shift_sharpes=shift_sharpes,
         undefined_shifts=int(shift_sharpes.isna().sum()), year_check=year, later_start=graded[start],
         later_years=bk.years_covered(graded[start:]), equal_risk=risk, alarm=alarm_dates(rule.balances),
-        drawdown_range=drawdown_range(monthly_returns(rule.balances, months), seeds["seed_range"]))
+        drawdown_range=drawdown_range(monthly_returns(rule.balances, months), seeds["seed_range"]),
+        rate=float(rate), **seeds, first_month=names[0], last_month=names[-1],
+        weights_are_capped=bool((np.abs(weights.to_numpy() - of_the_cap.to_numpy()) <= WEIGHTS_TOLERANCE).all()))

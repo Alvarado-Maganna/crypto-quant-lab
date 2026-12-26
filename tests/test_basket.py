@@ -498,6 +498,15 @@ def test_excess_sharpe_refuses_missing_or_constant_returns():
         bk.excess_sharpe(pd.Series([0.0, 0.0, 0.0]))
 
 
+def test_only_rounding_noise_is_taken_as_a_deviation_of_0():
+    """Returns m + a and m - a: the deviation is a x sqrt(4 / 3). SIGMA_ZERO is 1e-12."""
+    def returns(a):
+        return pd.Series([3 * a, a, 3 * a, a])                                 # m = 2a
+    assert bk.excess_sharpe(returns(2e-12)) == pytest.approx(2 / np.sqrt(4 / 3) * np.sqrt(252), rel=1e-9)
+    with pytest.raises(ValueError, match="undefined"):
+        bk.excess_sharpe(returns(5e-13))
+
+
 def test_worst_drawdown_includes_the_starting_balance_and_the_interest():
     days = utc("2007-02-28", "2007-03-01", "2007-03-02")
     acc = bk.run_account(pd.DataFrame({"A": [100.0, 80, 90]}, index=days), pd.DataFrame({"A": [100.0]}, index=days[1:2]),
