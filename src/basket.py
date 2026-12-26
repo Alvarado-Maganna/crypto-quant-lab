@@ -48,6 +48,7 @@ class Account:
     excess: pd.Series                # returns minus the cash return of the same session
     paid: pd.Series                  # fraction of the account paid at each monthly open
     drifted: pd.DataFrame            # weights at each monthly open just before trading (the first row is 0)
+    costs: pd.Series                 # the same payment as ``paid``, in USD
 
 
 @dataclass(frozen=True)
@@ -284,7 +285,7 @@ def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weig
     first = starts[0]
     balance = np.empty(len(sessions) - first + 1)
     balance[0] = INITIAL
-    paid, drifted = np.empty(len(starts)), np.empty_like(target)
+    paid, costs, drifted = np.empty(len(starts)), np.empty(len(starts)), np.empty_like(target)
     holdings, money = np.zeros(len(markets)), INITIAL                      # USD in each market, USD in cash
     ends = np.append(starts[1:], len(sessions))
     for m, (start, end) in enumerate(zip(starts, ends)):
@@ -296,6 +297,7 @@ def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weig
         paid[m] = given[m] if rate is None else rate * np.abs(target[m] - drifted[m]).sum()
         if not 0 <= paid[m] < 1:                                           # also catches NaN
             raise ValueError(f"the fraction paid on {sessions[start]:%Y-%m-%d} is not between 0 and 1")
+        costs[m] = value * paid[m]
         left = value * (1 - paid[m])
         holdings, money = left * target[m], left * (1 - target[m].sum())
         # The closes of the month: nothing is traded, each part grows on its own
@@ -311,7 +313,8 @@ def run_account(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, weig
                    returns=pd.Series(returns, index=graded, name="return"),
                    excess=pd.Series(returns - interest[first:], index=graded, name="excess"),
                    paid=pd.Series(paid, index=sessions[starts], name="paid"),
-                   drifted=pd.DataFrame(drifted, index=sessions[starts], columns=markets))
+                   drifted=pd.DataFrame(drifted, index=sessions[starts], columns=markets),
+                   costs=pd.Series(costs, index=sessions[starts], name="costs"))
 
 
 # --- Metrics (BK8) --------------------------------------------------------------------------------------
