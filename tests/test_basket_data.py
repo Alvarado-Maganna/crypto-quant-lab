@@ -6,10 +6,13 @@ The invented market has flat prices, so the adjusted ones can be worked out by h
 - SPY closes at 200 and opens at 202 until a 2-for-1 split on 2010-06-01, and then at 100 and 101. On 2015-03-16 it pays 5 USD
   after a close of 100. Factors: 1 from that day on; 0.95 = 1 - 5/100 before it; 0.95 / 2 = 0.475 before the split.
 - The other funds have no events: closes 11, 12, ... and opens 0.5 above, in the order of the funds.
+
+Those tables are written by hand. Section d uses the ones that the audit itself writes, from the invented funds of its tests.
 """
 import ast
 import hashlib
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +25,13 @@ from src import fund_audit as fa
 from src.validation import HoldoutViolation
 
 REPO = Path(__file__).resolve().parents[1]
+if str(REPO / "scripts") not in sys.path:
+    sys.path.insert(0, str(REPO / "scripts"))
+
+import run_phase8_m1_audit as ra  # noqa: E402
+from fund_fakes import loop_adjusted, make_rate  # noqa: E402
+from test_fund_audit import ALL_ISSUER, BASE, all_funds, fresh  # noqa: E402
+
 FUNDS = ["SPY", "EFA", "EEM", "VNQ", "IEF", "GLD", "DBC"]
 FIRST = "2006-02-28"
 DAYS = fa.expected_sessions()
@@ -392,7 +402,97 @@ def test_a_bad_first_session_is_refused(place, first, message):
 
 
 # =========================================================================================================
-# d) No one here opens the real data
+# d) From the audit to the account: the files that the audit writes, not tables written by hand
+# =========================================================================================================
+
+SPY_CLOSE = ts("2007-12-28")         # before the split of SPY, and not the first session of a month: only its close is used
+EFA_BOTH = ts("2012-05-01")          # a first session of the month: the close and the open that trades
+GLD_OPEN = ts("2015-04-01")          # another one: only the open
+
+
+@pytest.fixture(scope="module")
+def audited(tmp_path_factory):
+    """``(what the loader returns, final prices of the audit, report)``. Three days need Yahoo: Tiingo has no row for SPY and
+    EFA on two of them, and an open of GLD above the high of its day."""
+    changed = {f: fresh(f) for f in ("SPY", "EFA", "GLD")}
+    changed["SPY"]["tiingo"] = changed["SPY"]["tiingo"].drop(SPY_CLOSE)
+    changed["EFA"]["tiingo"] = changed["EFA"]["tiingo"].drop(EFA_BOTH)
+    gld = changed["GLD"]["tiingo"]
+    gld.loc[GLD_OPEN, "open"] = round(gld.at[GLD_OPEN, "high"] * 1.03, 2)
+    rate = make_rate()
+    report, final = fa.audit_all(all_funds(**changed), rate, ALL_ISSUER)
+    assert report["passes"], report["stops"]
+
+    p = Place(tmp_path_factory.mktemp("audited"))
+    for old in p.audited.iterdir():
+        old.unlink()
+    for name, blob in ra.as_files(final).items():
+        (p.audited / name).write_bytes(blob)
+    rate.to_frame("rate").to_parquet(p.rate)
+    p.run["passes"], p.run["audited_files"] = report["passes"], {x.name: sha256(x) for x in p.audited.iterdir()}
+    for record in (p.run["download"], p.download):
+        record["files"][p.rate.name]["sha256"] = sha256(p.rate)
+    p.seal()
+    return p.load(), {f: x["prices"] for f, x in final.items()}, report
+
+
+def test_the_planted_days_come_from_the_other_source(audited):
+    """The audit used Yahoo where it was planted and nowhere else, and SPY got its units before the split back."""
+    _, prices, _ = audited
+    for field, planted in (("close", {("SPY", SPY_CLOSE), ("EFA", EFA_BOTH)}),
+                           ("open", {("SPY", SPY_CLOSE), ("EFA", EFA_BOTH), ("GLD", GLD_OPEN)})):
+        assert {(f, d) for f in FUNDS for d in prices[f].index[prices[f][f"{field}_source"] == "yahoo"]} == planted
+        for f, d in planted:
+            units = 2.0 if f == "SPY" else 1.0
+            assert prices[f].at[d, field] == pytest.approx(BASE[f]["yahoo"].at[d, field] * units, rel=1e-12)
+
+
+@pytest.mark.parametrize("fund", FUNDS)
+def test_the_audited_closes_match_a_plain_loop(audited, fund):
+    data, prices, _ = audited
+    expected = loop_adjusted(prices[fund]["close"], BASE[fund]["events"])
+    expected = expected[expected.index >= ts(FIRST)]
+    assert data.sessions[0] == ts(FIRST) and data.closes.index.equals(expected.index)
+    np.testing.assert_allclose(data.closes[fund], expected, rtol=1e-12, atol=0)
+
+
+@pytest.mark.parametrize("fund", FUNDS)
+def test_the_audited_opens_are_those_of_the_audit_by_their_factor(audited, fund):
+    data, prices, _ = audited
+    table = prices[fund].loc[TRADES]
+    factor = (loop_adjusted(prices[fund]["close"], BASE[fund]["events"]) / prices[fund]["close"]).loc[TRADES]
+    assert data.opens.index.equals(TRADES)
+    np.testing.assert_allclose(data.opens[fund], table["open"] * table["factor"], rtol=1e-12, atol=0)
+    np.testing.assert_allclose(data.opens[fund], table["open"] * factor, rtol=1e-12, atol=0)
+
+
+def test_the_sources_are_those_of_the_audit(audited):
+    data, prices, report = audited
+    for f in FUNDS:
+        table = prices[f][prices[f].index >= ts(FIRST)]
+        for counts, sources in ((data.close_sources, table["close_source"]), (data.open_sources, table.loc[TRADES, "open_source"])):
+            assert counts.loc[f].to_dict() == {s: int((sources == s).sum()) for s in ("tiingo", "yahoo")}
+    assert data.close_sources["yahoo"].to_dict() == {f: int(f in ("SPY", "EFA")) for f in FUNDS}
+    assert data.open_sources["yahoo"].to_dict() == {f: int(f in ("EFA", "GLD")) for f in FUNDS}
+    assert {f: report["funds"][f]["replaced_days"] for f in ("SPY", "EFA")} == {"SPY": ["2007-12-28"], "EFA": ["2012-05-01"]}
+
+
+def test_what_the_audit_wrote_goes_through_the_rule_the_cap_and_the_account(audited):
+    data, _, _ = audited
+    held = bk.trend_signal(data.closes, data.cash, data.sessions, "2007-03")
+    capped = bk.volatility_cap(data.closes, data.cash, data.sessions, held)
+    account = bk.run_account(data.closes, data.opens, data.cash, capped.weights, data.sessions, rate=0.0034)
+    assert held.index.equals(data.opens.index) and list(held.columns) == FUNDS and len(account.paid) == 225
+    assert held.any().all() and not held.all().any()                 # every fund enters and leaves
+    # Seven independent funds are too calm together for the cap to cut, so here it is only checked that it can be measured
+    assert np.isfinite(capped.volatility).all() and (capped.volatility[held.any(axis=1)] > 0).all()
+    assert np.isfinite(capped.factor).all() and (account.paid > 0).any()
+    assert len(account.balances) == len(data.sessions[data.sessions >= TRADES[0]]) + 1
+    assert np.isfinite(account.balances).all() and (account.balances > 0).all()
+
+
+# =========================================================================================================
+# e) No one here opens the real data
 # =========================================================================================================
 
 def test_no_test_and_no_script_gives_the_loader_the_real_data():
