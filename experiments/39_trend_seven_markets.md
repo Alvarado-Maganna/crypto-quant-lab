@@ -13,7 +13,7 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
 - **Protocol version:** v2.0 (section 13 governs)
 - **Title:** E1 · Trend in seven markets
 - **Date created:** 2026-12-26
-- **Status:** draft
+- **Status:** sealed 2026-12-27 (seal 1)
 - **Related notebook(s):** `notebooks/39_trend_count.ipynb` (count only); `notebooks/39_trend_seven_markets.ipynb` (run)
 - **Branch / PR:** `feat/phase-8-m4-e1`
 - **Governed by** (sha256 of the Git blob). If this card differs from them, they win:
