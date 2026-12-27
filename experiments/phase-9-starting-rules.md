@@ -8,26 +8,37 @@ plan takes them in and is sealed with them before the search starts.
 
 **Studied, not adopted.** Today every strategy has to earn its label alone, and a team of modest strategies that differ from each other can be
 easier to recognize than any of its members. The first module of Phase 9 measures, with invented data only, how many good teams a team
-grade recognizes and how many without skill it lets through. Nothing is graded this way on real data until the study is reviewed and
-the owner approves it. The door for a single strategy stays as it is. Four locks hold whatever the study says:
+grade recognizes and how many without skill it lets through. Nothing is graded this way on real data until the study is reviewed, the
+owner approves it, and a new protocol version defines the grade, with its trials (protocol 5.5). The door for a single strategy stays as it is. Four locks hold whatever the study says:
 
 1. Members and weights are written before the run, chosen by reason, by published evidence and for being different.
-2. Nobody enters because it already won on the same history. Card 39 does not come back.
+2. No rule that the lab already ran on the same history enters, whatever its label or the reason given, and neither does the same rule with other settings.
+   Card 39 does not come back.
 3. The team must beat its own basket, always held, at equal risk.
-4. The contribution of each member is reported, and no member changes after the result.
+4. The contribution of each member is reported, and no member changes after the result. The study proposes, before any real data, how many trials a
+   team adds. Until a protocol version fixes it, the team adds 1 and each member whose own result is shown adds 1.
 
 The study must include markets that pay well without any skill, crises in which everything falls together, returns with fat tails, members of
-different kinds, and teams in which some members have no edge. False passes stay at 5 % or less in every world without skill.
+different kinds, and teams in which some members have no edge. The upper end of the 95 % interval of the false passes stays at 5 % or less in
+every world without skill. This is stricter than the study of Phase 8, which used the point estimate.
 
 ## R2. Can the bar see it? The 50 % rule
 
-Before an idea spends a trial, a rehearsal with invented data asks how often the bar would recognize it with the years of data that exist.
+Before an idea is run on real data, a rehearsal with invented data asks how often the bar would recognize it with the years of data that exist.
 **Below 50 %, the idea is not run:** it waits on the bench, with its history unspent, until there are more years, more markets or a team
 that may take it (R1).
 
 - **When:** for finalists only, once their published results have been read and counted (R3, step 2).
-- **Assumed edge:** the published advantage of the rule **over its own basket, reduced by 60 %**. Not the total Sharpe ratio. The reduction is used
-  only in this rehearsal; nothing is taken from a real result.
+- **What the rehearsal gives:** the smallest advantage over the basket that the bar recognizes at least 50 % of the time. It tries a fixed grid of assumed
+  advantages, written in the plan before any published result of Phase 9 is read.
+- **What it is compared with:** the published advantage of the rule **over its own basket, reduced by 60 %**; not its total Sharpe ratio. The idea
+  goes on only if this number is at least the one of the rehearsal. It is never a parameter of the study (protocol 5.1), and no result of the lab is
+  ever reduced.
+- **Fixed for every idea, in the plan:** "recognize" means the label "indications" or "pass" under the protocol in force, with N = the counter after
+  the card. The advantage is a difference of yearly excess Sharpe ratios. The invented markets have the same settings for every idea; only the years of data
+  and the number and kind of markets are those of the idea. There is one rehearsal per idea, and it is not repeated with other settings.
+- **If the study does not give the advantage against its own basket,** the plan says how to work it out from what studies usually report. Without a
+  way written there, the idea waits.
 - Why 60 %: McLean and Pontiff (Journal of Finance, 2016) report, for 97 predictors of stock returns, portfolio returns 26 % lower out of
   sample and 58 % lower after publication. Read in the abstract, not verified here. Those portfolios are long-short, so it is a guide.
 - The 50 % is a judgement of the owner, not a measurement.
@@ -35,19 +46,23 @@ that may take it (R1).
 
 ## R3. Filter first, scoreboard later
 
-How published results count from now on. It completes protocol 5.2.f and PF6, which only say how a counter opens.
+How published results count from now on. Protocol 5.2.f and PF6 say how a counter opens. For later readings, 5.1 taken literally leans towards counting
+them, and this rule settles it that way.
 
 1. **Blind filter.** A helper reads each study and hands over only the exact rule, who pays and why, the years and kind of data, the costs, and how
    it differs from the others. It leaves out every figure or phrase about how much the rule earned. Whoever chooses sees nothing else. An idea
-   dropped here adds 0.
+   dropped here adds 0. **The helper does not choose:** it hands over every study it read that has an exact rule, and a list of the ones it left out with the
+   reason, which can never be the result. The searches and both lists are saved in the repository.
 2. **Results of finalists only.** Each published rule whose result is read adds 1 to the counter of its return stream, chosen or not, before any card
-   is sealed. Once per rule, whatever the source, the window or the funds, as in the sealed list of Phase 8.
+   is sealed. They are part of the N of the DSR of every card sealed after that. Once per rule, whatever the source, the window or the funds, as in the sealed list of Phase 8.
 3. **Accidents count.** A result seen without looking for it adds 1 too. In doubt, it adds. There is no exception like OE1 of card 39.
+   The 4 doubtful results of OE1 came before this rule and are not added by it; a Phase 9 card on that counter also reports its DSR with them.
 4. Long-short results are listed and not counted, except those that use the same signal as the candidate (PF6).
 
 ## R4. Signals to review the course
 
-Each one asks for a **review**; none changes a rule by itself. Their numbers move only at the close of a phase.
+Each one asks for a **review**; none changes a rule by itself. The numbers of this table may be changed only at the close of a phase. A review never
+changes the bar: that needs protocol 5.5. The streak starts at 0 with the first card of Phase 9, and cards that did not run do not count.
 
 | Signal | When | What is reviewed |
 |---|---|---|
@@ -58,5 +73,5 @@ Each one asks for a **review**; none changes a rule by itself. Their numbers mov
 
 ## R5. Who starts a run
 
-In `CLAUDE.md`, "Running things on this machine", from the merge of this change. In short: a run with real data needs the owner's yes, typed by
-the owner in Claude Code, for that card and that commit. If this line and `CLAUDE.md` differ, `CLAUDE.md` wins.
+In `CLAUDE.md`, "Running things on this machine", from the merge of this change. In short: the run of a card with real data needs the owner's
+yes, written in Claude Code as a message of its own, for that card and that commit; any other run that reads real data needs a yes too. If this line and `CLAUDE.md` differ, `CLAUDE.md` wins.

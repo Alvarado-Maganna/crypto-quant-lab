@@ -2,7 +2,7 @@
 
 > Closed: 2026-12-27 (phase-close PR). Protocol v2.0 (`docs/evaluation-protocol.md`, sha256 `8098a365cfdfe32d9425a86ea24f704288b25814e613226ed861424cb3f3d572`); plan = `experiments/phase-8-plan.md` (`8d6b522b3ae6b803dfd9272399fd481f277f28146ab3fe7b4e59be4e550c9d19`); sealed list = `experiments/phase-8-sealed-list.md` (`77e2fea5800c3872b6f83f254a3af9880adc103ef3c5ec4f6bce2e03880ffaf2`). None was edited after its merge.
 >
-> Labels: MEASURED on real data (card 39 only), SYNTHETIC (invented prices), DERIVED, ASSUMED. Figures are copied from the files of the repository, not computed again. Nothing is regraded.
+> Labels: MEASURED on real data (card 39 only: simulated accounts on real prices), SYNTHETIC (invented prices), DERIVED, ASSUMED. Figures are copied from the files of the repository, not computed again. Nothing is regraded.
 
 ## 1. Question and answer
 
@@ -18,7 +18,8 @@ following has no value (section 4).
 |---|---|---|---|---|---|
 | 39 | E1, trend in seven markets, monthly, cap of 10 % on volatility | 2007-03 to 2025-11, 18.76 years | refuted; mixed: yes | nothing (DSR ≤ 0.481, N = 19) | DSR ≥ 0.80; percentile ≥ 90 (it had 88.1); Sharpe above the basket from 2013 on |
 
-Accounts of 1,000 U.S. dollars, costs × 1 (`experiments/39_trend_seven_markets.md`, 7b and 7c):
+Simulated accounts of 1,000 U.S. dollars on real prices (MEASURED), net of ASSUMED costs × 1; errors and DSR are DERIVED
+(`experiments/39_trend_seven_markets.md`, 7b and 7c):
 
 | | E1 | Basket, always held | Basket with the cap, no signal |
 |---|---|---|---|
@@ -29,7 +30,7 @@ Accounts of 1,000 U.S. dollars, costs × 1 (`experiments/39_trend_seven_markets.
 From 2013 on, the excess Sharpe ratio is 0.380 for E1 and 0.449 for the basket.
 
 **Trial counters:** directional BTC ≥ 67 → **68**; directional ETH ≥ 13 → **14**; BTCUSDT delta-neutral carry ≥ 2 → **3** (protocol v2.0, +1 each).
-Traditional markets, long only: opened at ≥ 18, 19 with card 39, and **≥ 22** after adding the 3 published results of OE1.
+Traditional markets, long only: opened at ≥ 18, ≥ 19 with card 39, and **≥ 22** after adding the 3 published results of OE1.
 
 **Holdout:** never opened, and there is no exception. That of card 39 stays closed for good. Accidental looks at some prices are declared in
 `experiments/holdout-log.md`; they are not openings.
@@ -38,8 +39,8 @@ Traditional markets, long only: opened at ≥ 18, 19 with card 39, and **≥ 22*
 
 | Block | Data | Result | Where |
 |---|---|---|---|
-| M0 and M0a · Rules and bar | SYNTHETIC | Protocol v2.0 for baskets. The bar recognizes 40.42 % of the good rules of its reference world and lets through at most 4.74 % without skill | `experiments/phase-8-m0a-results.md` |
-| M1 · Data | real, no rule computed | Seven funds and the Treasury bill rate, audited up to 2025-11-28 | `experiments/phase-8-m1-audit/report.md` |
+| M0 and M0a · Rules and bar | SYNTHETIC | Protocol v2.0 for baskets. In the study (N = 13, costs of 0.29 %) the bar recognized 40.42 % of the good rules of its reference world and let through up to 4.74 % without skill (point estimate; upper end of the interval 5.17 %). The final bar is stricter | `experiments/phase-8-m0a-results.md` |
+| M1 · Data | real, no rule computed | Seven funds and the Treasury bill rate, audited up to 2025-11-28, with the limits of section 5 | `experiments/phase-8-m1-audit/report.md` |
 | M2 · Engine | SYNTHETIC | Account, rule, grade and the only door to the audited prices | `docs/backtester.md`, section 14 |
 | M4 · E1 | real | "nothing" (section 2) | `experiments/39_trend_seven_markets.md` |
 | M7 · Paper | — | Not done: it needed "indications" | plan, section 5 |
@@ -49,25 +50,28 @@ done**: it is reading only, and it stays pending.
 
 ## 4. What was learned
 
-- **E1 fell much less and earned less.** Most of its case rests on few large crises. Its advantage in Sharpe over the basket, 0.040, is small next to
-  the errors of both, about 0.23.
+- **E1 fell much less and earned less.** The window has few large crises, so the smaller drawdown rests on few cases. How much of the result comes from
+  them was not measured. Its advantage in Sharpe over the basket, 0.040, is small next to the errors of both, about 0.23. That is a rough guide: the error of
+  the difference was not computed. The rule was above the basket in 58.4 % of the bootstrap samples.
 - **"Nothing" says little about a modest rule.** Even in the easier study, about 6 of 10 good rules of the reference world were missed.
 - **There is a gap between the goal and the bar.** The lab looks for a team of modest strategies, and each one has to pass alone.
 - **Lowering the bar is not the way out:** it lets in more rules without skill. More years and more different bets are the candidates, and Phase 9 has to
   measure them.
-- **The rehearsal pays.** It found a missing package that would have stopped the real run after the first result was on screen.
+- **The rehearsal pays.** It found a missing package before the real run.
 
 ## 5. What we got wrong or did late
 
 None of these changes a label, a number or a counter.
 
-- **M1 took more than twice its estimate,** with 11 reviews and 12 addenda: the first rules had gaps. M2 and M4 fixed beforehand which findings stop a step.
-- **Two statements of card 39 were wrong or missing in its first draft,** because they were copied from a summary and not from the sealed files. The
-  reviewer found them before the seal.
+- **M1 took more than twice its estimate** (log of the owner, outside the repository), with 11 reviews and 12 addenda: the first rules had gaps. M2 and M4 fixed beforehand which findings stop a step.
+- **All seven funds failed the first audit of M1.** They passed with a third witness, under less strict rules decided knowing that they had failed. 126 closes
+  and 19 first opens come from Yahoo (card 39, section 3).
+- **The first draft of card 39 had one wrong statement and lacked three others of the sealed files.** The reviewer found them, and eight texts were corrected or
+  added before the seal.
 - **Card 39 does not pass the report checklist of the protocol:** raw kurtosis is not shown and the resizes are not reported apart. The next basket
   card has to show both.
-- **No rule said how published results count once a counter is open.** It was settled for E1 only (OE1), with the reading more favourable to E1.
-  From now on: R3 of `experiments/phase-9-starting-rules.md`.
+- **The protocol did not say clearly how published results count once a counter is open.** 5.1, taken literally, leans towards counting them. For E1 the owner
+  chose the reading more favourable to it (OE1), and the card says so. From now on: R3 of `experiments/phase-9-starting-rules.md`.
 
 ## 6. What Phase 9 receives
 
@@ -75,7 +79,7 @@ None of these changes a label, a number or a counter.
 - **Order:** the study of the team with invented data first; then the search for ideas, without a quota: those that meet the filter go on, be it none or ten.
 - **Tools:** the basket engine and its grade, the audited prices, the study of the bar, and a launcher with its two logs (`scripts/run_phase8_m4.py`) to copy.
 - **An idea seen after the result:** trend as protection in large crises. This history cannot test it. It needs its own yardstick and its own trial.
-- **Pending:** a backup of `data/` (the Phase 8 downloads cannot be repeated), the audit of old verdicts, and commands to seal, count and run.
+- **Pending:** a backup of `data/` (the audit rules do not allow the Phase 8 downloads to be repeated), the audit of old verdicts, and commands to seal, count and run.
 
 The plan of Phase 9 is not written. Nothing here is a commitment.
 
