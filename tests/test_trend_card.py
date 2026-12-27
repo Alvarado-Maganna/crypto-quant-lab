@@ -4,22 +4,32 @@ Invented prices only, on the real calendar of sessions. No test here loads a pri
 reading the notebooks, how they call it.
 """
 import ast
+import importlib.metadata as metadata
 import inspect
+import io
 import json
 import re
+import sys
+import warnings
 from dataclasses import fields, replace
 from pathlib import Path
+from types import SimpleNamespace
 
-import numpy as np
-import pandas as pd
-import pytest
+import matplotlib
 
-from src import basket as bk
-from src import basket_grade as bg
-from src import fund_audit as fa
-from src import seal_check
-from src import trend_card as tc
-from src.basket_data import BasketData
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import pytest  # noqa: E402
+from packaging.requirements import Requirement  # noqa: E402  (a dependency of matplotlib and pytest)
+
+from src import basket as bk  # noqa: E402
+from src import basket_grade as bg  # noqa: E402
+from src import fund_audit as fa  # noqa: E402
+from src import seal_check  # noqa: E402
+from src import trend_card as tc  # noqa: E402
+from src.basket_data import BasketData  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 # Sections 0-5 only: the sealed part. What is written later in sections 6-9 must not change these tests
@@ -39,22 +49,29 @@ def sources(yahoo, total):
     return table
 
 
-def invented(seed=5, moving=True):
-    """Seven invented markets on the real sessions. They share calm and turbulent years. Flat prices if not ``moving``."""
-    calendar = fa.expected_sessions()
-    days = calendar[calendar >= tc.FIRST_SESSION]
-    firsts = fa.month_edges(calendar)[0]
+DAYS = fa.expected_sessions()[fa.expected_sessions() >= tc.FIRST_SESSION]
+
+
+def from_returns(r, rng, gap=0.002):
+    """The data of seven markets from their daily log returns, one row per session."""
+    days, n = DAYS, len(DAYS)
+    firsts = fa.month_edges(fa.expected_sessions())[0]
     trades = firsts[firsts >= tc.FIRST_MONTH]
-    rng = np.random.default_rng(seed)
-    n = len(days)
-    regime = rng.integers(0, 4, n // 250 + 1).repeat(250)[:n]
-    drift, vol = np.array([0.0010, 0.0003, 0.0002, -0.0012])[regime], np.array([0.004, 0.006, 0.012, 0.02])[regime]
-    r = drift[:, None] + vol[:, None] * rng.standard_normal((n, 1)) + 0.006 * rng.standard_normal((n, 7))
-    closes = pd.DataFrame(100 * np.exp(np.cumsum(r * moving, axis=0)), index=days, columns=FUNDS)
-    opens = closes.shift(1).loc[trades] * (1 + 0.002 * moving * rng.standard_normal((len(trades), 7)))
+    closes = pd.DataFrame(100 * np.exp(np.cumsum(r, axis=0)), index=days, columns=FUNDS)
+    opens = closes.shift(1).loc[trades] * (1 + gap * rng.standard_normal((len(trades), 7)))
     cash = pd.Series(0.02 * (days[1:] - days[:-1]).days.to_numpy() / 365, index=days[1:])
     return BasketData(sessions=days, closes=closes, opens=opens, cash=cash,
                       close_sources=sources(tc.MAX_YAHOO_CLOSES, n), open_sources=sources(tc.YAHOO_OPENS, len(trades)))
+
+
+def invented(seed=5, moving=True):
+    """Seven invented markets on the real sessions. They share calm and turbulent years. Flat prices if not ``moving``."""
+    rng = np.random.default_rng(seed)
+    n = len(DAYS)
+    regime = rng.integers(0, 4, n // 250 + 1).repeat(250)[:n]
+    drift, vol = np.array([0.0010, 0.0003, 0.0002, -0.0012])[regime], np.array([0.004, 0.006, 0.012, 0.02])[regime]
+    r = drift[:, None] + vol[:, None] * rng.standard_normal((n, 1)) + 0.006 * rng.standard_normal((n, 7))
+    return from_returns(r * moving, rng, gap=0.002 * moving)
 
 
 @pytest.fixture(scope="module")
@@ -369,3 +386,114 @@ def test_the_run_notebook_shows_no_fund():
 def test_the_grade_keeps_no_table_by_fund_but_the_drifted_weights():
     """If the grade gains another table, the test above must learn its name."""
     assert {f.name for f in fields(bk.Account)} == {"balances", "returns", "excess", "paid", "drifted", "costs"}
+
+
+def test_an_attempt_of_the_count_is_a_start_line():
+    """The line "counts shown" of an earlier seal also names its attempt, and it is not one more."""
+    line = next(x for x in code_of(COUNT_NB)[2].splitlines() if x.startswith("ATTEMPT = "))
+    start = "2026-01-01 00:00:00 UTC | attempt {} | HEAD " + "a" * 40 + " | seal 1 " + "b" * 40 + "\n"
+    shown = "2026-01-01 00:00:09 UTC | counts shown | seal 1 | attempt 2\n"
+    for history, expected in (("", 1), (start.format(1), 2), (start.format(1) + start.format(2) + shown, 3)):
+        space = {"re": re, "history": history}
+        exec(line, space)
+        assert space["ATTEMPT"] == expected
+
+
+# =========================================================================================================
+# e) The cells that show the result work with very different results
+# =========================================================================================================
+
+def world(kind):
+    """Daily log returns of seven invented markets."""
+    n, rng = len(DAYS), np.random.default_rng(3939)
+    noise, common = rng.standard_normal((n, 7)), rng.standard_normal((n, 1))
+    if kind == "common":
+        return invented()
+    if kind == "calm rise":
+        r = 0.0006 + 0.001 * noise
+    elif kind == "fall":                                             # it rises, breaks in one day and never comes back
+        r = np.where(np.arange(n)[:, None] < 1500, 0.0006, -0.0004) + 0.003 * noise
+        r[1500] = np.log(0.5)
+    elif kind == "wild":
+        r = 0.0004 + 0.05 * common + 0.03 * noise
+    elif kind == "crashes":                                          # three crashes, and no time to recover from the last one
+        r = 0.0012 + 0.002 * noise
+        r[[1000, 2700, 4700]] = np.log(0.55)
+    else:                                                            # "flat": never held, no Sharpe ratio is defined
+        r = 0 * noise
+    return from_returns(r, rng, gap=0 if kind == "flat" else 0.002)
+
+
+def packages_of_the_requirements():
+    """Every package of ``requirements.txt`` and what those need on this machine, without optional extras."""
+    todo = [Requirement(x.split("#")[0]) for x in (REPO / "requirements.txt").read_text(encoding="utf-8").splitlines()
+            if x.split("#")[0].strip()]
+    done = set()
+    while todo:
+        name = re.sub(r"[-_.]+", "-", todo.pop().name).lower()
+        if name in done:
+            continue
+        done.add(name)
+        todo += [r for r in map(Requirement, metadata.requires(name) or []) if not r.marker or r.marker.evaluate({"extra": ""})]
+    return done
+
+
+@pytest.fixture
+def only_requirements(monkeypatch):
+    """Importing a package that ``requirements.txt`` does not bring fails, even if it is installed here."""
+    allowed = packages_of_the_requirements()
+    for module, owners in metadata.packages_distributions().items():
+        if not {re.sub(r"[-_.]+", "-", o).lower() for o in owners} & allowed:
+            monkeypatch.setitem(sys.modules, module, None)
+    monkeypatch.setitem(sys.modules, "jinja2", None)                 # what broke the first rehearsal
+
+
+def show_everything(result, capsys):
+    """Runs, as they are written, the cells after the one that grades. Returns ``(text and tables shown, figures drawn)``."""
+    cells = code_of(RUN_NB)
+    graded = next(i for i, n in calls(cells) if ast.unparse(n.func) == "tc.grade")
+    tables, figures, logged = [], [], []
+
+    def display(x):
+        tables.extend([repr(x), x._repr_html_()])                    # the two forms that the notebook keeps
+
+    def show():
+        fig = plt.gcf()
+        fig.savefig(io.BytesIO(), format="png")
+        figures.append([t.get_text() for t in fig.findobj(matplotlib.text.Text)])
+        plt.close(fig)
+    space = {"result": result, "display": display, "log": logged.append, "ATTEMPT": 1, "HEAD": "a" * 40, "pd": pd, "np": np,
+             "plt": SimpleNamespace(**{**vars(plt), "show": show}), "now_utc": lambda: "now", "START_STAMP": "before"}
+    capsys.readouterr()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")                               # a warning would also be kept in the notebook
+        for text in cells[graded + 1:]:
+            exec(compile(text, "<cell of the run notebook>", "exec"), space)
+    assert logged == [f"result shown | attempt 1 | HEAD {'a' * 40}"]
+    return "\n".join([capsys.readouterr().out, *tables, *(" ".join(f) for f in figures)]), figures
+
+
+WORLDS = {                                                           # what makes each one different from the others
+    "common": lambda g: g.label.label == "pass" and g.measured.change_months >= 30,
+    "calm rise": lambda g: g.alarm == [] and g.metrics["rule"]["max_drawdown"] < 0.02 and g.label.verdict == "inconclusive",
+    "fall": lambda g: len(g.alarm) == 1 and not g.metrics["rule"]["recovered"],
+    "wild": lambda g: g.metrics["basket"]["max_drawdown"] > 0.8 and g.metrics["rule"]["mean_total_weight"] < 0.2,
+    "crashes": lambda g: len(g.alarm) == 3 and not g.metrics["rule"]["recovered"],
+    "flat": lambda g: np.isnan(g.measured.sharpe_rule) and g.label.mixed is None and g.undefined_shifts == tc.SHIFTS,
+}
+
+
+@pytest.mark.parametrize("kind", WORLDS)
+def test_the_cells_that_show_the_result_never_fail(kind, only_requirements, capsys):
+    """A failure after "result shown" stops everything (EK8). The grade is called as in the module, without its checks, because
+    some of these markets change too little to be run."""
+    data = world(kind)
+    held = tc._held(data)
+    weights = bk.volatility_cap(data.closes, data.cash, data.sessions, held).weights
+    got = bg.grade_basket(data.closes, data.opens, data.cash, data.sessions, held, weights, later=tc.LATER, rate=tc.COST,
+                          n_trials=tc.N_TRIALS, other_n=tc.OTHER_N, seed_pass=tc.SEED_PASS, seed_interval=tc.SEED_INTERVAL,
+                          seed_range=tc.SEED_RANGE)
+    assert WORLDS[kind](got), (kind, got.label, got.alarm, got.metrics["rule"], got.metrics["basket"]["max_drawdown"])
+    text, figures = show_everything(got, capsys)
+    assert got.label.text in text and len(figures) == 1 and all(f"{d:%Y-%m-%d}" in text for d in got.alarm)
+    assert not any(re.search(rf"\b{f}\b", text) for f in FUNDS)
