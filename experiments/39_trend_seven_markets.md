@@ -251,6 +251,8 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 | "Pass": bootstrap share ≥ 0.95 | 0.584 | no |
 
 - **Label: "nothing (DSR ≤ 0.481, N = 19)". Verdict: refuted.** Mixed: yes (higher Sharpe, lower final balance). It is reported and does not decide.
+- **Next to the label (section 5a, PF7):** the capped basket without signal has an excess Sharpe ratio of **0.331**, the rule 0.426 and the basket always held 0.386. So the cap
+  alone did not raise the Sharpe ratio, and what the rule has above the capped basket comes from the signal. No test says whether these differences are more than chance.
 - For information, DSR ≤ 0.464, 0.456 and 0.427 with N = 21, 22 and 26.
 
 ### 7c. The three accounts, costs x 1
@@ -269,6 +271,8 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 | Costs (USD) | 151.63 | 36.39 | 65.22 |
 | Months with a change | 122 | 1 | 1 |
 | Mean total weight | 58.4 % | 100.0 % | 84.7 % |
+| Exposure: sessions with some market held | 98.7 % | 100.0 % | 100.0 % |
+| Hit rate | not applicable | not applicable | not applicable |
 
 ### 7d. At equal risk
 
@@ -284,7 +288,9 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 
 ### 7f. Limitations
 
-- 18.76 years with few large crises. The standard error of the Sharpe ratio, 0.233, is larger than its advantage over the basket (0.040, worked out afterwards).
+- 18.76 years with few large crises. The standard error of the Sharpe ratio of the rule is 0.233, and its advantage over the basket 0.040 (worked out
+  afterwards). This is only a rough guide: the error of the difference between two related accounts is another figure, which the run did not compute. The rule was above the
+  basket in 58.4 % of the bootstrap samples.
 - The bar misses many good rules (section 5): "nothing" is not evidence that trend following has no value.
 - Taxes, currency exchange and withholdings are not in the account. A buyer from Mexico would earn less.
 - The seven funds were chosen knowing that they survived, and published results of similar rules had been read (sections 2 and 5b).
@@ -308,14 +314,15 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
 - **Verdict:** refuted. **Label:** "nothing (DSR ≤ 0.481, N = 19)". **Firmness:** not computed for baskets. **Mixed:** yes.
-- **Reading against section 5:** the sample is sufficient, so this is a graded result. Three of the eight conditions are not met: the DSR, by far; the percentile, by little; and
-  the later window. The rule was not better than its basket from 2013 on.
+- **Reading against section 5:** the sample is sufficient, so this is a graded result. Three of the seven conditions of section 5 are not met: 2 (the DSR), by far;
+  3 (the percentile), by little; and 7 (the later window). Table 7b splits condition 1 into two rows. The rule was not better than its basket from 2013 on.
 - **Key takeaways:**
   1. 1,000 dollars became 2,259.98 with the rule and 3,096.94 with the basket always held.
-  2. Its worst drawdown was 13.89 %, against 43.48 % of the basket and 23.82 % of the capped basket without signal.
+  2. Its worst drawdown was 13.89 %, against 43.48 % of the basket and 23.82 % of the capped basket without signal. It took longer to recover from it: 1,168 days,
+     against 877 and 476.
   3. At equal risk it ended a little above the basket in the whole window (2,259.98 against 2,139.06) and below it from 2013 on (1,684.49 against 1,788.02).
   4. It beat 88.1 % of the same rule moved to other dates. The bar was 90 %.
-  5. It needed an excess Sharpe ratio of about 0.63 and had 0.426.
+  5. The DSR condition alone needed an excess Sharpe ratio of about 0.63 (section 5), and the rule had 0.426.
 - **What it does not show:** that trend following has no value, that the opposite works, or that the smaller drawdown would repeat.
 - **Next step:** no paper trading in this phase. No other window, fund, weight, cap or signal is tried on this history. The holdout of this rule stays closed for good (rule 8).
 - **No outcome authorizes real money.**
@@ -337,11 +344,18 @@ Section 13 takes the place of the items on 1,000 USDT, the walk-forward, the min
 | Costs at x 1 and x 2 | yes | 7b and 7c; at x 2 only the Sharpe ratio of the rule is shown (EK7) |
 | Metrics of the rule and the benchmarks; Sharpe with errors and intervals; PSR | yes | 7c |
 | DSR with N = the counter after, as an upper bound | yes | 7b |
-| Both V, effective N and decomposition of the search in money | not applicable | one fixed rule: there was no search among variants; V (b) is used (section 5) |
+| Effective N | yes | 1: one fixed variant, so the counter is used without adjustment (5.3.f) |
+| Raw kurtosis | no | the DSR uses it (`src/basket_grade.py`), but the run did not show its value |
+| Both V and decomposition of the search in money | not applicable | one fixed rule: there was no search among variants; V (b) is used (section 5) |
+| Exposure and hit rate | yes | 7c; hit rate is "not applicable" (section 5c) |
+| Resizes not counted as round trips and reported apart | no | PF8 counts months with a change of market, not resizes; their number is not shown |
+| Inputs that are not prices, with their window | yes | the cash rate DGS3MO, section 3; checked by the loader |
+| Same days for every account, thresholds included | yes | the three accounts use the same 4,719 sessions |
+| Protocol version stated | yes | section 0 and first line |
 | Benchmarks of PF7 | yes | 7b to 7d |
 | Verdict, label and "mixed" | yes | 7b |
 | Every amount labelled | yes | section 7 |
-| Path plots and stamps | yes | sections 0 and 8 of the notebook; 7a |
+| Path plots and stamps | yes | section 8 of the notebook; its first and last code cells; 7a |
 | Findings, up to five takeaways and limitations | yes | 7, 9 and 7f |
 | Section 13 followed: excess returns, 252 days, alarm quoted from the study | yes | section 4 |
 | Bars other than 1d; pooled coins; perpetuals; synthetic-only study | not applicable | daily prices of funds |

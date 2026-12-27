@@ -142,7 +142,7 @@ Phase 7 added modules that work on invented prices only and grade no card: `src/
 `src/vol_target.py`. The signal of card 38 is in `src/h1_range.py`.
 Phase 8 added a second engine, for one account with several markets outside crypto and monthly weights: `src/basket.py` (the
 account and its rule), `src/basket_grade.py` (its grade) and `src/basket_data.py` (the only door to the audited prices). See
-[section 14](docs/backtester.md#14-baskets-of-several-markets-phase-8-m2). So far it has only run on invented data.
+[section 14](docs/backtester.md#14-baskets-of-several-markets-phase-8-m2). It ran on market prices for the first time in card 39.
 
 Verification (a verdict on the engine, not on strategies):
 
