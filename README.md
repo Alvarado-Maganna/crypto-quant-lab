@@ -117,6 +117,10 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   hold 1.007; 628.82 vs 12,594.54 USDT, and 1,355.19 for the median of random entries with the same exposure; 67
   round trips. Verdict: refuted, firm; phase label "nothing (DSR ≤ 0.002, N = 67)" — not evidence of edge
   ([card](experiments/38_range_4h.md)).
+- [39 · Trend in seven markets](notebooks/39_trend_seven_markets.ipynb): each month, hold the markets that beat cash over 12 months,
+  with a cap on volatility; stocks, bonds, real estate, gold and commodities, 2007-03 → 2025-11, one run. Key numbers: Sharpe 0.426 vs
+  0.386 for the basket always held (0.380 vs 0.449 from 2013 on); 2,260 vs 3,097 USD; worst drawdown 13.9 % vs 43.5 %. Verdict:
+  refuted; label "nothing (DSR ≤ 0.481, N = 19)" — not evidence of edge ([card](experiments/39_trend_seven_markets.md)).
 
 ## Evaluation protocol
 

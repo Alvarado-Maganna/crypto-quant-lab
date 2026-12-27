@@ -13,8 +13,10 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
 - **Protocol version:** v2.0 (section 13 governs)
 - **Title:** E1 · Trend in seven markets
 - **Date created:** 2026-12-26
-- **Status:** sealed 2026-12-27 (seal 1)
-- **Related notebook(s):** `notebooks/39_trend_count.ipynb` (count only); `notebooks/39_trend_seven_markets.ipynb` (run)
+- **Status:** sealed 2026-12-27 (seal 1); count passed; run 2026-12-27 (attempt 1) → `verdict: refuted`; `label: nothing (DSR ≤ 0.481, N = 19)`
+- **Related notebook(s):** `notebooks/39_trend_count.ipynb` (count only; made once on 2026-12-27, saved in `b5da728b36648b06d738b68f135eb010383f06b5`);
+  `notebooks/39_trend_seven_markets.ipynb` (run once on 2026-12-27, attempt 1: pre-run commit `b5da728b36648b06d738b68f135eb010383f06b5`, run commit
+  `9d504d6c0c4d358bd745ab77073c022b5de52018`)
 - **Branch / PR:** `feat/phase-8-m4-e1`
 - **Governed by** (sha256 of the Git blob). If this card differs from them, they win:
 
@@ -202,20 +204,145 @@ grade_basket(closes, opens, cash, sessions, held, weights, later="2013-01", rate
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
-| 0 | Pre-registered version | | | |
+| 0 | Pre-registered version | 2026-12-27 | sealed list; seal 1 `60a91b5` | — |
+| 1 | Run (single, attempt 1; pre-run commit `b5da728`, run commit `9d504d6`) | 2026-12-27 | M4 | 1 trial counted (result seen) |
 
-- **Total variants tried (n):**
+- **Total variants tried (n):** 1, as planned in section 5b. Counter "traditional markets, long only" after this card: **≥ 19**.
 
 ## 7. Results
 
-Pending.
+> *Blocks cherry-picking: every question gets a figure, a sample size, and an honest source label.*
+
+Every number is copied from the outputs saved in `notebooks/39_trend_seven_markets.ipynb` (run commit `9d504d6`); what is worked out afterwards says so. Figures of
+the accounts are MEASURED on simulated accounts of 1,000 U.S. dollars, net of costs that are ASSUMED. Errors, intervals, PSR, DSR, percentile and range are DERIVED.
+Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
+
+### Findings
+
+| Question | Figure | n | Measured or derived |
+|---|---|---|---|
+| Is there enough evidence of skill after 19 trials? | DSR ≤ 0.481 (needs ≥ 0.80) | 4,719 sessions | DERIVED |
+| Does the timing beat chance? | percentile 88.1 (needs ≥ 90) | 201 shifts | DERIVED |
+| Does it beat the basket at equal risk, whole window? | Sharpe 0.426 against 0.386: yes | 18.76 years | MEASURED |
+| And from 2013-01-02 on? | Sharpe 0.380 against 0.449: no | 12.92 years | MEASURED |
+| How much money? | 2,259.98 against 3,096.94 dollars | 18.76 years | MEASURED |
+| How deep did it fall? | 13.89 % against 43.48 % | daily closes | MEASURED |
+
+### 7a. Run record
+
+- **Pre-run commit:** `b5da728b36648b06d738b68f135eb010383f06b5`. **Run commit:** `9d504d6c0c4d358bd745ab77073c022b5de52018`. Between them only outputs and execution counts changed (checked by the reviewer).
+- **Stamps:** started 2026-12-27 18:21:14 UTC, ended 2026-12-27 18:21:21 UTC. Python 3.13.7, numpy 2.5.4, pandas 3.1.1. Launched by the owner.
+- **Seal check and the four checks of EK6:** passed before anything was shown.
+- **Review of the run:** `experiments/review-phase-8-m4-run-f8.md` (commit `26c2811de3deafa06a73189e8c57dc6555c4fd1c`): no blocking issue; label and verdict worked out again.
+
+### 7b. Conditions (PF9)
+
+| Condition | Measured | Met |
+|---|---|---|
+| Months with a change ≥ 30 | 122 | yes |
+| Years ≥ 10 | 18.76 | yes |
+| DSR ≥ 0.80 (N = 19) | ≤ 0.481 | **no** |
+| Percentile ≥ 90 | 88.1 | **no** |
+| Sharpe with costs x 2 > 0 | 0.352 | yes |
+| Mean without the best 12 months > 0 | 8.093e-05 a day (18 blocks, 9 months left over) | yes |
+| Sharpe above the basket, whole window | 0.426 against 0.386 | yes |
+| Sharpe above the basket, later window | 0.380 against 0.449 | **no** |
+| "Pass": DSR ≥ 0.95 | ≤ 0.481 | no |
+| "Pass": bootstrap share ≥ 0.95 | 0.584 | no |
+
+- **Label: "nothing (DSR ≤ 0.481, N = 19)". Verdict: refuted.** Mixed: yes (higher Sharpe, lower final balance). It is reported and does not decide.
+- For information, DSR ≤ 0.464, 0.456 and 0.427 with N = 21, 22 and 26.
+
+### 7c. The three accounts, costs x 1
+
+| | Rule | Basket, always held | Basket with the cap, no signal |
+|---|---|---|---|
+| Final balance (USD) | 2,259.98 | 3,096.94 | 2,256.54 |
+| CAGR | 4.44 % | 6.21 % | 4.43 % |
+| Worst drawdown | 13.89 % (231.50 USD) | 43.48 % (529.75 USD) | 23.82 % (384.77 USD) |
+| Peak to recovery | 1,168 days | 877 days | 476 days |
+| Excess Sharpe ± SE | 0.426 ± 0.233 | 0.386 ± 0.232 | 0.331 ± 0.233 |
+| 95 % interval, analytic | -0.030 to 0.882 | -0.068 to 0.841 | -0.126 to 0.789 |
+| 95 % interval, bootstrap | 0.032 to 0.848 | -0.007 to 0.821 | -0.071 to 0.779 |
+| PSR | 0.966 | 0.952 | 0.922 |
+| Sortino / Calmar | 0.585 / 0.320 | 0.541 / 0.143 | 0.450 / 0.186 |
+| Costs (USD) | 151.63 | 36.39 | 65.22 |
+| Months with a change | 122 | 1 | 1 |
+| Mean total weight | 58.4 % | 100.0 % | 84.7 % |
+
+### 7d. At equal risk
+
+| Window | Basket mixed with cash, k | Final balance, rule | Final balance, basket |
+|---|---|---|---|
+| Whole | 0.508 | 2,259.98 | 2,139.06 |
+| Later (from 2013-01-02) | 0.610 | 1,684.49 | 1,788.02 |
+
+### 7e. Alarm and range of worst drawdowns
+
+- **Alarm of 30 %, rule only:** it never sounded. The basket always held did cross 30 %.
+- **Worst drawdown over 1,000 reorderings, month-end balances:** median 10.36 %, 95th percentile 15.50 %. Real order measured in the same way: 10.41 %; at daily closes, 13.89 %.
+
+### 7f. Limitations
+
+- 18.76 years with few large crises. The standard error of the Sharpe ratio, 0.233, is larger than its advantage over the basket (0.040, worked out afterwards).
+- The bar misses many good rules (section 5): "nothing" is not evidence that trend following has no value.
+- Taxes, currency exchange and withholdings are not in the account. A buyer from Mexico would earn less.
+- The seven funds were chosen knowing that they survived, and published results of similar rules had been read (sections 2 and 5b).
+- Limits of the prices: section 3. That it was run once rests on the output and on two local logs.
 
 ## 8. Deviations (post-inspection)
 
+> *Blocks silent revisions: anything decided after seeing results is labeled, explained, and stays secondary.*
+
 | Change (post-inspection) | Reason | Effect on result |
 |---|---|---|
-| | | |
+| Section 0: Status and Related notebook(s) | after the single run (protocol 8.1.c) | none: allowed by the seal |
+
+- **Before the seal (0 trials):** eight texts of sections 2 to 5b were corrected or added after the reviews `experiments/review-phase-8-m4-f8.md` and
+  `experiments/review-phase-8-m4-check-f8.md`, with the approval of the owner. No rule, number, seed or condition changed.
+- **Idea noted after seeing the result (0 trials, nothing computed):** that a trend rule could be studied as protection in large crises. It comes from this history, so
+  this history cannot test it. It would be a new hypothesis, with its own yardstick and its own trial.
 
 ## 9. Conclusion
 
-Pending.
+> *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
+
+- **Verdict:** refuted. **Label:** "nothing (DSR ≤ 0.481, N = 19)". **Firmness:** not computed for baskets. **Mixed:** yes.
+- **Reading against section 5:** the sample is sufficient, so this is a graded result. Three of the eight conditions are not met: the DSR, by far; the percentile, by little; and
+  the later window. The rule was not better than its basket from 2013 on.
+- **Key takeaways:**
+  1. 1,000 dollars became 2,259.98 with the rule and 3,096.94 with the basket always held.
+  2. Its worst drawdown was 13.89 %, against 43.48 % of the basket and 23.82 % of the capped basket without signal.
+  3. At equal risk it ended a little above the basket in the whole window (2,259.98 against 2,139.06) and below it from 2013 on (1,684.49 against 1,788.02).
+  4. It beat 88.1 % of the same rule moved to other dates. The bar was 90 %.
+  5. It needed an excess Sharpe ratio of about 0.63 and had 0.426.
+- **What it does not show:** that trend following has no value, that the opposite works, or that the smaller drawdown would repeat.
+- **Next step:** no paper trading in this phase. No other window, fund, weight, cap or signal is tried on this history. The holdout of this rule stays closed for good (rule 8).
+- **No outcome authorizes real money.**
+
+## Report checklist (protocol v2.0, section 11)
+
+Section 13 takes the place of the items on 1,000 USDT, the walk-forward, the minimum sample, the four benchmarks and firmness.
+
+| Item | Met | Evidence |
+|---|---|---|
+| The key numbers of the previous notebook reproduce | yes | the count, 122 months, reproduced in the run |
+| No holdout or seen block loaded | yes | last session 2025-11-28; the loader refuses later dates |
+| Windows, hypothesis, parameters and seeds written before the run | yes | sections 1 to 5c, seal 1 |
+| Card sealed; later changes logged | yes | section 8 |
+| Notebook committed without outputs; pre-run and run commits cited | yes | 7a |
+| Expected changes counted from the signal alone (PF8) | yes | section 6 |
+| Counter chosen by the return stream; N before and after | yes | section 5b; `experiments/trial-counter.md` |
+| Accounts start with 1,000 U.S. dollars (PF14) | yes | 7c |
+| Costs at x 1 and x 2 | yes | 7b and 7c; at x 2 only the Sharpe ratio of the rule is shown (EK7) |
+| Metrics of the rule and the benchmarks; Sharpe with errors and intervals; PSR | yes | 7c |
+| DSR with N = the counter after, as an upper bound | yes | 7b |
+| Both V, effective N and decomposition of the search in money | not applicable | one fixed rule: there was no search among variants; V (b) is used (section 5) |
+| Benchmarks of PF7 | yes | 7b to 7d |
+| Verdict, label and "mixed" | yes | 7b |
+| Every amount labelled | yes | section 7 |
+| Path plots and stamps | yes | sections 0 and 8 of the notebook; 7a |
+| Findings, up to five takeaways and limitations | yes | 7, 9 and 7f |
+| Section 13 followed: excess returns, 252 days, alarm quoted from the study | yes | section 4 |
+| Bars other than 1d; pooled coins; perpetuals; synthetic-only study | not applicable | daily prices of funds |
+| Label "indications" or "pass" above its basket | not applicable | the label is "nothing" |
