@@ -44,6 +44,9 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
   was committed on 2026-12-24 (`0ee09fdf0aa50d64fbffc886f77c084c1bb13ac4`). The engine and the grade were written and tested before this card, with invented data only.
 - **It is not an independent idea.** Moskowitz, Ooi and Pedersen (2012) use the same 12-month signal, with shorts. Published results read
   before sealing, and a favourable one of a similar rule for 2006 to March 2025, are in the sealed list. Own relatives: cards 22, 23, 27, 33 and 36.
+- **Filter of published evidence (PF13):** E1 does not meet question 6 of the sealed list, free data of 20 years or more: it has about 18.8 graded years. The owner
+  accepted it on 2026-12-23, before any price was downloaded, choosing between these seven markets and six, without commodities, with about 20 years. The
+  author of the questions already knew part of the literature, and Git does not prove that they were written before the search.
 - **Evidence against it:** Huang and others (2020) find little predictability asset by asset; after the fall of 2008-2009 a similar rule trailed U.S.
   stocks in six of eight years. Neither was verified here.
 - **Seen by accident after the list was committed** (search extracts; no figure is written here, none was used and no rule was computed):
@@ -71,16 +74,20 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
 - **Known data issues:**
   - 126 closes and 19 first opens are from Yahoo: "a second source of unknown origin supports this price". If the witness copies a
     source, it agrees with it even when it is wrong.
-  - The third witness and its rules came **after** three funds (EEM, VNQ and DBC) had failed the first audit, and they are less strict.
+  - All seven funds failed the first audit, and 13 closes (DBC 11, VNQ 1, GLD 1) and 3 opens that trade (VNQ) were doubtful. EEM, VNQ and DBC were
+    above the limit of closes in dispute. The third witness and its rules are less strict and were decided knowing that the funds
+    had failed.
   - EEM: "The units before the split were chosen because they agree with Tiingo. An error of exactly 3 times in both sources would not be seen."
   - VNQ, 2008 and 2020: "The tolerance is taken over the total of the year. One payment can be wrong by several times what A8 allows, and two errors can cancel."
+    The check covers the total and not each payment, and a payment with the same wrong date in both sources would not be seen.
   - DBC, 2006 to 2008: payments rounded to cents; half a cent is about 1.5 % of the payment of 2008.
   - If the sources share an error, it goes unnoticed (audit rules, A12).
 - **Survivorship:** the seven funds still exist. They were chosen by class and length of history, never by return, but with today's knowledge that they lasted.
 - **In-sample / out-of-sample:** not applicable. One fixed rule; the window is graded as one period. Optimism: "not applicable (no selection: fixed rule,
-  N = 1)" (PF0). Part of the window had been seen by the literature, hence the later window.
+  N = 1)" (PF0). Part of the window had been seen by the literature, hence the later window. **The later window is not unseen either:** a later update of Faber's
+  rule covers part of it, and the favourable result of section 2 covers most of it.
 - **Holdout (protocol section 10):** not touched. Window of this rule, fixed by the commit that seals this card: **2027-01-01 to 2027-12-31**. Closed by
-  default (rule 8).
+  default (rule 8). No exception is written with this seal, so with the label "nothing" or "not evaluable" it stays closed for good.
 
 ### 3b. Exact dates
 
@@ -101,7 +108,8 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
   1. At the last close of month m, for month m + 1.
   2. A market is held if its total return from the last close of month m - 12 to that of month m is strictly above the compounded return of cash over the same sessions.
   3. Base weight 1/7 for each market held; the rest is cash.
-  4. Those weights are multiplied by min(1, 10 % / s), with s the yearly volatility (ddof 0, 252) of their daily excess returns over months m - 2, m - 1 and m.
+  4. Those weights are multiplied by min(1, 10 % / s), with s the yearly volatility (ddof 0, 252) of their daily excess returns over months m - 2, m - 1 and m,
+     holding the weights constant over those days. If s is 0, the factor is 1. No shorts and no leverage.
   5. Trades at the open of the first session of the month. Inside the month the weights drift.
 - **Code:** `basket.trend_signal`, `basket.volatility_cap`, `basket.run_account`, `basket_grade.grade_basket`; constants in `src/trend_card.py`.
 - **Timing:** decided with closes, traded at the next open (PF4). No state beyond the prices.
@@ -123,7 +131,9 @@ After the seal only Status, Related notebook(s) and sections 6-9 change (protoco
 "Refuted" means that the conditions were not met, not that trend following has no value.
 
 **Count before the run (PF8),** once, after the seal, from the signal alone: at least 10 years and 30 different months with a change. If it falls short: "not run — N5
-by design", label "not evaluable", 0 trials. The result of the count is written in section 6.
+by design", label "not evaluable", 0 trials. The result of the count is written in section 6. The count is made once. If an error that
+could change it is found, everything stops and the owner decides. Only after a new seal could it be repeated; both counts would be reported and the second
+declared not blind. It is launched with `scripts/run_notebook.py`, never in an interactive session.
 
 **Indications: every one of these,** whole window and costs x 1 unless it says otherwise:
 
@@ -166,7 +176,8 @@ by design", label "not evaluable", 0 trials. The result of the count is written 
 - **N (this experiment):** 1 if it runs, 0 if not.
 - **Counter:** "traditional markets, long only" (PF6). **Before:** ≥ 18. **After:** ≥ 19, the N of the DSR. It is a floor, so "DSR ≤ x".
 - **For information, DSR also with N = 21, 22 and 26.** 21: the sealed list, if two later results of a counted rule were counted apart. 22 and 26: 19 plus the 3 clear, or
-  the 3 clear and 4 doubtful, published long-only results read on 2026-12-25.
+  the 3 clear and 4 doubtful, published long-only results read on 2026-12-25. Every doubt together would be 28 (19 + 2 + 3 + 4), which needs a Sharpe ratio of about
+  0.67; it is not computed in the run. One more group, "portfolios against the index", could not be counted, so none of these figures is a ceiling.
 - **Declared:** N = 19 is the reading more favourable to E1. The owner decided it on 2026-12-26 because the rule was in Git before those readings. Protocol 5.1,
   taken literally, leans towards counting them. The 3 clear ones are added to the counter before any other hypothesis uses it (M4 decisions, OE1).
 
