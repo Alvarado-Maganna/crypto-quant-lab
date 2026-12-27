@@ -83,7 +83,9 @@
     "notebooks/35_f81_regression_pooled.ipynb": "01e169d4426d4f70411d4bbab9d8c0bbd33abedb7201e908d3ecef84910a282b",
     "notebooks/37_myth_kitchen.ipynb": "3d3a6f9cda1b0a12b849d082c07276b49ec8146c42859b4ed78cedf70ba849f2",
     "notebooks/38_range_4h.ipynb": "c4f1e45732f39c9ac1d540cf94c61805aa4c45fd7506e05249f41e1ec0442de3",
-    "notebooks/38_range_preflight.ipynb": "0583dca17bb062c14d3d512a10a437757ed3fc8d7e321d7f93850a8880f1c67a"
+    "notebooks/38_range_preflight.ipynb": "0583dca17bb062c14d3d512a10a437757ed3fc8d7e321d7f93850a8880f1c67a",
+    "notebooks/39_trend_count.ipynb": "db48592964719301b9e169fb8e5a32ce6a1d69891bf3a8609041b4c90efd6dde",
+    "notebooks/39_trend_seven_markets.ipynb": "2d56edccb86ecc35904dc605147e554f594abaf3c8f988642076c9d0981c0a34"
   },
   "cards": {
     "experiments/22_f41_sma20_reproduction.md": "5ed64cc16699cd4869bcff5a2ee591f2b478ed213ee5efa0bb9cba83bc47b337",
@@ -100,13 +102,14 @@
     "experiments/34_f62_extreme_funding_pooled.md": "c7ac9b7eb34c7e6d310dff7e4721cb0a577a36c338c8515ae9de184a365f2b5a",
     "experiments/35_f81_regression_pooled.md": "aa2c4ad03bada34303b1a5f9d610337b03051b513c33aadf1bd81ee5f97e1a7e",
     "experiments/36_f43_breakouts_pooled.md": "e225af47bf4cfdcbcbc3044bb5b0d07c100898490c5b6f84b3d54221b4d7fdea",
-    "experiments/38_range_4h.md": "854f2fc052f408010d77b878e8312139a3b1f476ccc7353e0bfc83f873f8901b"
+    "experiments/38_range_4h.md": "854f2fc052f408010d77b878e8312139a3b1f476ccc7353e0bfc83f873f8901b",
+    "experiments/39_trend_seven_markets.md": "a9164ba776318f4e4eb77ee35a38b258ebfdbb0e5502602d110530cabe73622a"
   },
   "append_only": {
     "experiments/holdout-log.md": "0005ad301dfce1f3446a6784e19169826ce67af7",
     "experiments/phase-7-m2-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-7-m4-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-8-m0a-results.md": "0f246976c9986072b09700227a84eb5e3a650ac7",
-    "experiments/trial-counter.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c"
+    "experiments/trial-counter.md": "69f94c695e065d1459dfc08af29b53bfcd6bfa1e"
   }
 }
