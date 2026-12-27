@@ -16,7 +16,7 @@ owner approves it, and a new protocol version defines the grade, with its trials
    Card 39 does not come back.
 3. The team must beat its own basket, always held, at equal risk.
 4. The contribution of each member is reported, and no member changes after the result. The study proposes, before any real data, how many trials a
-   team adds. Until a protocol version fixes it, the team adds 1 and each member whose own result is shown adds 1.
+   team adds. Until a protocol version fixes it, the team adds 1 and each member whose own result or contribution is shown adds 1.
 
 The study must include markets that pay well without any skill, crises in which everything falls together, returns with fat tails, members of
 different kinds, and teams in which some members have no edge. The upper end of the 95 % interval of the false passes stays at 5 % or less in
@@ -34,11 +34,13 @@ that may take it (R1).
 - **What it is compared with:** the published advantage of the rule **over its own basket, reduced by 60 %**; not its total Sharpe ratio. The idea
   goes on only if this number is at least the one of the rehearsal. It is never a parameter of the study (protocol 5.1), and no result of the lab is
   ever reduced.
+- **Which published figure:** the advantage is taken after costs. If the study gives it before costs, the costs of the lab are taken out in the way the
+  plan says. If there are several figures for the same rule, the lowest one is used.
 - **Fixed for every idea, in the plan:** "recognize" means the label "indications" or "pass" under the protocol in force, with N = the counter after
-  the card. The advantage is a difference of yearly excess Sharpe ratios. The invented markets have the same settings for every idea; only the years of data
-  and the number and kind of markets are those of the idea. There is one rehearsal per idea, and it is not repeated with other settings.
-- **If the study does not give the advantage against its own basket,** the plan says how to work it out from what studies usually report. Without a
-  way written there, the idea waits.
+  the card. The advantage is a difference of yearly excess Sharpe ratios. The plan has one table with the settings of each kind of
+  market, written before the search. An idea takes the rows of its markets, with its own years of data and number of markets, and nothing else changes. There is one rehearsal per idea, and it is not repeated with other settings.
+- **If the study does not give the advantage against its own basket,** the plan gives one single way to work it out, written before the
+  search. It uses only figures of the study and no real prices, and in doubt it gives the lower number. If that way cannot be used, the idea waits.
 - Why 60 %: McLean and Pontiff (Journal of Finance, 2016) report, for 97 predictors of stock returns, portfolio returns 26 % lower out of
   sample and 58 % lower after publication. Read in the abstract, not verified here. Those portfolios are long-short, so it is a guide.
 - The 50 % is a judgement of the owner, not a measurement.
