@@ -368,6 +368,15 @@ def test_the_count_notebook_shows_only_the_five_lines_after_the_data():
     assert all(not isinstance(x, ast.Expr) or isinstance(x.value, ast.Call) for x in last)      # no bare value is displayed
 
 
+@pytest.mark.parametrize("name", [COUNT_NB, RUN_NB])
+def test_no_cell_ends_in_a_value(name):
+    """Jupyter shows the value of the last line of a cell, so a bare name there would show an object with weights by fund. The
+    last line may only be a call that shows something on purpose."""
+    last = [ast.parse(text).body[-1] for text in code_of(name)]
+    shown = [ast.unparse(x.value.func) if isinstance(x.value, ast.Call) else ast.unparse(x) for x in last if isinstance(x, ast.Expr)]
+    assert shown and set(shown) <= {"print", "display", "plt.show"}
+
+
 def test_the_run_notebook_shows_nothing_before_the_checks_pass():
     cells = code_of(RUN_NB)
     graded = next(i for i, n in calls(cells) if ast.unparse(n.func) == "tc.grade")
@@ -633,6 +642,18 @@ def test_the_result_is_shown_once(stage, result):
     assert len(log) == 2 and re.fullmatch(STAMP + r" \| attempt 1 \| HEAD [0-9a-f]{40} \| seal 1 b{40}", log[0])
     assert re.fullmatch(STAMP + r" \| result shown \| attempt 1 \| HEAD [0-9a-f]{40}", log[1])
     stage.refused(RUN_NB, "a result was already shown")
+
+
+@pytest.mark.parametrize("written", [7, 123])
+def test_the_run_gives_the_grade_the_number_of_the_card(stage, written, result, monkeypatch):
+    given, card = [], stage.repo / "experiments" / "39_trend_seven_markets.md"
+    text, months = card.read_text(), result.measured.change_months
+    assert written != months and text.count(f" {months} months") == 1
+    card.write_text(text.replace(f" {months} months", f" {written} months"))
+    stage.commit()
+    monkeypatch.setattr(tc, "grade", lambda data, recorded: given.append(recorded) or result)
+    stage.play(RUN_NB)
+    assert given == [written]
 
 
 def failed_runs(stage, monkeypatch, n):

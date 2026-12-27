@@ -337,12 +337,13 @@ def test_a_card_that_is_not_ready(place, old, new, words):
     place.refused("the card is not ready", words)
 
 
-def test_a_count_that_is_not_the_one_of_the_notebook(place):
-    edit(place.repo / R.CARD, "81 months", "82 months")
+@pytest.mark.parametrize("wrong", [80, 82])
+def test_a_count_that_is_not_the_one_of_the_notebook(place, wrong):
+    edit(place.repo / R.CARD, "81 months", f"{wrong} months")
     commit(place.repo, "a typing error")
-    place.refused("the card says 82 months with a change and the count notebook shows 81")
+    place.refused(f"the card says {wrong} months with a change and the count notebook shows 81")
     assert not (place.down / R.LAUNCHER_LOG).exists()                # no attempt was used, so it can be corrected
-    edit(place.repo / R.CARD, "82 months", "81 months")
+    edit(place.repo / R.CARD, f"{wrong} months", "81 months")
     commit(place.repo, "corrected")
     assert place.launch() == 0
 
