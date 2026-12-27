@@ -198,7 +198,7 @@ grade_basket(closes, opens, cash, sessions, held, weights, later="2013-01", rate
 
 ## 6. Variants log
 
-**Count before the run:** pending.
+**Count before the run:** 122 months with a change; graded months: 225; graded sessions: 4719; years: 18.76
 
 | # | What changed | Date | Why | Result |
 |---|---|---|---|---|
