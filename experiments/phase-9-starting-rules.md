@@ -34,8 +34,8 @@ that may take it (R1).
 - **What it is compared with:** the published advantage of the rule **over its own basket, reduced by 60 %**; not its total Sharpe ratio. The idea
   goes on only if this number is at least the one of the rehearsal. It is never a parameter of the study (protocol 5.1), and no result of the lab is
   ever reduced.
-- **Which published figure:** the advantage is taken after costs. If the study gives it before costs, the costs of the lab are taken out in the way the
-  plan says. If there are several figures for the same rule, the lowest one is used.
+- **Which published figure:** the advantage is taken after costs. If the study gives it before costs, or after costs lower than those of the lab,
+  what is missing is taken out in the way the plan says. If there are several figures for the same rule, the lowest one is used.
 - **Fixed for every idea, in the plan:** "recognize" means the label "indications" or "pass" under the protocol in force, with N = the counter after
   the card. The advantage is a difference of yearly excess Sharpe ratios. The plan has one table with the settings of each kind of
   market, written before the search. An idea takes the rows of its markets, with its own years of data and number of markets, and nothing else changes. There is one rehearsal per idea, and it is not repeated with other settings.
@@ -55,7 +55,7 @@ them, and this rule settles it that way.
    it differs from the others. It leaves out every figure or phrase about how much the rule earned. Whoever chooses sees nothing else. An idea
    dropped here adds 0. **The helper does not choose:** it hands over every study it read that has an exact rule, and a list of the ones it left out with the
    reason, which can never be the result. The searches and both lists are saved in the repository.
-2. **Results of finalists only.** Each published rule whose result is read adds 1 to the counter of its return stream, chosen or not, before any card
+2. **Results of finalists only.** The list of finalists is committed before the first result is read. Each published rule whose result is read adds 1 to the counter of its return stream, chosen or not, before any card
    is sealed. They are part of the N of the DSR of every card sealed after that. Once per rule, whatever the source, the window or the funds, as in the sealed list of Phase 8.
 3. **Accidents count.** A result seen without looking for it adds 1 too. In doubt, it adds. There is no exception like OE1 of card 39.
    The 4 doubtful results of OE1 came before this rule and are not added by it; a Phase 9 card on that counter also reports its DSR with them.

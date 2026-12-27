@@ -55,3 +55,6 @@ the two tables above stay as they are and no counter changes. No figure is writt
 - **2026, seen block or exact day not recorded:** prices, payments and returns of VNQ; whether BTC was above a level on one date; the one-day change of BTC and ETH.
 
 None was used to choose anything. The holdout window of card 39 starts on 2027-01-01, after them.
+
+Note (2026-12-27, Phase 9 plan): one more look, declared. It is not an opening: no data file was loaded and no rule was computed or graded. On 2026-12-25 a published comparison between
+two funds that hold closed-end funds was read. Its window ends in December 2026, so it includes months of the seen block and days of the holdout. Its rule was already counted (OE1). No figure is written here.

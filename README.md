@@ -125,7 +125,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 ## Evaluation protocol
 
-- [Evaluation protocol v2.0](docs/evaluation-protocol.md): what every experiment of Phases 4–8 must report; Phase 9 needs a version that extends it (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Its "Changes from v1.0" table lists every change of versions 1.1, 1.2, 1.3 and 2.0; most are also tagged in the text.
+- [Evaluation protocol v2.0](docs/evaluation-protocol.md): what every experiment of Phases 4–8 must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Phase 9 needs a version that extends it. Its "Changes from v1.0" table lists every change of versions 1.1, 1.2, 1.3 and 2.0; most are also tagged in the text.
 
 ## Backtester
 
