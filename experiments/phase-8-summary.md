@@ -61,7 +61,7 @@ done**: it is reading only, and it stays pending.
 
 ## 5. What we got wrong or did late
 
-None of these changes a label, a number or a counter.
+None of these changes the label or a counter. With the other reading of OE1 the DSR would be lower (≤ 0.456 or ≤ 0.427), and the label the same.
 
 - **M1 took more than twice its estimate** (log of the owner, outside the repository), with 11 reviews and 12 addenda: the first rules had gaps. M2 and M4 fixed beforehand which findings stop a step.
 - **All seven funds failed the first audit of M1.** They passed with a third witness, under less strict rules decided knowing that they had failed. 126 closes

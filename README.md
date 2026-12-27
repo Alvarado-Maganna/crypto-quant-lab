@@ -36,7 +36,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 | 6 | Finer data (4h first), then pooling BTC + ETH | Documented experiments | ✅ done (2026-12-20): 31–33 (4h) nothing (best DSR ≤ 0.690, N = 54); 34 and 36 not run (N5); 35 (BTC + ETH) not evaluable (DSR ≤ 0.362, N = 64). [Phase 6 summary](experiments/phase-6-summary.md) |
 | 7 | Crypto season | Power map of the bar, myth kitchen and volatility targeting (synthetic data), range on BTC (real data), frozen card 33, lab polish | ✅ done (2026-12-23): 38 (range on BTC, 4h) nothing (DSR ≤ 0.002, N = 67); no myth passed its filter; card 33 frozen without a holdout exception. [Phase 7 summary](experiments/phase-7-summary.md), [plan](experiments/phase-7-plan.md) and [sealed list](experiments/phase-7-sealed-list.md) |
 | 8 | The team: other markets | Study of the bar with invented markets, basket engine, trend in seven markets (real data), paper trading only if it shows indications | ✅ done (2026-12-27): 39 (trend in seven markets) nothing (DSR ≤ 0.481, N = 19); no paper trading. [Phase 8 summary](experiments/phase-8-summary.md), [plan](experiments/phase-8-plan.md) and [sealed list](experiments/phase-8-sealed-list.md) |
-| 9 | A team, and a search for ideas | Study of how to grade a team (synthetic data), then a filtered search of published ideas | next: [starting rules](experiments/phase-9-starting-rules.md) |
+| 9 | A team, and a search for ideas | Study of how to grade a team and a leverage policy (synthetic data), then a filtered search of published ideas; no real data | in progress: [plan](experiments/phase-9-plan.md) and [starting rules](experiments/phase-9-starting-rules.md) |
 | later | Production | Automation, paper trading, monitoring | later |
 
 ## Notebooks (portfolio)
@@ -125,7 +125,7 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
 
 ## Evaluation protocol
 
-- [Evaluation protocol v2.0](docs/evaluation-protocol.md): what every experiment from Phase 4 on must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Its "Changes from v1.0" table lists every change of versions 1.1, 1.2, 1.3 and 2.0; most are also tagged in the text.
+- [Evaluation protocol v2.0](docs/evaluation-protocol.md): what every experiment of Phases 4–8 must report (windows, costs, metrics, validation, trials and DSR, benchmarks, verdicts, holdout policy) and a one-page checklist. Phase 9 needs a version that extends it. Its "Changes from v1.0" table lists every change of versions 1.1, 1.2, 1.3 and 2.0; most are also tagged in the text.
 
 ## Backtester
 
