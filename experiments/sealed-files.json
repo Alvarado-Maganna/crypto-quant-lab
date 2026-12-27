@@ -61,6 +61,8 @@
     "experiments/phase-8-m4-decisions.md": "7a37bd3ca7c3194fbc068e7928b12d833f5808c864eb6d955d56cf1dc0f4b3be",
     "experiments/phase-8-plan.md": "8d6b522b3ae6b803dfd9272399fd481f277f28146ab3fe7b4e59be4e550c9d19",
     "experiments/phase-8-sealed-list.md": "77e2fea5800c3872b6f83f254a3af9880adc103ef3c5ec4f6bce2e03880ffaf2",
+    "experiments/phase-9-plan.md": "f5cc0da20919d3db6fcb8219c3ee91c0cdbe1d76dfeac457402622367a900ec8",
+    "experiments/phase-9-starting-rules.md": "bb46ed78fa4560f740ce98a6b909cf02ea46629aa8451fd3f5abd89a95ad00ed",
     "experiments/pooling-decisions-f6.md": "eb188e46b282f0b9c342dea7c3549b46b5535eccc25b8f83bf9e2fe527775e6a",
     "experiments/run-card-35-decisions-2-f6.md": "a2619a866f5cbd1844352a243f8625fb61ab6a5ca29053ff8b27fdc1dde5d1ff",
     "experiments/run-card-35-decisions-3-f6.md": "0259f24ae315779fed91b69b34d6697f9bab085f16f9f718f3ae92b27200f0d1",
@@ -106,10 +108,10 @@
     "experiments/39_trend_seven_markets.md": "a9164ba776318f4e4eb77ee35a38b258ebfdbb0e5502602d110530cabe73622a"
   },
   "append_only": {
-    "experiments/holdout-log.md": "0005ad301dfce1f3446a6784e19169826ce67af7",
+    "experiments/holdout-log.md": "8bc60c5cd1427666c7489a3b911f64aeb551b9ac",
     "experiments/phase-7-m2-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-7-m4-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-8-m0a-results.md": "0f246976c9986072b09700227a84eb5e3a650ac7",
-    "experiments/trial-counter.md": "69f94c695e065d1459dfc08af29b53bfcd6bfa1e"
+    "experiments/trial-counter.md": "8bc60c5cd1427666c7489a3b911f64aeb551b9ac"
   }
 }
