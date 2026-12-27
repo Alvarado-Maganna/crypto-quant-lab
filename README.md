@@ -117,6 +117,10 @@ New experiments start from the pre-registration template in [`experiments/TEMPLA
   hold 1.007; 628.82 vs 12,594.54 USDT, and 1,355.19 for the median of random entries with the same exposure; 67
   round trips. Verdict: refuted, firm; phase label "nothing (DSR ≤ 0.002, N = 67)" — not evidence of edge
   ([card](experiments/38_range_4h.md)).
+- [39 · Trend in seven markets](notebooks/39_trend_seven_markets.ipynb): each month, hold the markets that beat cash over 12 months,
+  with a cap on volatility; stocks, bonds, real estate, gold and commodities, 2007-03 → 2025-11, one run. Key numbers: Sharpe 0.426 vs
+  0.386 for the basket always held (0.380 vs 0.449 from 2013 on); 2,260 vs 3,097 USD; worst drawdown 13.9 % vs 43.5 %. Verdict:
+  refuted; label "nothing (DSR ≤ 0.481, N = 19)" — not evidence of edge ([card](experiments/39_trend_seven_markets.md)).
 
 ## Evaluation protocol
 
@@ -138,7 +142,7 @@ Phase 7 added modules that work on invented prices only and grade no card: `src/
 `src/vol_target.py`. The signal of card 38 is in `src/h1_range.py`.
 Phase 8 added a second engine, for one account with several markets outside crypto and monthly weights: `src/basket.py` (the
 account and its rule), `src/basket_grade.py` (its grade) and `src/basket_data.py` (the only door to the audited prices). See
-[section 14](docs/backtester.md#14-baskets-of-several-markets-phase-8-m2). So far it has only run on invented data.
+[section 14](docs/backtester.md#14-baskets-of-several-markets-phase-8-m2). It ran on market prices for the first time in card 39.
 
 Verification (a verdict on the engine, not on strategies):
 

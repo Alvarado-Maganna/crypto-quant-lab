@@ -497,11 +497,16 @@ def test_what_the_audit_wrote_goes_through_the_rule_the_cap_and_the_account(audi
 
 def test_no_test_and_no_script_gives_the_loader_the_real_data():
     """The loader is used for the first time in M4 (BK14). No file of ``scripts/`` names its module. In ``tests/`` only this
-    file does, and it calls it in ``Place.load``, which refuses a folder inside the repository, and once without arguments."""
+    file calls it: in ``Place.load``, which refuses a folder inside the repository, and once without arguments.
+    ``test_trend_card.py`` (M4) builds the loader's result by hand and reads how the two notebooks call it, but never does."""
     names = {p.relative_to(REPO).as_posix() for folder in ("tests", "scripts") for p in (REPO / folder).rglob("*.py")
              if "basket_data" in p.read_text(encoding="utf-8")}
-    assert names == {"tests/test_basket_data.py"}
-    calls = [n for n in ast.walk(ast.parse(Path(__file__).read_text(encoding="utf-8")))
-             if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "load_basket_data"]
+    assert names == {"tests/test_basket_data.py", "tests/test_trend_card.py"}
+
+    def calls_in(path):
+        return [n for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                if isinstance(n, ast.Call) and ast.unparse(n.func).split(".")[-1] == "load_basket_data"]
+    assert calls_in(REPO / "tests" / "test_trend_card.py") == []
+    calls = calls_in(Path(__file__))
     assert sorted(ast.unparse(c) for c in calls) == ["bd.load_basket_data()",
                                                      "bd.load_basket_data(self.repo, self.data, first)"]

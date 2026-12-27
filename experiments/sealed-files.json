@@ -58,6 +58,7 @@
     "experiments/phase-8-m1-audit/launch-decisions.json": "61f925dea716e075bb5886c93db2853c7238f03247e0c583121642ce8841e95c",
     "experiments/phase-8-m1-audit/witness.json": "37333667f53f2ec025711414b1035368b3dba419f51f428497e945ced517d92b",
     "experiments/phase-8-m2-decisions.md": "0f41fd8c140aa02919dd3d6a231e976615a53d1434ac50e2ff27cf5e80138223",
+    "experiments/phase-8-m4-decisions.md": "7a37bd3ca7c3194fbc068e7928b12d833f5808c864eb6d955d56cf1dc0f4b3be",
     "experiments/phase-8-plan.md": "8d6b522b3ae6b803dfd9272399fd481f277f28146ab3fe7b4e59be4e550c9d19",
     "experiments/phase-8-sealed-list.md": "77e2fea5800c3872b6f83f254a3af9880adc103ef3c5ec4f6bce2e03880ffaf2",
     "experiments/pooling-decisions-f6.md": "eb188e46b282f0b9c342dea7c3549b46b5535eccc25b8f83bf9e2fe527775e6a",
@@ -82,7 +83,9 @@
     "notebooks/35_f81_regression_pooled.ipynb": "01e169d4426d4f70411d4bbab9d8c0bbd33abedb7201e908d3ecef84910a282b",
     "notebooks/37_myth_kitchen.ipynb": "3d3a6f9cda1b0a12b849d082c07276b49ec8146c42859b4ed78cedf70ba849f2",
     "notebooks/38_range_4h.ipynb": "c4f1e45732f39c9ac1d540cf94c61805aa4c45fd7506e05249f41e1ec0442de3",
-    "notebooks/38_range_preflight.ipynb": "0583dca17bb062c14d3d512a10a437757ed3fc8d7e321d7f93850a8880f1c67a"
+    "notebooks/38_range_preflight.ipynb": "0583dca17bb062c14d3d512a10a437757ed3fc8d7e321d7f93850a8880f1c67a",
+    "notebooks/39_trend_count.ipynb": "db48592964719301b9e169fb8e5a32ce6a1d69891bf3a8609041b4c90efd6dde",
+    "notebooks/39_trend_seven_markets.ipynb": "2d56edccb86ecc35904dc605147e554f594abaf3c8f988642076c9d0981c0a34"
   },
   "cards": {
     "experiments/22_f41_sma20_reproduction.md": "5ed64cc16699cd4869bcff5a2ee591f2b478ed213ee5efa0bb9cba83bc47b337",
@@ -99,13 +102,14 @@
     "experiments/34_f62_extreme_funding_pooled.md": "c7ac9b7eb34c7e6d310dff7e4721cb0a577a36c338c8515ae9de184a365f2b5a",
     "experiments/35_f81_regression_pooled.md": "aa2c4ad03bada34303b1a5f9d610337b03051b513c33aadf1bd81ee5f97e1a7e",
     "experiments/36_f43_breakouts_pooled.md": "e225af47bf4cfdcbcbc3044bb5b0d07c100898490c5b6f84b3d54221b4d7fdea",
-    "experiments/38_range_4h.md": "854f2fc052f408010d77b878e8312139a3b1f476ccc7353e0bfc83f873f8901b"
+    "experiments/38_range_4h.md": "854f2fc052f408010d77b878e8312139a3b1f476ccc7353e0bfc83f873f8901b",
+    "experiments/39_trend_seven_markets.md": "a9164ba776318f4e4eb77ee35a38b258ebfdbb0e5502602d110530cabe73622a"
   },
   "append_only": {
-    "experiments/holdout-log.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
+    "experiments/holdout-log.md": "0005ad301dfce1f3446a6784e19169826ce67af7",
     "experiments/phase-7-m2-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-7-m4-results.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c",
     "experiments/phase-8-m0a-results.md": "0f246976c9986072b09700227a84eb5e3a650ac7",
-    "experiments/trial-counter.md": "0c5a2eeab5f27c5d369f0bf4b84893b3f1e1d96c"
+    "experiments/trial-counter.md": "69f94c695e065d1459dfc08af29b53bfcd6bfa1e"
   }
 }

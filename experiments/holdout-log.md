@@ -46,3 +46,12 @@ rule, card), and its result is added right after. An opening that is not logged 
 
 | Date (UTC) | Rule | Card | Result |
 |---|---|---|---|
+
+Note (2026-12-26, Phase 8 M4): accidental looks, declared. They are not openings: no data file of these dates was loaded and no rule was computed or graded, so
+the two tables above stay as they are and no counter changes. No figure is written here.
+
+- **Holdout dates (from 2026-12-01):** a search extract showed a price of EEM of December 2026 (seen on 2026-12-24). Another one showed amounts of ETH with their value in
+  dollars, from which its price on single days can be worked out, one of them 2026-12-25.
+- **2026, seen block or exact day not recorded:** prices, payments and returns of VNQ; whether BTC was above a level on one date; the one-day change of BTC and ETH.
+
+None was used to choose anything. The holdout window of card 39 starts on 2027-01-01, after them.
