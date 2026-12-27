@@ -48,9 +48,15 @@ def edit(path, old, new):
     path.write_bytes(text.replace(old, new).encode("utf-8"))
 
 
-def notebook_text(source="result()"):
-    cell = {"cell_type": "code", "execution_count": None, "id": "a", "metadata": {}, "outputs": [], "source": source}
+def notebook_text(source="result()", outputs=()):
+    cell = {"cell_type": "code", "execution_count": 1 if outputs else None, "id": "a", "metadata": {}, "outputs": list(outputs),
+            "source": source}
     return json.dumps({"cells": [cell], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}, indent=1) + "\n"
+
+
+def counted(text="graded months: 225\nmonths with a change: 81\n", **more):
+    """The count notebook after it ran."""
+    return notebook_text("count()", [{"output_type": "stream", "name": "stdout", "text": text, **more}]).encode()
 
 
 @pytest.fixture(scope="module")
@@ -67,10 +73,12 @@ def template(tmp_path_factory):
     git(repo, "remote", "add", "origin", "../github")
     (repo / R.CARD).write_bytes(CARD_TEXT.encode())
     (repo / R.NOTEBOOK).write_bytes(notebook_text().encode())
+    (repo / R.COUNT_NOTEBOOK).write_bytes(notebook_text("count()").encode())
     commit(repo, "draft")
     edit(repo / R.CARD, "** draft", "** sealed 2026-12-26 (seal 1)")
     commit(repo, "seal")
     edit(repo / R.CARD, "pending.", "81 months with a change.")
+    (repo / R.COUNT_NOTEBOOK).write_bytes(counted())
     commit(repo, "count")
     (root / "home" / "Downloads").mkdir(parents=True)
     return root
@@ -327,6 +335,39 @@ def test_a_card_that_is_not_ready(place, old, new, words):
     edit(place.repo / R.CARD, old, new)
     commit(place.repo, "card")
     place.refused("the card is not ready", words)
+
+
+def test_a_count_that_is_not_the_one_of_the_notebook(place):
+    edit(place.repo / R.CARD, "81 months", "82 months")
+    commit(place.repo, "a typing error")
+    place.refused("the card says 82 months with a change and the count notebook shows 81")
+    assert not (place.down / R.LAUNCHER_LOG).exists()                # no attempt was used, so it can be corrected
+    edit(place.repo / R.CARD, "82 months", "81 months")
+    commit(place.repo, "corrected")
+    assert place.launch() == 0
+
+
+ERROR = {"output_type": "error", "ename": "E", "evalue": "", "traceback": []}
+
+
+@pytest.mark.parametrize("saved", [
+    notebook_text("count()").encode(), counted("graded months: 225\n"), counted("months with a change: 81\n" * 2),
+    counted("about months with a change: 81\n"), counted(name="stderr"),
+    notebook_text("count()", [{"output_type": "stream", "name": "stdout", "text": "months with a change: 81\n"}, ERROR]).encode()],
+    ids=["no outputs", "no line", "two lines", "another line", "not printed", "an error"])
+def test_a_count_notebook_that_does_not_show_its_count(place, saved):
+    (place.repo / R.COUNT_NOTEBOOK).write_bytes(saved)
+    commit(place.repo, "count notebook")
+    place.refused("does not show its count")
+    assert not (place.down / R.LAUNCHER_LOG).exists()
+
+
+def test_the_line_of_the_count_is_the_one_that_the_module_writes(place):
+    from src import trend_card as tc
+    lines = tc.count_lines(tc.CountShown(225, 4719, 18.76, 57, True))
+    (place.repo / R.COUNT_NOTEBOOK).write_bytes(counted("\n".join(lines) + "\n"))
+    commit(place.repo, "count notebook")
+    assert R.counted_months(place.repo) == 57
 
 
 def test_a_notebook_committed_with_outputs(place):

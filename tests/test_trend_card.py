@@ -4,11 +4,13 @@ Invented prices only, on the real calendar of sessions. No test here loads a pri
 reading the notebooks, how they call it.
 """
 import ast
+import hashlib
 import importlib.metadata as metadata
 import inspect
 import io
 import json
 import re
+import subprocess
 import sys
 import warnings
 from dataclasses import fields, replace
@@ -379,7 +381,7 @@ def test_the_run_notebook_shows_no_fund():
     """Not the parts of the accounts that go fund by fund, nor the data loaded."""
     text = "\n".join(code_of(RUN_NB))
     attributes = {n.attr for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Attribute)}
-    assert not attributes & {"drifted", "closes", "opens", "weights"}
+    assert not attributes & {"drifted", "closes", "opens", "weights", "close_sources", "open_sources"}
     assert not any(re.search(rf"\b{f}\b", text) for f in FUNDS)
 
 
@@ -497,3 +499,265 @@ def test_the_cells_that_show_the_result_never_fail(kind, only_requirements, caps
     text, figures = show_everything(got, capsys)
     assert got.label.text in text and len(figures) == 1 and all(f"{d:%Y-%m-%d}" in text for d in got.alarm)
     assert not any(re.search(rf"\b{f}\b", text) for f in FUNDS)
+
+
+# =========================================================================================================
+# f) The guards inside the notebooks: their cells, run as they are written
+# =========================================================================================================
+
+@pytest.mark.parametrize("name, step", [(COUNT_NB, "tc.count"), (RUN_NB, "tc.grade")])
+def test_the_data_go_only_to_the_module(name, step):
+    """``data`` is loaded, given to one function, and never used again: no price, source or date of a fund can be shown."""
+    trees = [ast.parse(text) for text in code_of(name)]
+    uses = [n for tree in trees for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "data"]
+    given = [n for tree in trees for n in ast.walk(tree) if isinstance(n, ast.Call) and ast.unparse(n.func) == step]
+    assert [type(n.ctx) for n in uses] == [ast.Store, ast.Load] and given[0].args[0] is uses[1]
+
+
+LOGGED = {COUNT_NB: ["log(f'attempt {ATTEMPT} | HEAD {HEAD} | seal {seal.k} {seal.commit}')",
+                     "log(f'counts shown | seal {seal.k} | attempt {ATTEMPT}')"],
+          RUN_NB: ["log(f'attempt {ATTEMPT} | HEAD {HEAD} | seal {seal.k} {seal.commit}')",
+                   "log(f'result shown | attempt {ATTEMPT} | HEAD {HEAD}')"]}
+
+
+@pytest.mark.parametrize("name", LOGGED)
+def test_each_notebook_writes_two_lines_in_its_log(name):
+    cells = code_of(name)
+    assert [ast.unparse(n) for _, n in calls(cells) if ast.unparse(n.func) == "log"] == LOGGED[name]
+    writers = [ast.unparse(n.func) for _, n in calls(cells) if ast.unparse(n.func).split(".")[-1] in (
+        "open", "write", "write_text", "write_bytes", "to_csv", "to_parquet", "to_json", "savefig", "dump")]
+    assert sorted(writers) == ["fh.write", "open"]                   # both inside ``log``
+
+
+class Stage:
+    """An invented repository and home where the cells of a notebook run. The seal check and the loader are replaced: the first
+    has its own tests, and the second gives invented data."""
+
+    def __init__(self, root, monkeypatch, capsys, data, result):
+        self.repo, self.down, self.capsys, self.loads = root / "repo", root / "home" / "Downloads", capsys, 0
+        self.down.mkdir(parents=True)
+        (self.repo / "experiments" / "phase-8-m1-audit").mkdir(parents=True)
+        (self.repo / "CLAUDE.md").write_text("x")
+        self.records = [self.repo / "experiments" / "phase-8-m1-audit" / x for x in ("run.json", "download.json")]
+        for path in self.records:
+            path.write_bytes(path.name.encode())
+        rows = "\n".join(f"| `{p.relative_to(self.repo).as_posix()}` | `{hashlib.sha256(p.read_bytes()).hexdigest()}` |"
+                         for p in self.records)
+        months = result.measured.change_months
+        (self.repo / "experiments" / "39_trend_seven_markets.md").write_text(
+            f"{rows}\n\n## 6. Variants log\n\n**Count before the run:** {months} months with a change.\n")
+        for order in (["init", "-q"], ["config", "user.name", "t"], ["config", "user.email", "t@example.invalid"]):
+            subprocess.run(["git", *order], cwd=self.repo, check=True)
+        self.commit()
+        seal = seal_check.Seal(1, "2026-12-26", "b" * 40, dict.fromkeys("abcde", ""))
+
+        def load(repo, folder, first):
+            assert (repo, folder, first) == (self.repo, self.repo / "data", tc.FIRST_SESSION)
+            self.loads += 1
+            return data
+        monkeypatch.setattr(seal_check, "check_seal", lambda *args, **kwargs: seal)
+        monkeypatch.setattr("src.basket_data.load_" + "basket_data", load)
+        monkeypatch.setattr(tc, "grade", lambda given, recorded: result)
+        monkeypatch.setattr(plt, "show", lambda: plt.close("all"))
+        monkeypatch.setattr("IPython.display.display", lambda x: print(x))
+        monkeypatch.setattr(sys, "path", list(sys.path))
+        monkeypatch.setenv("USERPROFILE", str(root / "home"))
+        monkeypatch.setenv("HOME", str(root / "home"))
+        monkeypatch.chdir(self.repo)
+
+    def commit(self):
+        subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True, capture_output=True)
+        subprocess.run(["git", "commit", "-qm", "x", "--allow-empty"], cwd=self.repo, check=True)
+
+    def play(self, name):
+        """Every cell in order, in a new kernel. Returns what it printed."""
+        self.capsys.readouterr()
+        space = {"__name__": "__notebook__"}
+        for text in code_of(name):
+            exec(compile(text, f"<cell of {name}>", "exec"), space)
+        return self.capsys.readouterr().out
+
+    def refused(self, name, message):
+        """It stops with this message before loading anything, and writes nothing in its log."""
+        before, loads = self.log(name), self.loads
+        with pytest.raises(AssertionError, match=re.escape(message)):
+            self.play(name)
+        assert self.loads == loads and self.log(name) == before
+
+    def log(self, name):
+        path = self.down / {COUNT_NB: "fase8-M4-bitacora-conteo-39.txt", RUN_NB: "fase8-M4-bitacora-corrida-39.txt"}[name]
+        assert {p.name for p in self.down.iterdir()} <= {"fase8-M4-bitacora-conteo-39.txt", "fase8-M4-bitacora-corrida-39.txt"}
+        return path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+
+
+@pytest.fixture
+def stage(tmp_path, monkeypatch, capsys, data, result):
+    return Stage(tmp_path, monkeypatch, capsys, data, result)
+
+
+def fails(*args, **kwargs):
+    raise tc.CheckFailed("planted")
+
+
+STAMP = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC"
+
+
+def test_the_count_is_shown_once(stage, recorded):
+    out = stage.play(COUNT_NB)
+    assert f"months with a change: {recorded}\n" in out and stage.loads == 1
+    log = stage.log(COUNT_NB)
+    assert len(log) == 2 and re.fullmatch(STAMP + r" \| attempt 1 \| HEAD [0-9a-f]{40} \| seal 1 b{40}", log[0])
+    assert re.fullmatch(STAMP + r" \| counts shown \| seal 1 \| attempt 1", log[1])
+    stage.refused(COUNT_NB, "the count of this seal was already shown")
+
+
+def test_a_count_that_failed_before_showing_can_be_made_again(stage, monkeypatch):
+    with monkeypatch.context() as m, pytest.raises(tc.CheckFailed):
+        m.setattr(tc, "count", fails)
+        stage.play(COUNT_NB)
+    assert len(stage.log(COUNT_NB)) == 1
+    assert "attempt 2\n" in stage.play(COUNT_NB)
+
+
+def test_the_count_is_written_down_before_it_is_shown(stage, monkeypatch):
+    with monkeypatch.context() as m, pytest.raises(tc.CheckFailed):
+        m.setattr(tc, "count_lines", fails)
+        stage.play(COUNT_NB)
+    assert stage.log(COUNT_NB)[-1].endswith("| counts shown | seal 1 | attempt 1")
+    stage.refused(COUNT_NB, "the count of this seal was already shown")
+
+
+def test_the_result_is_shown_once(stage, result):
+    assert result.label.text in stage.play(RUN_NB)
+    log = stage.log(RUN_NB)
+    assert len(log) == 2 and re.fullmatch(STAMP + r" \| attempt 1 \| HEAD [0-9a-f]{40} \| seal 1 b{40}", log[0])
+    assert re.fullmatch(STAMP + r" \| result shown \| attempt 1 \| HEAD [0-9a-f]{40}", log[1])
+    stage.refused(RUN_NB, "a result was already shown")
+
+
+def failed_runs(stage, monkeypatch, n):
+    with monkeypatch.context() as m:
+        m.setattr(tc, "grade", fails)
+        for _ in range(n):
+            with pytest.raises(tc.CheckFailed):
+                stage.play(RUN_NB)
+    assert len(stage.log(RUN_NB)) == n and not any("shown" in x for x in stage.log(RUN_NB))
+
+
+def test_the_run_has_three_attempts(stage, monkeypatch):
+    failed_runs(stage, monkeypatch, 3)
+    stage.refused(RUN_NB, "the attempts are used up")
+
+
+def test_the_third_attempt_is_allowed(stage, monkeypatch, result):
+    failed_runs(stage, monkeypatch, 2)
+    out = stage.play(RUN_NB)
+    assert "attempt 3 of 3" in out and result.label.text in out
+
+
+def test_every_attempt_uses_the_same_commit(stage, monkeypatch):
+    failed_runs(stage, monkeypatch, 1)
+    stage.commit()
+    stage.refused(RUN_NB, "an earlier attempt used another commit")
+
+
+@pytest.mark.parametrize("name", [COUNT_NB, RUN_NB])
+@pytest.mark.parametrize("k", [0, 1])
+def test_the_records_of_the_audit_are_compared_with_the_card(stage, name, k):
+    stage.records[k].write_bytes(b"another record")
+    stage.refused(name, f"{stage.records[k].relative_to(stage.repo).as_posix()} is not the one of the card")
+    assert stage.log(name) == []
+
+
+# =========================================================================================================
+# g) Every number is shown under its own name and window
+# =========================================================================================================
+
+def known_grade(result):
+    """A grade with a different value in every field that is shown. It is not a possible result: it only tells them apart."""
+    measured = bg.Measured(change_months=41, years=17.11, dsr=0.111, percentile=12.3, sharpe_x2=0.222,
+                           mean_without_best_year=3.333e-4, sharpe_rule=0.444, sharpe_basket=0.555, sharpe_rule_later=0.666,
+                           sharpe_basket_later=0.777, bootstrap_share=0.888, mixed=True)
+    metrics = {}
+    for k, name in enumerate(("rule", "basket", "capped_basket")):
+        a = 0.01 * (k + 1)                                           # 0.01, 0.02 and 0.03 apart from field to field
+        metrics[name] = {
+            "final_balance": 1100 + k, "cagr": 0.04 + a, "max_drawdown": 0.14 + a, "max_drawdown_usd": 210.0 + k,
+            "peak_to_recovery": f"{300 + k} days", "recovered": True, "sharpe": 1.4 + a, "sharpe_se": 2.4 + a,
+            "ci_analytic": (3.4 + a, 4.4 + a), "ci_bootstrap": (5.4 + a, 6.4 + a), "psr": 7.4 + a, "sortino": 8.4 + a,
+            "calmar": 9.4 + a, "costs_usd": 500.0 + k, "change_months": 600 + k, "hit_rate": f"none {k}",
+            "mean_total_weight": 0.24 + a, "sessions_invested": 0.34 + a}
+    risk = {"whole": bg.EqualRisk("rule", 0.121, 1201.0, 1202.0), "later": bg.EqualRisk("basket", 0.131, 1301.0, 1302.0)}
+    spread = bg.DrawdownRange(median=0.401, p95=0.402, real_order=0.403, depths=np.zeros(777), blocks=5)
+    return replace(result, measured=measured, metrics=metrics, equal_risk=risk, drawdown_range=spread,
+                   label=bg.label_and_verdict(measured, n_trials=tc.N_TRIALS), later_years=13.13, undefined_shifts=7,
+                   dsr_by_n={19: 0.111, 21: 0.112, 22: 0.113, 26: 0.114}, later_start=pd.Timestamp("2014-05-06", tz="UTC"),
+                   year_check=bg.YearCheck(mean=0.0, best=0, blocks=16, months_left_over=8),
+                   alarm=[pd.Timestamp("2011-01-03", tz="UTC"), pd.Timestamp("2015-02-04", tz="UTC")])
+
+
+METRICS = {                                                          # rule, basket, capped basket
+    "final_balance": ["1,100.00", "1,101.00", "1,102.00"], "cagr": ["5.00%", "6.00%", "7.00%"],
+    "max_drawdown": ["15.00%", "16.00%", "17.00%"], "max_drawdown_usd": ["210.00", "211.00", "212.00"],
+    "peak_to_recovery": ["300 days", "301 days", "302 days"], "sharpe": ["1.410", "1.420", "1.430"],
+    "sharpe_se": ["2.410", "2.420", "2.430"], "ci_analytic": ["3.410 to 4.410", "3.420 to 4.420", "3.430 to 4.430"],
+    "ci_bootstrap": ["5.410 to 6.410", "5.420 to 6.420", "5.430 to 6.430"], "psr": ["7.410", "7.420", "7.430"],
+    "sortino": ["8.410", "8.420", "8.430"], "calmar": ["9.410", "9.420", "9.430"], "costs_usd": ["500.00", "501.00", "502.00"],
+    "change_months": ["600", "601", "602"], "hit_rate": ["none 0", "none 1", "none 2"],
+    "mean_total_weight": ["25.0%", "26.0%", "27.0%"], "sessions_invested": ["35.0%", "36.0%", "37.0%"]}
+COLUMNS = {"rule": "rule", "basket": "basket, always held", "capped_basket": "basket with the cap, no signal"}
+
+
+def test_every_number_is_under_its_name(result, monkeypatch, capsys):
+    got = known_grade(result)
+    tables, lines = [], {}
+
+    def show():
+        for axis, ax in zip(("equity", "drawdown"), plt.gcf().axes):
+            assert axis in ax.get_ylabel()
+            for name in COLUMNS.values():
+                line, = [x for x in ax.lines if x.get_label() == name]
+                lines[axis, name] = np.asarray(line.get_ydata(), dtype=float)
+        plt.close("all")
+    cells = code_of(RUN_NB)
+    graded = next(i for i, n in calls(cells) if ast.unparse(n.func) == "tc.grade")
+    monkeypatch.setattr(plt, "show", show)
+    space = {"result": got, "display": tables.append, "log": lambda text: None, "ATTEMPT": 1, "HEAD": "a" * 40, "pd": pd,
+             "np": np, "plt": plt, "now_utc": lambda: "END", "START_STAMP": "START"}
+    capsys.readouterr()
+    for text in cells[graded + 1:]:
+        exec(compile(text, "<cell of the run notebook>", "exec"), space)
+
+    conditions, passes, metrics, windows = tables
+    assert dict(zip(conditions.index, zip(conditions["measured"], conditions["met"]))) == {
+        "change months >= 30": ("41", "yes"), "years >= 10": ("17.11", "yes"), "DSR >= 0.80": ("≤ 0.111", "no"),
+        "percentile >= 90": ("12.3", "no"), "Sharpe with costs x 2 > 0": ("0.222", "yes"),
+        "mean without the best 12 months > 0": ("3.333e-04 a day", "yes"),
+        "Sharpe above the basket, whole window": ("0.444 against 0.555", "no"),
+        "Sharpe above the basket, later window": ("0.666 against 0.777", "no")}
+    assert dict(zip(passes.index, zip(passes["measured"], passes["met"]))) == {
+        "DSR >= 0.95": ("≤ 0.111", "no"), "bootstrap share >= 0.95": ("0.888", "no")}
+    assert metrics.T.to_dict("list") == METRICS and list(metrics.columns) == list(COLUMNS.values())
+    assert windows.T.to_dict() == {
+        "whole": {"years": "17.11", "Sharpe, rule": "0.444", "Sharpe, basket": "0.555", "mixed with cash": "rule", "k": "0.121",
+                  "final balance, rule": "1,201.00", "final balance, basket": "1,202.00"},
+        "later": {"years": "13.13", "Sharpe, rule": "0.666", "Sharpe, basket": "0.777", "mixed with cash": "basket", "k": "0.131",
+                  "final balance, rule": "1,301.00", "final balance, basket": "1,302.00"}}
+    assert capsys.readouterr().out.splitlines() == [
+        "label:   nothing (DSR ≤ 0.111, N = 19)",
+        "verdict: refuted",
+        "capped basket without signal: excess Sharpe 1.430 (rule 0.444, basket 0.555)",
+        "without the best 12 months: 16 blocks, 8 months left over at the end",
+        "mixed (Sharpe and final balance against the basket have opposite signs): True",
+        "excess Sharpe of the rule with costs x 2: 0.222",
+        "the later window starts on 2014-05-06",
+        "percentile against 201 circular shifts: 12.3 (undefined: 7)",
+        "N = 19: DSR ≤ 0.111  <- the label", "N = 21: DSR ≤ 0.112", "N = 22: DSR ≤ 0.113", "N = 26: DSR ≤ 0.114",
+        "alarm, first date of each episode: 2011-01-03, 2015-02-04",
+        "worst drawdown over 777 reorderings: median 40.10%, 95th percentile 40.20%",
+        "real order, month-end balances: 40.30% | daily closes: 15.00%",
+        "ended END (started START)"]
+    for key, name in COLUMNS.items():
+        balance = got.accounts[key].balances.to_numpy()
+        assert np.array_equal(lines["equity", name], balance)
+        assert lines["drawdown", name] == pytest.approx(100 * (balance / np.maximum.accumulate(balance) - 1), abs=1e-9)

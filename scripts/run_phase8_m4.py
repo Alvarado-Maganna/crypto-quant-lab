@@ -19,7 +19,8 @@ Two logs in Downloads, which only this file and the notebook write:
 6. there are already 3 attempts, or an earlier attempt used another commit (EK8);
 7. there is any uncommitted change or untracked file. The only exception is the notebook, with the outputs of the last attempt
    of this launcher and the same cells;
-8. the card at HEAD is not sealed, or its section 6 has no count; or the notebook has outputs at HEAD;
+8. the card at HEAD is not sealed, or the count of its section 6 is not the one that the count notebook shows at HEAD (a typing
+   error would use up an attempt, and correcting it needs another commit); or the notebook has outputs at HEAD;
 9. the copies in Downloads are not those that the log explains.
 
 **Attempts.** An attempt counts if a first cell started, or if its end is missing (a hard cut). A failed smoke test does not
@@ -69,6 +70,7 @@ MAX_ATTEMPTS = 3                                             # EK8
 
 CARD = "experiments/39_trend_seven_markets.md"
 NOTEBOOK = "notebooks/39_trend_seven_markets.ipynb"
+COUNT_NOTEBOOK = "notebooks/39_trend_count.ipynb"             # saved with its outputs after the count
 NAME = Path(NOTEBOOK).name
 BRANCH = "feat/phase-8-m4-e1"
 LAUNCHER_LOG = "fase8-M4-bitacora-lanzador-39.txt"
@@ -270,13 +272,26 @@ def check_clean(repo: Path, runs: list[dict]) -> None:
             raise LaunchStopped(f"{NOTEBOOK}: its cells differ from HEAD (only outputs may differ)")
 
 
+def counted_months(repo: Path) -> int:
+    """The months with a change that the count notebook shows at HEAD, in the line of ``trend_card.count_lines``."""
+    outputs = [o for c in m4.committed_notebook(repo, COUNT_NOTEBOOK).cells for o in c.get("outputs", [])]
+    text = "\n".join(o["text"] for o in outputs if o.get("name") == "stdout")
+    found = re.findall(r"^months with a change: (\d+)$", text, re.M)
+    if len(found) != 1 or any(o["output_type"] == "error" for o in outputs):
+        raise LaunchStopped(f"{COUNT_NOTEBOOK} at HEAD does not show its count: the count is made and saved before the run")
+    return int(found[0])
+
+
 def check_card(repo: Path) -> None:
-    """The card at HEAD is sealed and has its count. The notebook checks everything that the seal covers."""
+    """The card at HEAD is sealed and has the count of the count notebook. The run notebook checks all that the seal covers."""
     try:
         seal_check.find_seal(repo, [CARD])
-        recorded_count(m4.git(repo, "show", f"HEAD:{CARD}"))
+        written = recorded_count(m4.git(repo, "show", f"HEAD:{CARD}"))
     except (seal_check.SealError, ValueError) as exc:
         raise LaunchStopped(f"the card is not ready: {exc}") from None
+    shown = counted_months(repo)
+    if written != shown:
+        raise LaunchStopped(f"the card says {written} months with a change and the count notebook shows {shown}")
     if m4.has_outputs(m4.committed_notebook(repo, NOTEBOOK)):
         raise LaunchStopped(f"{NOTEBOOK} has outputs at HEAD: it is committed without them")
 
