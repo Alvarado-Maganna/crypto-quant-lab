@@ -252,7 +252,8 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 
 - **Label: "nothing (DSR ≤ 0.481, N = 19)". Verdict: refuted.** Mixed: yes (higher Sharpe, lower final balance). It is reported and does not decide.
 - **Next to the label (section 5a, PF7):** the capped basket without signal has an excess Sharpe ratio of **0.331**, the rule 0.426 and the basket always held 0.386. So the cap
-  alone did not raise the Sharpe ratio, and what the rule has above the capped basket comes from the signal. No test says whether these differences are more than chance.
+  alone did not raise the Sharpe ratio, and what the rule has above the capped basket comes from the signal. The run did not test the differences with the capped basket; the one with the basket is in the bootstrap
+  row above (0.584, needs 0.95).
 - For information, DSR ≤ 0.464, 0.456 and 0.427 with N = 21, 22 and 26.
 
 ### 7c. The three accounts, costs x 1
@@ -329,7 +330,8 @@ Window, unless said otherwise: 2007-03-01 to 2025-11-28, 4,719 sessions.
 
 ## Report checklist (protocol v2.0, section 11)
 
-Section 13 takes the place of the items on 1,000 USDT, the walk-forward, the minimum sample, the four benchmarks and firmness.
+Section 13 takes the place of the items on 1,000 USDT, the walk-forward, the minimum sample, the four benchmarks and firmness. Two items are not met, raw kurtosis and the resizes
+reported apart. By the protocol, an unticked item means that the experiment does not pass the checklist. Both are gaps of the report: they change no number, label or verdict.
 
 | Item | Met | Evidence |
 |---|---|---|
@@ -349,7 +351,7 @@ Section 13 takes the place of the items on 1,000 USDT, the walk-forward, the min
 | Both V and decomposition of the search in money | not applicable | one fixed rule: there was no search among variants; V (b) is used (section 5) |
 | Exposure and hit rate | yes | 7c; hit rate is "not applicable" (section 5c) |
 | Resizes not counted as round trips and reported apart | no | PF8 counts months with a change of market, not resizes; their number is not shown |
-| Inputs that are not prices, with their window | yes | the cash rate DGS3MO, section 3; checked by the loader |
+| Inputs that are not prices, with their window | yes | the cash rate DGS3MO: sections 3 and 3b of the card, and PF3; checked by the loader |
 | Same days for every account, thresholds included | yes | the three accounts use the same 4,719 sessions |
 | Protocol version stated | yes | section 0 and first line |
 | Benchmarks of PF7 | yes | 7b to 7d |
