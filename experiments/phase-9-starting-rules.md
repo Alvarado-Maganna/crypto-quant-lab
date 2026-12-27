@@ -1,6 +1,7 @@
 # Phase 9 starting rules
 
-Decided by the owner on 2026-12-27, at the close of Phase 8 and before any Phase 9 idea was searched. They look forward only: no card is
+Decided by the owner on 2026-12-27, at the close of Phase 8 and before the search of M4 (what had already been seen is in section 7 of the
+plan). R2 and R3 were completed the same day, after the review of the plan. They look forward only: no card is
 re-graded, card 39 included, and no threshold or label of protocol v2.0 changes. Where the protocol is stricter, it wins. The Phase 9
 plan takes them in and is sealed with them before the search starts.
 

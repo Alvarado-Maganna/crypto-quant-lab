@@ -77,7 +77,8 @@ If no value of the grid is recognized at least 50 % of the time, the idea waits.
 
 - **Correlation between kinds:** 0.6 between the two rows of stocks; 0.2 between any other two kinds, except government bonds, which have 0 with all the others.
 - **Mean excess Sharpe ratio of each market:** 0.3.
-- **What a row describes:** a fund, or a basket of its kind. A rule that picks single stocks has no row. If two rows fit, the one with the higher cost is used.
+- **What a row describes:** a fund, or a basket of its kind. A rule that picks single stocks has no row. If two rows fit, the one with the higher cost is used;
+  if the cost is the same, the one with the higher volatility.
 - **No row, no rehearsal:** the idea waits until a row is added with a dated amendment, reviewed, before its published results are read.
 - **Years:** those of the data that the lab could use, up to 2025-11-30, not those of the study.
 - **Crises:** those of one world of M1, named in the design of M1 before it runs. They are the same for every idea.
@@ -97,9 +98,10 @@ taken out of the mean return of the rule. If the study does not report the turno
 the basket's return. If the study takes out costs lower than those of the table, the difference is taken out in the same way; if it does not say which ones it took out,
 the whole cost of the table is.
 
-**Ideas that the protocol cannot grade.** Baskets with shorts, any leverage, baskets of section 13 that hold a coin and baskets that do not trade once a month have no
-grade today. If M3 does not add one, they stay in the list marked "needs a protocol version": they are not dropped and they have no rehearsal. Bitcoin with shorts on the
-perpetual at 1x and the delta-neutral carry do have a grade (protocol 5.2.e), and they are not in this group.
+**Ideas that the protocol cannot grade.** Baskets with shorts, any leverage, baskets of section 13 that hold a coin, baskets that do not trade once a month
+and rules on a single market outside crypto have no grade today. If M3 does not add one, they stay in the list marked "needs a protocol version": they are not dropped and they have no rehearsal. Rules on one coin at
+1x and the delta-neutral carry are inside the scope (protocol 0 and 2.2; counters in 5.2.e) and are not in this group. For a rule on one coin, "its basket" is that coin
+always held; for the carry, the note that comes before M4 says it.
 
 ## 6. The blind filter of M4
 
@@ -110,11 +112,17 @@ What makes an idea fail each question is written in a note, reviewed and committ
 **The list of finalists,** with the answers to the questions, is committed before the first result of any finalist is read. After that commit no idea of that search
 is added or replaced. A finalist that is dropped later stays in the list with its reason.
 
+**Ideas already known to wait.** The results of an idea that is already known to wait (no row, no data, no later window or no grade) are not read, so it adds 0.
+
+**One search.** M4 has one search. Another one needs a dated amendment, reviewed before it starts.
+
 ## 7. Looks before this plan
 
-- Published results read before this plan are in `experiments/phase-8-sealed-list.md`, in OE1 (`experiments/phase-8-m4-decisions.md`) and in the note of
-  2026-12-27 of `experiments/trial-counter.md`. That note goes through the bench of the owner, which is outside the repository, and adds 2 to traditional markets,
+- Published results read before this plan are mainly in `experiments/phase-8-sealed-list.md`, in OE1 (`experiments/phase-8-m4-decisions.md`) and in the note
+  "Phase 9 plan, 2026-12-27" of `experiments/trial-counter.md`. That note goes through the bench of the owner, which is outside the repository, and adds 2 to traditional markets,
   long only (22 to 24). It also names the readings that the owner had already decided not to count. It was written with this plan, before M1.
+  The decision not to count the groups of that note that OE1 does not name is in the notes of the owner, so the repository does not prove it. A Phase 9 card on that
+  counter names them next to its DSR.
 - On 2026-12-27, before this plan, a search extract showed results by decade of a long-short trend study (Hurst, Ooi and Pedersen). The sealed list of
   Phase 8 already names it. By R3, step 4, it adds nothing unless a candidate uses the same signal; then it adds 1.
 - **Not every idea will be blind.** Ideas of that bench may enter the search, marked "not blind", and the list of M6 says so next to each one.

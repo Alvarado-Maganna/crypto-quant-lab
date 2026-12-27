@@ -71,3 +71,5 @@ Note (Phase 9 plan, 2026-12-27): current values: directional BTC ≥ 68; directi
 - **Listed and not counted, long-short:** drift after earnings surprises by the text of the call; intraday trend on Nasdaq and SPY; the 101 formulaic signals.
 - **Listed and not counted, no exact rule:** results of contests and of accounts shown in videos, and a group of portfolios against the index whose rules were not named.
 - The count is a floor: it rests on the notes, and the author of the count is the one who read the results.
+
+Note (2026-12-27, check review of the Phase 9 plan): the intraday trend on Nasdaq and SPY, listed in the note above, was read before 2026-12-25; the sealed list of Phase 8 already names it. No counter changes.

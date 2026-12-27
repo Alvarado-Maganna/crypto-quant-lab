@@ -58,3 +58,6 @@ None was used to choose anything. The holdout window of card 39 starts on 2027-0
 
 Note (2026-12-27, Phase 9 plan): one more look, declared. It is not an opening: no data file was loaded and no rule was computed or graded. On 2026-12-25 a published comparison between
 two funds that hold closed-end funds was read. Its window ends in December 2026, so it includes months of the seen block and days of the holdout. Its rule was already counted (OE1). No figure is written here.
+
+Note (2026-12-27, check review of the Phase 9 plan): the comparison of the note above was read while judging the idea of closed-end fund discounts, and it weighed in the author's opinion of
+that idea. The idea has not been run on any data. If it enters the search of Phase 9, it is marked "not blind".
