@@ -1,7 +1,9 @@
 """Tests of the rehearsals of Phase 9, M5 (synthetic data only)."""
 
+import inspect
 import json
 import math
+import subprocess
 import sys
 from pathlib import Path
 
@@ -281,7 +283,7 @@ def test_queue_order():
 # --- Runner ----------------------------------------------------------------------------------------------
 def settings():
     one = dict(number=1, name="a", months=225, later=155, markets=[["x", STOCK]], weights=None, n_trials=30)
-    two = {**one, "number": 2, "name": "b", "markets": [["y", BOND]], "later": None}
+    two = {**one, "number": 2, "name": "b", "markets": [["y", BOND], ["z", GOLD]], "later": None, "weights": [0.7, 0.2]}
     team = dict(number=101, name="t", members=[1, 2], shares=[0.5, 0.5], months=225, later=155, n_trials=33)
     return {"ideas": [one, two], "teams": [team]}
 
@@ -300,6 +302,128 @@ def test_runner_rehearses_each_one_once(monkeypatch, tmp_path):
     monkeypatch.setattr(rh, "rehearse_idea", lambda *a, **k: pytest.fail("repeated"))
     monkeypatch.setattr(rh, "rehearse_team", lambda *a, **k: pytest.fail("repeated"))
     assert rr.main(["--expected-head", "h", "--workers", "1"]) == 0
+
+
+@pytest.fixture
+def runner(monkeypatch, tmp_path):
+    """The runner on a temporary folder, with quick false rehearsals that note what they are asked."""
+    calls = []
+
+    def false(kind, number, months, a, k):
+        calls.append((kind, number, a, k))
+        share = {1: 0.40, 2: 0.4999, 101: 0.50}[number]
+        grid = [{"advantage": g, "open": share, "today": None if number == 2 else 0.25} for g in rh.GRID]
+        out = {"number": number, "months": months, "n_trials": a[0], "value": 0.2, "share": share, "grid": grid}
+        return out if kind == "idea" else {**out, "members": [1, 2]}
+    monkeypatch.setattr(rr, "SETTINGS", tmp_path / "s.json")
+    monkeypatch.setattr(rr, "OUT", tmp_path / "out")
+    monkeypatch.setattr(rh, "rehearse_idea", lambda i, *a, **k: false("idea", i.number, i.months, (*a, i), k))
+    monkeypatch.setattr(rh, "rehearse_team", lambda c, i, *a, **k: false("team", c.number, c.months, (*a, i), k))
+    rr.SETTINGS.write_text(json.dumps(settings()), encoding="utf-8")
+    return calls
+
+
+RUN = ["--expected-head", "h", "--workers", "1"]
+
+
+def test_runner_passes_the_settings_and_no_size_or_seed(monkeypatch, runner):
+    monkeypatch.setattr(rpm, "check_repo", lambda root, head: head)
+    assert rr.main(RUN) == 0
+    a = rh.Idea(1, 225, (("x", STOCK),), 155)
+    b = rh.Idea(2, 225, (("y", BOND), ("z", GOLD)), None, (0.7, 0.2))
+    assert [c[:3] for c in runner] == [("idea", 1, (30, a)), ("idea", 2, (30, b)), ("team", 101, (33, (a, b)))]
+    assert all(set(c[3]) == {"mapper"} for c in runner)            # sizes and seed are those of the note
+
+
+def test_sizes_and_seed_by_default_are_those_of_the_note():
+    for function in (rh.rehearse_idea, rh.rehearse_team):
+        d = {n: p.default for n, p in inspect.signature(function).parameters.items()}
+        assert (d["root"], d["n_find"], d["n_count"]) == (20261229, 10_000, 20_000)
+
+
+def test_runner_needs_a_clean_tree_at_that_commit(monkeypatch, runner, tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=repo, check=True,
+                              capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (repo / "a.txt").write_text("a", encoding="utf-8")
+    git("add", "a.txt")
+    git("commit", "-q", "-m", "a")
+    head = git("rev-parse", "HEAD")
+    monkeypatch.setattr(rr, "REPO_ROOT", repo)
+    with pytest.raises(rpm.RunRefused):
+        rr.main(["--expected-head", "0" * 40, "--workers", "1"])
+    (repo / "b.txt").write_text("b", encoding="utf-8")
+    with pytest.raises(rpm.RunRefused):
+        rr.main(["--expected-head", head, "--workers", "1"])
+    assert not runner and not rr.OUT.exists()
+    (repo / "b.txt").unlink()
+    assert rr.main(["--expected-head", head, "--workers", "1"]) == 0 and len(runner) == 3
+
+
+def test_an_output_keeps_its_settings_and_other_settings_are_refused(monkeypatch, runner):
+    monkeypatch.setattr(rpm, "check_repo", lambda root, head: head)
+    rr.main(RUN)
+    one, two, team = json.loads((rr.OUT / "001.json").read_text(encoding="utf-8")), settings()["ideas"][1], settings()["teams"][0]
+    assert one["settings"] == {"idea": settings()["ideas"][0]}
+    assert json.loads((rr.OUT / "101.json").read_text(encoding="utf-8"))["settings"] == {"team": team, "members": [one["settings"]["idea"], two]}
+    (rr.OUT / "002.json").unlink()                                 # what is missing must not start either
+    del runner[:]
+    for change in (lambda s: s["ideas"][0].update(months=226), lambda s: s["teams"].clear()):
+        s = settings()
+        change(s)
+        rr.SETTINGS.write_text(json.dumps(s), encoding="utf-8")
+        for mode in (RUN, ["--queue"]):
+            with pytest.raises(rpm.RunRefused):
+                rr.main(mode)
+    assert not runner
+
+
+def test_queue_mode(monkeypatch, runner):
+    monkeypatch.setattr(rpm, "check_repo", lambda root, head: head)
+    with pytest.raises(rpm.RunRefused):
+        rr.main(["--queue"])
+    rr.main(RUN)
+    path = rr.OUT / "001.json"
+    kept = path.read_bytes()
+    path.unlink()
+    with pytest.raises(rpm.RunRefused):                            # one without output: no queue
+        rr.main(["--queue"])
+    assert not (rr.OUT / "queue.json").exists()
+    path.write_bytes(kept)
+    monkeypatch.setattr(rpm, "check_repo", lambda *a: pytest.fail("the queue runs nothing"))
+    before = len(runner)
+    assert rr.main(["--queue"]) == 0 and rr.main(["--queue"]) == 0 and len(runner) == before
+    out = json.loads((rr.OUT / "queue.json").read_text(encoding="utf-8"))
+    # 49.99 % and 50 % tie in whole percent and in months: the order of the list decides, and only one reaches 50 %
+    assert [(r["place"], r["number"], r["reaches_50"], r["team"]) for r in out["queue"]] == [
+        (1, 2, False, False), (2, 101, True, True), (3, 1, False, False)]
+    assert (out["ideas"], out["ideas_under_50"], out["advantage"]) == (2, 2, 0.2)
+    text = (rr.OUT / "queue.md").read_text(encoding="utf-8")
+    assert "| 1 | 2 | b | 225 | 30 | 49.99 % | not possible | no |" in text and "2 of 2" in text
+
+
+def test_queue_mode_uses_the_order_of_the_note(monkeypatch, runner):
+    monkeypatch.setattr(rpm, "check_repo", lambda root, head: head)
+    rr.main(RUN)
+    monkeypatch.setattr(rh, "queue", lambda results: [101, 1, 2])
+    assert [r["number"] for r in rr.write_queue(rr.plan(settings()))] == [101, 1, 2]
+
+
+def test_wrong_n_is_refused():
+    # the first two without the team, whose own N would hide them
+    for change in (lambda s: (s["teams"].clear(), s["ideas"][0].update(n_trials=29)),
+                   lambda s: (s["teams"].clear(), [d.update(n_trials=26) for d in s["ideas"]]),
+                   lambda s: s["teams"][0].update(n_trials=32), lambda s: s["ideas"][0].update(months=225.5),
+                   lambda s: s["ideas"][0].update(number=True), lambda s: s["teams"][0].update(n_trials=33.0)):
+        s = settings()
+        change(s)
+        with pytest.raises(rpm.RunRefused):
+            rr.plan(s)
+    assert len(rr.plan(settings())) == 3
 
 
 def test_runner_checks_the_whole_file_first():
