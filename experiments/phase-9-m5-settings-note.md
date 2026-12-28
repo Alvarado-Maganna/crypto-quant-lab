@@ -53,3 +53,16 @@ Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.js
 6. **Pending before the card of 1-2 or 2-7,** in `src/basket_grade.py` (the rehearsals do not use it):
    - `_later_position` refuses a later window that starts in the first graded month, which is the case of 1-2.
    - `grade_basket` compares with a basket of equal weights, and that of 1-2 gives 20 % to each class.
+
+## Note of 2026-12-28, after the rehearsals: the restarts
+
+Local time (UTC-6). The settings, the root seed and the code were the same in every start, and the result does not depend on the number of workers.
+
+| Start | Workers | What happened |
+|---|---|---|
+| 13:11 | 1 | Stopped at about 13:47, to go faster: the first idea was not finished after 35 minutes. Approved by the owner |
+| About 13:47 | 4 | Stopped after about 2 minutes: only about 0.5 GB of memory was free |
+| 13:48:41 | 3 | Wrote 002 to 006. Stopped at 14:50:54, as planned, before 007 was written: with 52 markets it needs one worker |
+| 14:51:08 | 1 | Wrote 007. Finished at 15:18:07 |
+
+**No result had been written or seen before the first two stops:** the folder of the outputs was empty both times. The outputs 002 to 006 were committed before 007 started, without reading their results. Each idea has one output, from one complete run. 002 to 006 come from commit `1866469e9e84157ad49a2f37323f22487d9810b3` and 007 from `ccd45b1e8af83546495628c0670a29dcb75c16db`.
