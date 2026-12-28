@@ -239,6 +239,7 @@ them only outputs, execution counts and metadata may change.
 
 > *Blocks recency and narrative bias: the verdict is judged against section 5 only, not against how the results feel.*
 
+- **Open door** *(protocol 14, if it applies)*: fit for practice | not fit for practice, with its DSR and N. *It is not a label.*
 - **Verdict:** confirmed | refuted | inconclusive · **Firmness:** firm | at threshold (not for inconclusive; protocol
   8.3.c) · **Mixed:** yes | no (8.4.b) — *cite the section 5 criterion it meets.*
 - **Multiple testing:** *n variants from section 6, and how it was accounted for (e.g. Deflated Sharpe = ...).*

@@ -18,7 +18,7 @@ from src import basket_grade as bg
 TEAM_PERCENTILE = 95
 OPEN_DSR = 0.50
 OPEN_PERCENTILE = 95
-OPEN_MIN_TRIALS = 26                 # OD1: the smallest N with which the door was measured
+OPEN_MIN_TRIALS = {False: 26, True: 30}      # OD1: the smallest N with which the door was measured, alone and in a team
 FIT, NOT_FIT = "fit for practice", "not fit for practice"
 
 
@@ -40,10 +40,12 @@ def team_label(m: bg.Measured, *, n_trials: int) -> bg.Label:
     return replace(alone, indications=conditions)
 
 
-def open_door(m: bg.Measured, *, n_trials: int) -> Door:
-    """OD2. ``m.dsr`` must have been computed with ``n_trials``, which is the counter of the card or 26 if that is smaller."""
-    if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < OPEN_MIN_TRIALS:
-        raise ValueError(f"the open door needs an N of {OPEN_MIN_TRIALS} or more (OD1)")
+def open_door(m: bg.Measured, *, n_trials: int, team: bool) -> Door:
+    """OD2. ``m.dsr`` must have been computed with ``n_trials``: the counter of the card, or the smallest N of OD1 if that is
+    larger (26 alone, 30 in a team). This function cannot see it: the caller reads both from the same place."""
+    least = OPEN_MIN_TRIALS[bool(team)]
+    if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < least:
+        raise ValueError(f"the open door needs an N of {least} or more (OD1)")
     conditions = {name: bool(met) for name, met in {
         f"change months >= {bk.MIN_CHANGE_MONTHS}": m.change_months >= bk.MIN_CHANGE_MONTHS,
         f"years >= {bk.MIN_YEARS}": m.years >= bk.MIN_YEARS,

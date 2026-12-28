@@ -15,7 +15,7 @@ GOOD = replace(EDGE, dsr=0.80, sharpe_rule_later=0.9, sharpe_basket_later=0.1)
 
 
 def test_the_exact_limits_are_enough_and_the_later_window_is_not_asked():
-    d = doors.open_door(EDGE, n_trials=26)
+    d = doors.open_door(EDGE, n_trials=26, team=False)
     assert d.fit and all(d.conditions.values()) and len(d.conditions) == 7
     assert d.text == "fit for practice (DSR ≤ 0.500, N = 26); not a label"
     assert bg.label_and_verdict(EDGE, n_trials=26).label == "nothing"        # the label does not change
@@ -26,20 +26,21 @@ def test_the_exact_limits_are_enough_and_the_later_window_is_not_asked():
     {"sharpe_x2": 0.0}, {"sharpe_x2": NAN}, {"mean_without_best_year": 0.0}, {"mean_without_best_year": NAN},
     {"sharpe_rule": 0.4}, {"sharpe_basket": NAN}])
 def test_each_broken_condition_closes_the_door(change):
-    d = doors.open_door(replace(EDGE, **change), n_trials=30)
+    d = doors.open_door(replace(EDGE, **change), n_trials=30, team=True)
     assert not d.fit and d.text.startswith("not fit for practice") and list(d.conditions.values()).count(False) == 1
 
 
 def test_the_door_never_uses_the_words_of_a_label():
     for m in (EDGE, GOOD, replace(EDGE, dsr=NAN)):
-        text = doors.open_door(m, n_trials=80).text
+        text = doors.open_door(m, n_trials=80, team=False).text
         assert "indications" not in text and "pass" not in text
 
 
-@pytest.mark.parametrize("n", [25, 0, True, 26.0])
-def test_n_below_26_is_refused(n):
-    with pytest.raises(ValueError, match="26"):
-        doors.open_door(EDGE, n_trials=n)
+@pytest.mark.parametrize("n, team", [(25, False), (0, False), (True, False), (26.0, False), (29, True), (26, True)])
+def test_a_smaller_n_is_refused(n, team):
+    with pytest.raises(ValueError, match="30" if team else "26"):
+        doors.open_door(EDGE, n_trials=n, team=team)
+    assert doors.open_door(EDGE, n_trials=30, team=team).fit
 
 
 @pytest.mark.parametrize("percentile, alone, team", [(89.9, "nothing", "nothing"), (90.0, "indications", "nothing"),

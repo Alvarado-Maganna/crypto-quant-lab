@@ -40,7 +40,7 @@ Contents:
 [9. USDT conversion & labels](#9-usdt-conversion--labels) ·
 [10. Holdout policy](#10-holdout-policy) ·
 [11. Report checklist](#11-report-checklist) · [12. Intraday bars, pooled coins and kill switch (v1.2)](#12-intraday-bars-pooled-coins-and-kill-switch-v12) ·
-[14. The open door, paper and small money](#14-the-open-door-paper-and-small-money-v21)
+[13. Baskets of several markets](#13-baskets-of-several-markets-v20) · [14. The open door, paper and small money](#14-the-open-door-paper-and-small-money-v21)
 
 ---
 
@@ -90,7 +90,7 @@ tests move to "1.3" in a later pull request, before any report is generated unde
 basket engine of section 13.
 
 **Files touched by v2.1** (besides this protocol): `experiments/TEMPLATE.md`, `experiments/trial-counter.md`, `docs/backtester.md`, `docs/kill-switch.md`,
-`README.md`, `src/report.py` (the version), `src/doors.py` (new) and the tests that compare the versions.
+`README.md`, `CLAUDE.md` (the yes for paper), `experiments/holdout-log.md`, `src/report.py` (the version), `src/doors.py` (new) and the tests that compare the versions.
 
 ---
 
@@ -113,7 +113,7 @@ basket engine of section 13.
   rule may open the holdout depends on its label (section 10, rule 8).
 - Phase 2 builds the tools (metrics, costs, validation). **No strategy has been approved by this protocol.**
   The SMA rules of notebooks 17–19 are teaching examples, not candidates *[post-inspection]*.
-- [v1.1, v1.3, v2.0, v2.1] **Scope of v2.1**, the same as that of v2.0 *[owner]*: spot, perpetuals **at 1x without leverage** (section 2.2), and long-only
+- [v1.1, v1.3, v2.0, v2.1] **Scope of v2.1**, the same as that of v2.0 and also a single exchange-traded fund, long only and without leverage (section 14) *[owner]*: spot, perpetuals **at 1x without leverage** (section 2.2), and long-only
   baskets of exchange-traded funds without leverage (section 13). An experiment with leverage needs a later version.
 - Each write-up in `experiments/` starts from [`experiments/TEMPLATE.md`](../experiments/TEMPLATE.md) and completes
   the checklist of section 11.
@@ -817,8 +817,11 @@ These are the rules of [`experiments/holdout-log.md`](../experiments/holdout-log
    - An exception changes nothing else: rules 1–7 still apply and the label stays the same. The seen block is not a way
      around this rule: 1.1.b still forbids choosing or grading a rule on it.
    - [v2.1] **Paper trading is not an opening.** A frozen rule in paper (section 14) reads new prices, but its results give it no
-     label, grade or change. The months that a rule spends in paper are "seen" for that rule and for any version of it. For every other
-     rule nothing changes: it is still chosen and graded on data up to 2025-11-30.
+     label, grade or change. For the same frozen rule, without any change, the months in paper or with small money do not close its own
+     holdout window: nothing can be chosen any more. The card of the opening says that those months had been watched. A new version
+     cannot use them. For every other rule nothing changes: it is still chosen and graded on data up to 2025-11-30.
+     The code of paper may load the earlier prices that the signal needs, only to compute the signal: no return, Sharpe ratio or balance
+     of days before the first day of paper is computed. That code is the only one that does not call `assert_no_holdout`, and it refuses to grade.
 
 Why: the holdout is the only data that no choice has seen, and each opening uses it up.
 
@@ -1025,7 +1028,11 @@ Why: round trips that overlap count zero under PC2, so a basket that is always i
 - [v2.1] **A team** (two or more strategies, each with its own rule, graded as one hypothesis; members and weights written before): the same
   conditions with **percentile ≥ 95**. The four locks of R1 (`experiments/phase-9-starting-rules.md`) apply. A single strategy keeps ≥ 90.
   Why: with ≥ 90, teams without skill passed up to 5.97 % of the time (upper end 6.31 %) in invented worlds; with ≥ 95, 4.16 %
-  (4.45 %), and the good teams recognized went from 49.4 to 48.9 % (`experiments/phase-9-m1-team-bar/tables.md`).
+  (4.45 %), and the good teams recognized went from 49.4 to 48.9 % (`experiments/phase-9-m1-team-bar/tables.md`). The 5 % holds for a team;
+  the grade of a single strategy reached 5.21 % (5.53 %) in its worst world.
+  The basket of a team is the basket of each member, always held, with the weight of that member in the team; the weights of a market that
+  appears twice are added. For random timing the whole table of the team moves together. The study measured teams of 4 with equal weights
+  and one market each: the card of any other team says that it was not measured. Before the first card of a team, the code gets its basket, with tests.
 - Except where a condition names the later window, every condition, including the bootstrap of "pass", is measured on
   the whole window.
 - **pass**: "confirmed", DSR ≥ 0.95, every condition of "indications", and an excess Sharpe ratio above that of the
@@ -1078,8 +1085,10 @@ in Mexican pesos is not graded.
 A looser grade that only allows **practice**: paper trading first, and then a small amount that the owner can lose whole. It is not evidence of an edge.
 
 **OD1. Where it applies.** To rules that decide once a month and hold each market or cash, long only and without leverage, alone (one market or several) or as a
-team. Sections 1 and 13 apply, also with a single market: data, calendar, cash, execution, costs, counter and benchmarks. Another kind of rule needs its own
-measurement and a later version. The door was measured with N of 26 or more; below that, N = 26 is used.
+team. Sections 1 and 13 apply, also with a single market: data, calendar, cash, execution, costs, counter and benchmarks. **Only markets outside crypto:** a rule on a coin keeps the grade of its
+own sections. Another kind of rule needs its own measurement and a later version. The door was measured with N of 26 or more alone, and of 30 or more in a team; below that, those values are used.
+The cap of PF10 is **not applied** unless it is part of the published rule. The card says which, before the run, and the same weights are used for both grades, in paper and with money. The limit of OD6 was
+chosen without that cap: if a rule has it, the note of OD5 says how often a strategy without an edge would touch the 50 %.
 
 **OD2. The grade.** The rule is **"fit for practice"** if all of these are met on the whole window, and **"not fit for practice"** if not:
 - PF8 is met;
@@ -1091,7 +1100,7 @@ measurement and a later version. The door was measured with N of 26 or more; bel
 There is **no condition on the later window**: a rule that cannot have one is graded here, and it is shown when there is one. The card says before the run that both
 grades will be given. Today `src/basket_grade.py` asks for that window: before the first card without one, the code gets that case, with its tests.
 
-Why: in invented worlds it recognized 29.2 % of the good strategies alone with 19 years (today's label, 11.1 %) and 74.2 % of the good teams of 4 (49.4 %). In its worst world it let through 6.0 %
+Why: in invented worlds it recognized 29.2 % of the good strategies alone with 19 years (today's label, 11.1 %) and 74.2 % of the good teams of 4 (49.4 %), with N = 30 alone and 34 in a team; a good member has a Sharpe ratio of about 0.40, against 0.30 for its basket. In its worst world it let through 6.0 %
 without skill (4.9 % alone). With crises it recognized only 46.4 % of those teams, and a team with 2 of padding passed 30.2 % of the time. Monthly data; correlation 0.2 for the teams (`experiments/phase-9-m1-team-bar/tables.md`).
 
 **OD3. Two grades, never mixed.** The label of PF9 is given as always and does not change. "Fit for practice" is not "indications" or "pass", does not open the holdout and does not support
@@ -1100,14 +1109,20 @@ any claim. It takes nothing away: a rule with "indications" or "pass" may also g
 **OD4. Forward only.** No card before this version is graded with it, and no rule already run comes back through it.
 
 **OD5. Paper.** Before it starts, a note in the repository fixes the frozen rule, the first day, the account, how close paper must be to the simulation (PF12), what is written each month and
-when it ends. It lasts at least **3 months and 3 monthly decisions**. It ends well if every order went out on its date and no rule was broken. A gain is not a key, and a loss does not
-close it, except by OD6. Paper gives no label and adds no trial. Changing the rule is a new variant.
+when it ends. It lasts at least **3 months and 3 monthly decisions**.
+- **It starts only with a written yes of the owner** for that rule and that note. The yes covers the readings that the note lists (which prices, how often, until when) and nothing else. Any other reading needs another yes.
+- **It ends well** if every order went out on its date, no rule was broken and the difference with the simulation stayed inside what the note fixed. A gain is not a key, and a loss does not close it, except by OD6.
+- **If it does not end well,** the cause is written and corrected, and a new paper of the same rule starts from zero, with a new note and a new yes. If OD6 stopped it, it does not start again without a new version.
+
+Paper gives no label and adds no trial. Changing the rule is a new variant.
 
 **OD6. Small money** *[owner]*. Only after a paper that ended well, with the owner's own money and with a written yes for that rule:
 - a **total limit**: an amount that the owner can lose whole, fixed before starting. The amount is in the notes of the owner, because this repository is public;
-- at most **25 %** of the total limit in one strategy;
-- a strategy **stops at a fall of 50 % from its highest value**, checked once per trading day with the close, and sells at the next open. It does not come back without a new version. The same limit stops it in paper;
-- if the whole amount falls to **50 %** of the total limit, everything stops and the owner reviews;
+- at most **25 %** of the total limit in one strategy, measured on the money put into it;
+- a strategy **stops at a fall of 50 % from its highest value**, without counting money added or taken out. It is checked once per trading day with the close, in place of the hour of KS1 and with the trigger at the close (`docs/kill-switch.md`, 2.1), and it sells at the next open. It does not come back without a new version. The same limit stops it in paper;
+- **everything stops, and the owner reviews,** when the losses added up since the first day reach **50 % of the total limit**. Each strategy, closed or open, counts with its own loss since it started, costs included; one that is winning counts 0,
+  so the gains of one do not hide the losses of another *[owner]* and do not raise the limit. It is checked with the same close;
+- the note of each strategy, committed before its first order, says that the total limit is already written in the notes of the owner, with its date. Each monthly record gives, **as a percentage of that limit**: the money in each strategy, its fall from the highest value and the losses added up;
 - every strategy is **reviewed every 6 months**, even if no alarm sounded;
 - **no debt**, no shorts, and nothing is added because "it goes well".
 

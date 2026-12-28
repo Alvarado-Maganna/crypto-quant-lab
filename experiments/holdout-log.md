@@ -61,3 +61,5 @@ two funds that hold closed-end funds was read. Its window ends in December 2026,
 
 Note (2026-12-27, check review of the Phase 9 plan): the comparison of the note above was read while judging the idea of closed-end fund discounts, and it weighed in the author's opinion of
 that idea. The idea has not been run on any data. If it enters the search of Phase 9, it is marked "not blind".
+
+Note (2026-12-27, protocol v2.1): **paper trading is not an opening** (protocol, section 10, rule 8, and section 14). For the same frozen rule, without any change, the months in paper or with small money do not close its own holdout window; the card of the opening says that those months had been watched, and a new version cannot use them. The code of paper may load the earlier prices that the signal needs, only to compute the signal. It computes no return, Sharpe ratio or balance of days before the first day of paper, it is the only code that does not call `assert_no_holdout` (rule 6), and it refuses to grade.

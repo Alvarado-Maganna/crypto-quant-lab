@@ -9,18 +9,21 @@ D1 of the plan and the line of amendment 1 that kept it change *[owner]*: **real
 
 1. the list of finalists is committed before any of their results is read (section 6 of the plan);
 2. the rehearsals of M5 are done, and the queue of A6 is committed;
-3. the owner says which ideas of the queue enter the sealed list, and that list is sealed;
-4. for each one, in the order of the queue: data audit in which no rule is computed, card, review, seal, count, pre-run commit, **the yes of the owner for that card and that commit** (`CLAUDE.md`), and one run;
-5. a rule that is fit for practice, or has "indications" or "pass", may go to paper by OD5 of the protocol, with its note written before.
+3. the owner says which ideas of the queue enter the **sealed list**, and that list is sealed. It fixes for each one, before the first run: the exact rule, markets, weights, costs, later window if there is one, and the first and last day.
+   In the same commit the owner says which ideas run alone and which form a team, with members, weights and reasons. An idea is in one of the two, not in both, because of lock 2 of R1. A team has its own rehearsal, with the settings
+   of its members, and its place in the queue by the same rule. No team is formed after the first run of the phase;
+4. for each one, in the order of the queue: data audit in which no rule is computed (its download and its run need their own yes, `CLAUDE.md`), card, review, seal, count, pre-run commit, **the yes of the owner for that card and that commit** (`CLAUDE.md`), and one run;
+5. a rule that is fit for practice, or has "indications" or "pass", may go to paper by OD5 of the protocol, with its note written before and a yes for that paper.
 
-One card at a time: the next one is not sealed until the result of the one before is written. Nothing of a card changes because of the result of another. Each run adds its trials as always.
+One card at a time: the next one is not sealed until the result of the one before is written. The list and its order do not change after the first run. An idea that is dropped stays in it with its reason. A card may differ from the list only because of its data audit, and it says so. Each run adds its trials as always.
 
 - What still holds: no idea that was not in the list of finalists runs in this phase; no price after 2025-11-30 is downloaded for a grade; no debt; the holdout stays closed.
 - M6 closes the phase with the list, the cards that ran and what is in paper. Paper does not have to be over.
 
 ## B2. Which bar orders the queue
 
-A6 of amendment 1 orders by how often the bar would recognize the idea. That is **the open door** (section 14 of the protocol). The page of each idea shows today's grade next to it.
+A6 of amendment 1 orders by how often the bar would recognize the idea. That is **the open door** (section 14 of the protocol). The page of each idea shows today's grade next to it. An idea that the open door does not
+cover is ordered by how often its own grade would recognize it, and its page says so. The 50 % of the signal "Search" of R4 is also read with the open door.
 
 ## B3. The later window stops being a reason to wait
 
@@ -33,7 +36,8 @@ An idea stopped by a question of the blind filter has its results unread and add
 
 ## B5. The total limit of money
 
-The total limit is an amount that the owner can lose whole. It is in his notes and not in this public repository, not even as a share of his savings. The other limits are in OD6 of the protocol.
+The total limit is an amount that the owner can lose whole. It is in his notes and not in this public repository. This replaces the share of savings of A1 in amendment 1. Before
+the first order, a dated note in the repository says that the amount is written, without giving it. **Without that note there is no real money.** The other limits are in OD6 of the protocol.
 
 ## B6. What was decided after seeing the study
 
