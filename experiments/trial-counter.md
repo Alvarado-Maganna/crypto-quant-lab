@@ -76,3 +76,5 @@ Note (Phase 9 plan, 2026-12-27): current values: directional BTC ≥ 68; directi
 Note (2026-12-27, check review of the Phase 9 plan): the intraday trend on Nasdaq and SPY, listed in the note above, was read before 2026-12-25; the sealed list of Phase 8 already names it. No counter changes.
 
 Note (protocol v2.1, 2026-12-27): current values: directional BTC ≥ 69; directional ETH ≥ 15; BTCUSDT delta-neutral carry ≥ 4; traditional markets, long only ≥ 25. This note replaces the values of the Phase 9 plan note above, which stays as history. No card is re-graded.
+
+Note (blind search of Phase 9 M4, 2026-12-28): current values: directional BTC ≥ 69; directional ETH ≥ 15; BTCUSDT delta-neutral carry ≥ 4; traditional markets, long only ≥ 27. The second helper marked a hint of a result, without figures, in the sheets of ideas 4-1 and 6-13; in doubt they add 1 each (G7 of `experiments/phase-9-amendment-4.md`; R3, step 3). The hint of 10-1 was already counted (OE1). This note replaces the values of the protocol v2.1 note above, which stays as history. No card is re-graded.
