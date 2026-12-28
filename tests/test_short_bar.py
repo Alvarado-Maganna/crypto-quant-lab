@@ -178,6 +178,10 @@ def test_choice():
     one = fake(false, good)
     one[[i for i, c in enumerate(sb.cells()) if c["kind"] == "neutral" and c["core"] and not c["skill"]][-1]]["count"][sb.DOORS.index((0.50, 95.0))] = [0, 0, 1500]
     assert sb.choose(one) == (0.65, 95.0)                                               # one kind and one N are enough to drop a door
+    for sig in ("long", "fixed"):
+        rows = fake(false, good)
+        next(x for x in rows if x["signal"] == sig)["count"][sb.DOORS.index((0.50, 95.0))] = [1500] * 3
+        assert sb.choose(rows) == (0.65, 95.0)
 
 
 def test_run_cell_counts_and_does_not_mix_streams():
@@ -202,10 +206,12 @@ def test_the_numbers_of_the_design():
     assert sb.DOORS == tuple((d, p) for d in (0.5, 0.65, 0.8) for p in (90, 95, 97.5)) and sb.MEANS == (0, 0.3, 0.6, 0.9)
     assert (sb.COST, sb.BORROW, sb.SPREAD, sb.SIZE_MOVE) == (0.0034, 0.01 / 12, 0.015 / 12, 0.25)
     c = sb.cells()
-    assert len(c) == 204 and sum(x["core"] for x in c) == 140 + 16 + 4 and len({tuple(x.values()) for x in c}) == 204
+    assert len(c) == 220 and sum(x["core"] for x in c) == 140 + 16 + 4 and len({tuple(x.values()) for x in c}) == 220
     assert not [x for x in c if x["signal"] == "price" and x["noise"] == "crisis"]
     assert [(x["kind"], x["signal"]) for x in c[140:]] == ([("trend", "long")] * 16 + [("slow", "random")] * 16 + [("slow", "season")] * 4
-                                                           + [("mix", "random")] * 16 + [("mix", "season")] * 4 + [("neutral", "fixed")] * 4 + [("neutral", "premium")] * 4)
+                                                           + [("mix", "random")] * 16 + [("mix", "season")] * 4 + [("neutral", "fixed")] * 4 + [("neutral", "premium")] * 4
+                                                           + [("slow", "value")] * 16)
+    assert sb.VALUE == 0.9
     assert sum(x["skill"] for x in c) == 20 + 4 + 4 + 4 and all(x["mean"] == 0.3 for x in c if x["skill"])
 
 
@@ -256,6 +262,20 @@ def test_reference_of_every_kind():
                        ("slow", r.mean(axis=2) - first), ("mix", r[:, :, 0] - first), ("trend", 0 * r[:, :, 0]), ("neutral", 0 * r[:, :, 0])):
         assert np.allclose(sb.reference(kind, r), want), kind
     assert (r[:, 0] == np.random.default_rng(28).normal(0, 0.05, (3, 40, 11))[:, 0]).all()        # the returns are not touched
+
+
+def test_the_value_signal_moves_against_the_month_before_and_knows_nothing():
+    for noise in sb.NOISES:
+        r, p = sb.draw(cell("slow", signal="value", mean=0.9, noise=noise), np.random.default_rng(26), 3000)
+        signal, r = sb.norm.ppf(p[:, :, 0] - 0.5), r[:, :, 0]
+        move = signal[:, 1:] - signal[:, :-1]
+        gain = ((p[:, :, 0] - 1) * (r - r.mean())).mean(axis=1)
+        error = 4 * gain.std() / math.sqrt(len(gain))
+        assert gain.mean() < error
+        if noise == "fat":                                                              # in a crisis it buys while the fall goes on, and loses
+            assert np.corrcoef(move.ravel(), r[:, :-1].ravel())[0, 1] == pytest.approx(-0.9, abs=0.03)
+            assert abs(np.corrcoef(move.ravel(), r[:, 1:].ravel())[0, 1]) < 0.02
+            assert gain.mean() > -error
 
 
 def test_a_month_with_a_change():

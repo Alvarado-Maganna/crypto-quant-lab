@@ -38,6 +38,7 @@ HOLD = 6                                           # months between two decision
 AMOUNT = {"timing": 0.49, "tilt": 0.40, "trend": 0.22, "neutral": 0.26, "twice": 0.18, "mix": 0.22}   # yearly Sharpe that a season adds: 0.40 net, 0.10 above a basket
 PREMIUM = 0.31                                     # "neutral": yearly Sharpe of one standard deviation of the fixed premium of a market
 MEMORY, SLOW_AMOUNT = 0.99, 1.00                   # "slow": monthly memory of its signal, and yearly Sharpe that one deviation of it adds
+VALUE = 0.9                                        # "value": how much the signal of "slow" moves against the return of the month before
 LONG = (0.025, 0.10)                               # "long": chance a month to go short and to go back; 80 % long, changes 4 % of the months
 SIZE_MOVE, PERMUTATIONS = 0.25, 200
 NOISES = ("fat", "crisis")
@@ -59,7 +60,8 @@ def cells() -> list[dict]:
     for k in ("slow", "mix"):
         out += [case(k, y, n, m, "random", core=False) for y, n in both for m in MEANS]
         out += [case(k, y, n, 0.3, "season", True, False) for y, n in both]
-    return out + [case("neutral", y, n, 0.3, s, s == "premium", s == "fixed") for s in ("fixed", "premium") for y, n in both]
+    out += [case("neutral", y, n, 0.3, s, s == "premium", s == "fixed") for s in ("fixed", "premium") for y, n in both]
+    return out + [case("slow", y, n, m, "value", core=False) for y, n in both for m in MEANS]
 
 
 def weights(kind: str, s: np.ndarray) -> np.ndarray:
@@ -101,6 +103,9 @@ def draw(cell: dict, rng, w: int) -> tuple[np.ndarray, np.ndarray]:
     if kind == "slow":
         e = rng.standard_normal((w, t, 1)) * math.sqrt(1 - MEMORY ** 2)
         e[:, 0] /= math.sqrt(1 - MEMORY ** 2)
+        if signal == "value":                                             # dear after a rise, cheap after a fall: it knows nothing about the future
+            x = base + scale * z - cell["mean"] / math.sqrt(12)
+            e[:, 1:] = math.sqrt(1 - VALUE ** 2) * e[:, 1:] - VALUE * math.sqrt(1 - MEMORY ** 2) * x[:, :-1]
         path = lfilter([1.0], [1.0, -MEMORY], e, axis=1)
         lift = path * SLOW_AMOUNT / math.sqrt(12) if cell["skill"] else 0.0
     else:
