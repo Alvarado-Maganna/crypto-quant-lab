@@ -19,7 +19,7 @@ Written on 2026-12-27, before the first query (filter, F2). The bench is outside
 
 **How they are searched.**
 
-- They use the queries and the six studies of their place. There are no extra ones. The study named here is read first and is one of the six.
+- They use the queries of their place and its limit of six studies. There are no extra ones. The study named here is read first and is one of the six: this is the only exception to "in the order in which they appear" (filter, F2). The other five follow that order.
 - In places 1 and 8, one of the three queries looks for the rule of A7 and of A6.
 - A named study may only have a version with shorts. Then the filter says what happens; the helper does not adapt the rule by itself.
 - If no study read has an exact rule for an idea, its sheet says so and Q1 stops it. It goes to the list of filtered ideas, with what would bring it back.
@@ -27,7 +27,9 @@ Written on 2026-12-27, before the first query (filter, F2). The bench is outside
 
 ## Part B. They do not take a place of the search
 
-They already have a reason of F1, or are not a rule by themselves. The reason is never a result. Those that wait or are stopped go to the lists of F4 with it, and the second helper judges them too.
+They already have a reason of F1, or are not a rule by themselves. The reason is never a result. The reasons of Parts B and C are those known today, not the final answer: Q1 to Q7 are applied to each idea, with only what this list says. If Q1 or another question also stops an idea that waits here, it is filtered and both reasons are written (F1, "Two reasons at once"). Those that wait or are stopped go to the lists of F4 with it, and the second helper judges them too. Municipal bond closed-end funds at the end of the year are part of A5. All the ideas of this part are treated as "not blind".
+
+The sheet of these ideas has the facts (rule, markets, how often it decides, data), never the words "waits" or "stopped". The second helper does not get this list and is told not to open it.
 
 | Ideas | Reason |
 |---|---|
@@ -36,13 +38,17 @@ They already have a reason of F1, or are not a rule by themselves. The reason is
 | **Wait.** Closed-end funds that announced their end | History of the announcements, with those cancelled: data to be found |
 | **Stopped by Q1.** Pullbacks in leading stocks (M. Luk); support and resistance zones (N. Shawn); order flow with volume boxes; short stop and let it run | Parts left to the eye, or no signal to enter |
 | **Stopped by Q7.** Monthly trend in seven funds (card 39), also as protection in crises; Donchian on BTC (card 33, frozen) | The lab already ran them |
-| **Not a rule by themselves.** Volatility dial; meter of the market climate; round numbers; extreme funding as a brake | Pieces of another rule |
+| **Recorded before, with no place in the search.** Market mood and news; pressing winners with fewer, larger moves; EMA 9 > 21 > 50 on BTC, buying the pullback; the same rule on other coins; the 101 formulaic signals | The first two have no exact rule (Q1). The next two are on coins. The last one needs shorts |
+| **Recorded before, with no place in the search.** Delta-neutral carry of coins; buying BTC after a large fall; BTC on 1-hour bars; following the hype of coins | On coins (amendment 3, C2). The last three also have no exact rule (Q1) |
+| **Not a rule by themselves.** Volatility dial; meter of the market climate; round numbers; extreme funding as a brake; ways of managing a position studied with invented data only (averaging down, hedging a loss, waiting for a candle to change colour, the 88.6 % level, stopping after two losses) | Pieces of another rule: alone, they do not say what to buy or when. They are written in the list of F4 "left out", with this reason. No result was used |
+
+**What would bring them back:** for those that wait, what the reason names (a grade in the protocol, a row in the table, the data, or a phase with coins). For Q1, a written rule with nothing left to the eye. For Q7, nothing on the same history (R1, lock 2).
 
 ## Part C. Added by the owner: "getting on the boat early"
 
-His question: what if a market with almost no history is good, and by the time it can be proved, decades have passed? Six versions. The author has read no published result of them.
+His question: what if a market with almost no history is good, and by the time it can be proved, decades have passed? Six versions. The author has read no published result of these exact versions. C4 and C6 are marked "not blind", because results of close relatives were read (card 39 and the studies of trend in many markets). C4 and C5 follow the rules of Part A: if no study has an exact rule, Q1 stops them, and Q7 is applied to them too.
 
-| # | Version | Where it goes |
+| # | Version | Where it goes, unless a question also stops it |
 |---|---|---|
 | C1 | A small and equal amount in every young market outside crypto, with no signal | **Waits:** under 10 years of data |
 | C2 | The same with coins | **Waits:** coins (amendment 3, C2) |
