@@ -1,6 +1,6 @@
 # Phase 9, M1: design of the team study (synthetic data only)
 
-Status: fixed on 2026-12-27, before its run. It follows section 4 of `phase-9-plan.md`, R1 of `phase-9-starting-rules.md` and `phase-9-amendment-1.md`.
+Status: fixed on 2026-12-27, before its run, and completed the same day after its review (`review-phase-9-m1-design-f9.md`), which changed no calculation. It follows section 4 of `phase-9-plan.md`, R1 of `phase-9-starting-rules.md` and `phase-9-amendment-1.md`.
 The study adds **0 trials** (protocol 5.1): it loads no real price, gives no verdict on any strategy and is not evidence of an edge. It re-grades no card.
 Code: `src/team_bar.py`; runner: `scripts/run_team_bar.py`; tests: `tests/test_team_bar.py`.
 
@@ -29,7 +29,8 @@ Each member trades its own market: every month it holds it or stays in cash. A t
   where they are used. They are not used in the crisis worlds, where the past does say something.
 - **Teams without skill:** four `slow`; and one of different kinds: `trend`, `dip`, `fast` and `mostly` (in crisis: `slow`, `fast` and two `mostly`).
 - **Good:** its market alternates good and bad seasons and the member knows which one it is. In a team the season changes with probability 0.10 a month and moves the yearly
-  Sharpe ratio by 0.317; alone, 0.20 and 0.365. Both give about 0.40 net of costs, on markets of 0.3.
+  Sharpe ratio by 0.317; alone, 0.20 and 0.365. Both give about 0.40 net of costs with normal or fat noise, and 0.37
+  with crises, on markets of 0.3.
 - **Padding:** teams with 4, 3, 2 and 1 good members, the rest `slow`.
 
 Costs: 0.34 % of every change of weight, first purchase included (PF5). Drift of weights inside a month and monthly rebalancing are ignored.
@@ -61,14 +62,17 @@ stream, `SeedSequence([root, case, block])`. Smoke runs use root seed 1 and are 
 
 1. It stays if that upper end is **10 % or less**, for teams and for strategies alone.
 2. Of those, the one with the largest difference between the good strategies that it recognizes alone (19 years, N = 30) and its worst rate of false passes.
-3. The same rule for ties. If none stays, there is no open door.
+3. The same rule for ties, and then the one with the later window. If none stays, there is no open door.
+4. The open door adds to the other grades and never takes anything from them: what passes today's grade alone, or the strict door in a team, may also go to paper.
 
 The 10 % is a judgement of the owner, not a measurement. Neither choice is in force until the owner approves it and a protocol version defines it.
 
 ## T8. What is reported
 
 For every candidate, **its two numbers**: how many without skill it lets through, and how many good ones it recognizes. Padding, N, correlation, noise and length. Tables only.
-Padding does not choose anything: the contribution of each member is reported and does not decide *[owner]*.
+`tables.md` shows N, correlation and noise for 19 years, for today's grade and the chosen doors; the rest is in `results.json`.
+Padding does not choose anything here. In a real team card the contribution of each member will be reported (R1, lock 4) and will not decide *[owner]*. Section 4 of the plan asked what rule would show
+padding: none does; one was discarded, see T9.
 
 ## T9. What the author had already seen
 
@@ -77,10 +81,13 @@ Padding does not choose anything: the contribution of each member is reported an
 - **A pilot of this design, with this code,** root seed 1 and 4,000 worlds per case, before this text. Today's grade let through 6.2 % of the teams without skill in the worst case, and DSR >= 0.80 with
   percentile >= 95, 4.2 %, recognizing 51 % of the good teams in both cases.
 - **Two things changed after the pilot.** The good strategy graded alone had about 22 changes in 19 years, below the minimum of 30, so nothing could be measured: it now changes season twice as often. And
-  point 2 of T7 was "the one that recognizes most": it now subtracts the false passes, because in the pilot 2 points more of good ones cost 4 more of bad ones. T6 did not change.
+  point 2 of T7 was "the one that recognizes most": it now subtracts the false passes, because in the pilot 2 points more of good ones cost 4 more of bad ones. **This change can decide the open door:** in the pilot, "recognizes most" pointed to DSR >= 0.50 with percentile >= 90 and no later window, if
+  its upper end stays below 10 % with 20,000 worlds; the new rule points to percentile >= 95. T6 did not change.
 - A rule against padding ("removing any member must not improve the team") was discarded before this design: in a quick count, teams of 4 good members would have passed 33 % of the time instead of 71 %.
+- The rehearsals, the pilot and that count left no output in the repository: their figures, and the order of the changes, rest on the word of the author. The reviewer repeated the 19-year cases of the pilot and got the same figures.
 
 ## Limits
 
 Monthly data, not daily; members of equal weight and value; each one times a single market; correlation between markets and not between strategies; a skill that never fades; invented crises.
+Monthly rules, long or in cash, with N of 26 or more: M3 says whether the open door covers anything else.
 "Every world" means every world of this list.

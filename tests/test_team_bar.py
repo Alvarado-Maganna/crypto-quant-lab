@@ -238,3 +238,54 @@ def test_run_is_reproducible_and_cases_are_complete():
     assert {c["noise"] for c in bad} == set(tb.NOISES) and {c["mean"] for c in bad} == set(tb.MEANS)
     assert not any(k in ("trend", "dip") for c in bad if c["noise"] == "crisis" for k in c["members"])
     assert tb.tables(fake_rows({c: 100 for c in tb.CANDIDATES}, {c: 5000 for c in tb.CANDIDATES})).count("\n|") > 40
+
+
+def test_constants_are_those_of_the_design():
+    assert (tb.CRISIS_START, tb.CRISIS_MONTHS, tb.CRISIS_DRIFT, tb.CRISIS_VOL, tb.CRISIS_RHO) == (1 / 72, 6, -0.06, 1.5, 0.8)
+    assert (tb.T_DOF, tb.LATER, tb.STRICT_LIMIT, tb.OPEN_LIMIT) == (4, {225: 155, 360: 248}, 0.05, 0.10)
+    assert tb.SWITCH == {"slow": (0.10, 0.10), "fast": (1 / 3, 1 / 3), "mostly": (0.10, 0.40)}
+
+
+def test_fat_noise_is_t4_and_common():
+    c = dict(years=19, noise="fat", mean=0.0, rho=0.0, members=("slow",) * 2, good=0, skill=False)
+    e = np.abs(tb.draw(c, np.random.default_rng(3), 8000)[0]) > 4 * tb.VOL
+    assert e.mean() == pytest.approx(0.00481, rel=0.15)           # 2 P(t4 > 4 sqrt 2); a normal gives 0.00006
+    assert e[:, :, 1][e[:, :, 0]].mean() > 0.10                   # extreme together; 0.005 with a draw of its own
+
+
+def test_price_rules_by_hand():
+    c = dict(years=19, noise="normal", mean=0.3, rho=0.0, members=("trend", "dip"), good=0, skill=False)
+    r, p = tb.draw(c, np.random.default_rng(4), 20)
+    for m in range(12, 225):
+        assert (p[:, m, 0] == (r[:, m - 12:m, 0].sum(axis=1) > 0)).all()
+        assert (p[:, m, 1] == (r[:, m - 3:m, 1].sum(axis=1) < 0)).all()
+
+
+def test_padding_has_no_skill():
+    c = dict(years=19, noise="normal", mean=0.3, rho=0.0, members=("good", "slow", "slow", "slow"), good=1, skill=True)
+    r, p = tb.draw(c, np.random.default_rng(5), 4000)
+    gap = [r[:, :, i][p[:, :, i]].mean() - r[:, :, i][~p[:, :, i]].mean() for i in range(4)]
+    se = 2 * tb.VOL / np.sqrt(4000 * 225)
+    assert gap[0] > 20 * se and max(abs(g) for g in gap[1:]) < 5 * se
+
+
+def test_choice_reads_every_world_and_the_right_row():
+    rows = [{**c, "index": i, "n_worlds": 1000, "count": [[0] * len(tb.TRIALS[len(c["members"])]) for _ in tb.CANDIDATES]}
+            for i, c in enumerate(tb.cells())]
+    for row in rows:
+        k = len(row["members"])
+        for n in range(len(tb.TRIALS[k])):
+            row["count"][0][n] = 9
+            if not row["skill"]:
+                got = tb.worst_false(rows, tb.CANDIDATES[0], k)
+                assert (got["index"], got["n_trials"]) == (row["index"], tb.TRIALS[k][n])
+            row["count"][0][n] = 0
+    best = (0.95, 90.0, True)                                     # only the reference row and N make this one win
+    ref = next(x for x in rows if x["good"] == 4 and x["years"] == 19 and x["noise"] == "normal" and x["rho"] == 0.2)
+    ref["count"][tb.CANDIDATES.index(best)][tb.TRIALS[4].index(34)] = 500
+    assert tb.choose(rows)["strict"] == best
+
+
+def test_blocks_have_their_own_stream():
+    one, two = tb.run_cell(40, 100, root=1, block=100), tb.run_cell(40, 200, root=1, block=100)
+    assert two["sharpe"] != pytest.approx(one["sharpe"], abs=1e-12)
