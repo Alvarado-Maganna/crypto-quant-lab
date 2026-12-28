@@ -1,18 +1,16 @@
 # Phase 9, M5: where the settings of the rehearsals come from
 
-Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.json`. Every date comes from `phase-9-m4-data-inventory.md`; the number in brackets is the line of that file. No price was opened. The rehearsals use invented data: these settings only say how many months and markets each idea has.
-
-**Status: to be checked before the first rehearsal.** See "Open points".
+Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.json`. Every date comes from `phase-9-m4-data-inventory.md`; the number in brackets is the line of that file. No price was opened. The rehearsals use invented data: these settings only say how many months and markets each idea has. Decisions 1 and 2 of the last section were taken by the author by delegation of the owner, to be confirmed by him.
 
 ## How it was counted
 
 - **A market has data** when a fund listed in the United States is active and gives 120 graded months or more with the signal of the rule. This criterion does not look at prices. All the markets that meet it are used, and the window starts with the youngest one.
 - **`months`:** from the month after the first month end with the whole signal, to 2025-11.
-- **`later`:** months after the last month of data of the study (from its sheet).
-- **N = 29** for all: the counter at the commit of the finalists (27) plus the reading and the run (G2).
-- **Rows and weights:** rows, those of the list of finalists. Weights, equal, except 1-2, 1-4 and 1-15: their rule gives 20 % to each class, shared equally among its markets.
+- **`later`:** months after the last month of data of the study (from its sheet), and never more than `months`.
+- **N = 29** for all: the counter at the commit of the finalists (27) plus the reading and the run (G2). The counter went to 29 later, for two accidental looks; that does not change this N.
+- **Rows and weights:** rows, those of the list of finalists. Weights, equal, except 1-2: its rule gives 20 % to each class, shared equally among its markets.
 
-## Ideas with settings: 9 of the 15
+## Ideas with settings: 6 of the 15
 
 | No. | Idea | Markets used / of the study | Starts last (line of the inventory) | First month end | Signal complete | First graded month | `months` | Last month of the study | `later` |
 |---|---|---|---|---|---|---|---|---|---|
@@ -22,31 +20,29 @@ Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.js
 | 5 | 2-7 | 17 / 18 | NORW, 2010-11-09 (line 87) | 2010-11 | 2015-05 | 2015-06 | 126 | 2008-12 | 126 |
 | 6 | 6-12 | 1 / 1 | SPY, 1993-01-22 (line 54) | 1993-01 | 1993-01 | 1993-02 | 394 | 2000-12 | 299 |
 | 7 | 1-2 | 52 / 95 | EDEN, EFNL, 2012-01-25 (line 90) | 2012-01 | 2012-06 | 2012-07 | 161 | 2011-12 | 161 |
-| 8 | 1-4 | 52 / 95 | EDEN, EFNL, 2012-01-25 (line 90) | 2012-01 | 2013-01 | 2013-02 | 154 | 2011-12 | 154 |
-| 9 | 1-5 | 52 / 95 | EDEN, EFNL, 2012-01-25 (line 90) | 2012-01 | 2013-01 | 2013-02 | 154 | 2011-12 | 154 |
-| 10 | 1-15 | 52 / 95 | EDEN, EFNL, 2012-01-25 (line 90) | 2012-01 | 2013-01 | 2013-02 | 154 | 2011-12 | 154 |
 
 - **2-2:** no fund of durable goods was found. The match between funds and sectors is by similar names (block No. 2).
 - **2-3:** real estate, XLRE (line 40), would give 118 months and communication, XLC (line 41), 86: left out. The filter uses SPY. The sheet does not give the last month of data of its page: that of the paper on which it is based was taken (**ASSUMED**).
 - **2-7:** Denmark, EDEN (line 90), would give 112 months: left out. Its 18 countries are taken to be those of the list of MSCI of section 2.4 (**not checked** in the study). It is fully invested only 36 months after its first decision.
 - **6-12:** the bill yields and the earnings go back before 1962, so the signal is complete when the fund starts.
-- **1-2, 1-4, 1-5, 1-15:** 23 developed and 16 emerging stock markets, 1 government bond, 11 commodities and 1 real estate market. In 1-2, 1-4 and 1-15 one bond fund and one real estate fund take 20 % each. In 1-4 and 1-15 the "top half" of those two classes is always that single fund. Moving averages count the month end of the decision.
+- **1-2:** 23 developed and 16 emerging stock markets, 1 government bond, 11 commodities and 1 real estate market. One bond fund and one real estate fund take 20 % each. The moving average counts the month end of the decision.
+- **2-7 and 1-2:** every graded month comes after the study, so `later` = `months`.
 
-## Ideas that wait for data (G4): 6 of the 15
+## Ideas that wait for data (G4): 9 of the 15
 
-| No. | Idea | Why |
-|---|---|---|
-| 1 | 2-1 | The list of its 20 groups was not found, so it cannot be said that half of them have data |
-| 11 | 2-6 | The list of its 70 countries was not found. It chooses among countries, and at least one left the market (Russia, two closed funds) |
-| 12 | 6-1 | Its signal, the book-to-market ratio of each country, has no free history: 0 of 18 |
-| 13 | 6-2 | 7 of 10 markets, but the last date of the consumer prices was not confirmed for eight of its ten countries (section 2.9; five of them are among the seven markets left). If it is confirmed: 225 months from 2007-03 (FXY, line 243), `later` 172 |
-| 14 | 6-3 | 1 of 10 markets |
-| 15 | 6-4 | 12 of 27 markets |
+| No. | Idea | Why | What would bring it back |
+|---|---|---|---|
+| 1 | 2-1 | The list of its 20 groups was not found, so it cannot be said that half of them have data | The list, and funds for half of it |
+| 8, 9, 10 | 1-4, 1-5, 1-15 | They choose among the 95 markets, and 14 of those have only closed funds: the data leave out things that disappeared among which the rule chooses | A source with the prices of the closed funds |
+| 11 | 2-6 | The list of its 70 countries was not found. It chooses among countries, and at least one left the market (Russia, two closed funds) | The list, and a source with the prices of the closed funds |
+| 12 | 6-1 | Its signal, the book-to-market ratio of each country, has no free history: 0 of 18 | A history of that ratio |
+| 13 | 6-2 | 7 of 10 markets, but the last date of the consumer prices was not confirmed for eight of its ten countries (section 2.9; five of them are among the seven markets left). If it is confirmed: 225 months from 2007-03 (FXY, line 243), `later` 172 | That date, and the prices of the closed Swedish fund: it also chooses among markets |
+| 14 | 6-3 | 1 of 10 markets | Total returns of the bonds of four more countries |
+| 15 | 6-4 | 12 of 27 markets | Two more markets, and the prices of the closed notes |
 
-## Open points
+## Decisions and points for the audits
 
-1. **A later window as long as the whole one.** In 2-7, 1-2, 1-4, 1-5 and 1-15 every graded month comes after the study, so `later` = `months`. That is the true number, and `src/rehearsal.py` refuses it (it asks for a shorter one). The settings cannot run until this is decided. It only touches today's grade, not the order of the queue.
-2. **Closed funds.** Of the 95 markets of 1-2, 1-4, 1-5 and 1-15, 14 have only closed funds. They are left out here. The filter (F1, Q4) speaks of things that can disappear: single funds, companies and coins. A commodity or a country is not one of them, so the four ideas go on. But the funds may have closed because their market did badly, and leaving them out may flatter a rule. The audit has to look at it. The strict reading of G4 would make 1-4, 1-5 and 1-15 wait, because they choose among the markets.
-3. **6-12, earnings.** The free source fills the months between quarters with a straight line and has no publication dates. "One month old", as the rule says, could use figures not yet published. The audit has to settle it before a price is used.
-4. **2-7, few months.** With the 16 oldest funds only, it would have 302 months and not 126. The criterion above was not changed for that.
-5. **Real estate of the United States, IYR,** has the row of broad stocks in 2-4 and the dearer row in the four ideas of 95 markets, as in the list of finalists. A team with both kinds would be refused.
+1. **Closed funds.** 1-2 goes on because it looks at each market by itself and does not choose among them. Its 14 markets with only closed funds are left out, and those funds may have closed because their market did badly: its audit has to look at it.
+2. **2-7, few months.** With the 16 oldest funds only, it would have 302 months and not 126. The criterion was not changed after seeing which idea it helps. The owner may ask for another criterion, the same for all, before a price is opened. That rehearsal would be another one, with its own name, and both would be reported.
+3. **6-12, earnings.** The free source fills the months between quarters with a straight line and has no publication dates. "One month old", as the rule says, could use figures not yet published. Its audit has to settle it before a price is opened.
+4. **Real estate of the United States, IYR,** has the row of broad stocks in 2-4 and the dearer row in 1-2, as in the list of finalists. A team with both would be refused.
