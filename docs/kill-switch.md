@@ -13,6 +13,9 @@ section 12) makes this document part of the protocol: the kill switch is mandato
 live operation, the owner chooses the trigger rule and the threshold before paper trading, and it is evaluated once a
 day at 00:00 UTC for any bar size. In a backtest report it is still a sensitivity (sections 2 and 4).
 
+Since protocol v2.1, paper and the first small money use the limit of OD6 (section 14): a fall of 50 % from the highest value, checked with the
+close and sold at the next open. The 30 % below is still the one of the backtest reports.
+
 ## 2. The exact rule (B15)
 
 1. Run the strategy's target position with the same engine (`backtest.run_positions`), with costs.
@@ -36,6 +39,8 @@ switch cannot change anything before it can act. It is an explicit `if not …: 
 `assert` statement, so it still runs under `python -O` (R3 finding 9).
 
 ### 2.1 The alternative R3 proposed (not adopted)
+
+[v2.1] Adopted for paper and the first small money (protocol, OD6). B15 stays for the backtest reports.
 
 R3 proposed a rule closer to plan D9 ("off" as soon as the fall reaches 30%), also without look-ahead: trigger on the
 equity **at the close price**, `cash_t + qty_t × close[t]` (minus the estimated sale fee), which is known at the close
