@@ -25,7 +25,7 @@ section 12), protocol stamp v1.2, and `scripts/run_notebook.py` on the kernel `c
 second engine, for baskets of several markets (`src/basket.py`, `src/basket_grade.py`, `src/basket_data.py`; section 14).
 Decisions BK1–BK20: [`experiments/phase-8-m2-decisions.md`](../experiments/phase-8-m2-decisions.md).
 
-**Current protocol version:** v2.0 (`report.PROTOCOL_VERSION`; `tests/test_docs.py` fails if the two differ). Older
+**Current protocol version:** v2.1 (`report.PROTOCOL_VERSION`; `tests/test_docs.py` fails if the two differ). Older
 versions named below are history: the version in force when that part was written.
 
 Labels, as in protocol 9.b: **MEASURED** (out of a backtest or real data), **ASSUMED** (an input we chose),
@@ -211,7 +211,7 @@ class ProtocolReport:
 
 def plot_equity_drawdown(report: ProtocolReport): ...
 
-PROTOCOL_VERSION = "2.0"
+PROTOCOL_VERSION = "2.1"
 ```
 
 Phase 5, code A (a search over several variants, protocol 5.3.h):
