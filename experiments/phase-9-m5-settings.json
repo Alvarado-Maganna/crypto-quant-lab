@@ -50,7 +50,7 @@
    "number": 3,
    "name": "Three strongest sectors, with a market filter",
    "months": 320,
-   "later": 191,
+   "later": null,
    "markets": [
     [
      "XLB",
@@ -125,8 +125,8 @@
   {
    "number": 5,
    "name": "Five weakest developed countries of 54 months, held 36 months",
-   "months": 126,
-   "later": 126,
+   "months": 267,
+   "later": 203,
    "markets": [
     [
      "EWA",
@@ -166,10 +166,6 @@
     ],
     [
      "EWN",
-     "broad stocks"
-    ],
-    [
-     "NORW",
      "broad stocks"
     ],
     [

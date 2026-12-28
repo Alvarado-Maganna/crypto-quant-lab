@@ -1,11 +1,11 @@
 # Phase 9, M5: where the settings of the rehearsals come from
 
-Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.json`. Every date comes from `phase-9-m4-data-inventory.md`; the number in brackets is the line of that file. No price was opened. The rehearsals use invented data: these settings only say how many months and markets each idea has. Decisions 1 and 2 of the last section were taken by the author by delegation of the owner, to be confirmed by him.
+Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.json`. Every date comes from `phase-9-m4-data-inventory.md`; the number in brackets is the line of that file. No price was opened. The rehearsals use invented data: these settings only say how many months and markets each idea has. Decisions 1, 2, 5 and 6 of the last section were taken by the author by delegation of the owner, to be confirmed by him.
 
 ## How it was counted
 
-- **A market has data** when a fund listed in the United States is active and gives 120 graded months or more with the signal of the rule. This criterion does not look at prices. All the markets that meet it are used, and the window starts with the youngest one.
-- **`months`:** from the month after the first month end with the whole signal, to 2025-11.
+- **A market has data** when a fund listed in the United States is active and gives 120 graded months or more with the signal of the rule. This criterion does not look at prices. All the markets that meet it are used, and the window starts with the youngest one. When a market has several funds, the oldest active fund of its broad market is used.
+- **`months`:** from the month after the first month end with the whole signal, to 2025-11. For a rule that fills up by parts, the months of filling up are warm-up and do not count (decision 2).
 - **`later`:** months after the last month of data of the study (from its sheet), and never more than `months`.
 - **N = 29** for all: the counter at the commit of the finalists (27) plus the reading and the run (G2). The counter went to 29 later, for two accidental looks; that does not change this N.
 - **Rows and weights:** rows, those of the list of finalists. Weights, equal, except 1-2: its rule gives 20 % to each class, shared equally among its markets.
@@ -15,18 +15,18 @@ Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.js
 | No. | Idea | Markets used / of the study | Starts last (line of the inventory) | First month end | Signal complete | First graded month | `months` | Last month of the study | `later` |
 |---|---|---|---|---|---|---|---|---|---|
 | 2 | 2-2 | 9 / 10 | IYZ, 2000-05-22 (line 42) | 2000-05 | 2000-06 | 2000-07 | 305 | 2009-12 | 191 |
-| 3 | 2-3 | 9 / 11 | XLB, XLE, XLF, XLI, XLK, XLP, XLU, XLV, XLY, 1998-12-16 (line 39) | 1998-12 | 1999-03 | 1999-04 | 320 | 2009-12 | 191 |
+| 3 | 2-3 | 9 / 11 | XLB, XLE, XLF, XLI, XLK, XLP, XLU, XLV, XLY, 1998-12-16 (line 39) | 1998-12 | 1999-03 | 1999-04 | 320 | not settled | none |
 | 4 | 2-4 | 5 / 5 | GSG, 2006-07-10 (line 57) | 2006-07 | 2006-08 | 2006-09 | 231 | 2009-12 | 191 |
-| 5 | 2-7 | 17 / 18 | NORW, 2010-11-09 (line 87) | 2010-11 | 2015-05 | 2015-06 | 126 | 2008-12 | 126 |
+| 5 | 2-7 | 16 / 18 | 15 funds, EWA to EWU, 1996-03-12 (lines 68 to 82) | 1996-03 | 2000-09; full from 2003-09 | 2003-09 | 267 | 2008-12 | 203 |
 | 6 | 6-12 | 1 / 1 | SPY, 1993-01-22 (line 54) | 1993-01 | 1993-01 | 1993-02 | 394 | 2000-12 | 299 |
 | 7 | 1-2 | 52 / 95 | EDEN, EFNL, 2012-01-25 (line 90) | 2012-01 | 2012-06 | 2012-07 | 161 | 2011-12 | 161 |
 
 - **2-2:** no fund of durable goods was found. The match between funds and sectors is by similar names (block No. 2).
-- **2-3:** real estate, XLRE (line 40), would give 118 months and communication, XLC (line 41), 86: left out. The filter uses SPY. The sheet does not give the last month of data of its page: that of the paper on which it is based was taken (**ASSUMED**).
-- **2-7:** Denmark, EDEN (line 90), would give 112 months: left out. Its 18 countries are taken to be those of the list of MSCI of section 2.4 (**not checked** in the study). It is fully invested only 36 months after its first decision.
+- **2-3:** real estate, XLRE (line 40), would give 118 months and communication, XLC (line 41), 86: left out. The filter uses SPY. The sheet does not give the last month of data of its page. The paper on which it is based ends in 2009-12, but the page uses XLC, which exists since 2018-06-18, so it was written or updated later and may show newer data. So `later` is empty ("not possible"), the strict choice. The date has to be settled before its card.
+- **2-7:** once the months of filling up are taken out, Norway, NORW (line 87), would give 91 months and Denmark, EDEN (line 90), 77: left out. Its 18 countries are taken to be those of the list of MSCI of section 2.4 (**not checked** in the study). It buys one part of 36 each month, so it is full only in its 36th month: decision 2.
 - **6-12:** the bill yields and the earnings go back before 1962, so the signal is complete when the fund starts.
 - **1-2:** 23 developed and 16 emerging stock markets, 1 government bond, 11 commodities and 1 real estate market. One bond fund and one real estate fund take 20 % each. The moving average counts the month end of the decision.
-- **2-7 and 1-2:** every graded month comes after the study, so `later` = `months`.
+- **1-2:** every graded month comes after the study, so `later` = `months`.
 
 ## Ideas that wait for data (G4): 9 of the 15
 
@@ -43,6 +43,13 @@ Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.js
 ## Decisions and points for the audits
 
 1. **Closed funds.** 1-2 goes on because it looks at each market by itself and does not choose among them. Its 14 markets with only closed funds are left out, and those funds may have closed because their market did badly: its audit has to look at it.
-2. **2-7, few months.** With the 16 oldest funds only, it would have 302 months and not 126. The criterion was not changed after seeing which idea it helps. The owner may ask for another criterion, the same for all, before a price is opened. That rehearsal would be another one, with its own name, and both would be reported.
+2. **2-7, the months of filling up are warm-up.** Protocol 1.3.b says that the metrics start after the warm-up, because there the rule is forced to be flat. While 2-7 fills up it is forced to have a part in cash, so those 35 months do not count. This is a rule already in force and not a new criterion: the 120 months did not change.
+   - It replaces an earlier decision of the same night, which kept 17 markets and 126 months, with the months of filling up graded.
+   - **It favours 2-7:** 267 months and not 126. The owner has to confirm it knowing this.
+   - The same reading holds for every idea that fills up by parts (2-1, if it comes back). None of the other five does.
 3. **6-12, earnings.** The free source fills the months between quarters with a straight line and has no publication dates. "One month old", as the rule says, could use figures not yet published. Its audit has to settle it before a price is opened.
 4. **Real estate of the United States, IYR,** has the row of broad stocks in 2-4 and the dearer row in 1-2, as in the list of finalists. A team with both would be refused.
+5. **`later` of 2-3** is empty until the last month of data of its page is known. This changes only the grade of today, not the open door nor the queue.
+6. **Pending before the card of 1-2 or 2-7,** in `src/basket_grade.py` (the rehearsals do not use it):
+   - `_later_position` refuses a later window that starts in the first graded month, which is the case of 1-2.
+   - `grade_basket` compares with a basket of equal weights, and that of 1-2 gives 20 % to each class.
