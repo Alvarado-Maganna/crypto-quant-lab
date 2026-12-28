@@ -1,0 +1,1250 @@
+{
+ "ideas": [
+  {
+   "number": 2,
+   "name": "Strongest sector of ten",
+   "months": 305,
+   "later": 191,
+   "markets": [
+    [
+     "XLP",
+     "broad stocks"
+    ],
+    [
+     "XLI",
+     "broad stocks"
+    ],
+    [
+     "XLE",
+     "broad stocks"
+    ],
+    [
+     "XLK",
+     "broad stocks"
+    ],
+    [
+     "IYZ",
+     "broad stocks"
+    ],
+    [
+     "XLY",
+     "broad stocks"
+    ],
+    [
+     "XLV",
+     "broad stocks"
+    ],
+    [
+     "XLU",
+     "broad stocks"
+    ],
+    [
+     "XLF",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 3,
+   "name": "Three strongest sectors, with a market filter",
+   "months": 320,
+   "later": 191,
+   "markets": [
+    [
+     "XLB",
+     "broad stocks"
+    ],
+    [
+     "XLE",
+     "broad stocks"
+    ],
+    [
+     "XLF",
+     "broad stocks"
+    ],
+    [
+     "XLI",
+     "broad stocks"
+    ],
+    [
+     "XLK",
+     "broad stocks"
+    ],
+    [
+     "XLP",
+     "broad stocks"
+    ],
+    [
+     "XLU",
+     "broad stocks"
+    ],
+    [
+     "XLV",
+     "broad stocks"
+    ],
+    [
+     "XLY",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 4,
+   "name": "Strongest of five classes",
+   "months": 231,
+   "later": 191,
+   "markets": [
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "EFA",
+     "broad stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GSG",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 5,
+   "name": "Five weakest developed countries of 54 months, held 36 months",
+   "months": 126,
+   "later": 126,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 6,
+   "name": "S&P 500 or bills: earnings yield minus bill yield",
+   "months": 394,
+   "later": 299,
+   "markets": [
+    [
+     "SPY",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 7,
+   "name": "95 markets, each above its 6-month average",
+   "months": 161,
+   "later": 161,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "GREK",
+     "broad stocks"
+    ],
+    [
+     "EDEN",
+     "broad stocks"
+    ],
+    [
+     "EFNL",
+     "broad stocks"
+    ],
+    [
+     "EIS",
+     "broad stocks"
+    ],
+    [
+     "EIRL",
+     "broad stocks"
+    ],
+    [
+     "ENZL",
+     "broad stocks"
+    ],
+    [
+     "EWM",
+     "small stocks"
+    ],
+    [
+     "EWW",
+     "small stocks"
+    ],
+    [
+     "EWY",
+     "small stocks"
+    ],
+    [
+     "EWT",
+     "small stocks"
+    ],
+    [
+     "EWZ",
+     "small stocks"
+    ],
+    [
+     "EZA",
+     "small stocks"
+    ],
+    [
+     "GXC",
+     "small stocks"
+    ],
+    [
+     "ECH",
+     "small stocks"
+    ],
+    [
+     "EPI",
+     "small stocks"
+    ],
+    [
+     "TUR",
+     "small stocks"
+    ],
+    [
+     "THD",
+     "small stocks"
+    ],
+    [
+     "IDX",
+     "small stocks"
+    ],
+    [
+     "GXG",
+     "small stocks"
+    ],
+    [
+     "EPU",
+     "small stocks"
+    ],
+    [
+     "EPOL",
+     "small stocks"
+    ],
+    [
+     "EPHE",
+     "small stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GLD",
+     "gold and commodities"
+    ],
+    [
+     "USO",
+     "gold and commodities"
+    ],
+    [
+     "SLV",
+     "gold and commodities"
+    ],
+    [
+     "UNG",
+     "gold and commodities"
+    ],
+    [
+     "PPLT",
+     "gold and commodities"
+    ],
+    [
+     "BNO",
+     "gold and commodities"
+    ],
+    [
+     "CORN",
+     "gold and commodities"
+    ],
+    [
+     "SOYB",
+     "gold and commodities"
+    ],
+    [
+     "WEAT",
+     "gold and commodities"
+    ],
+    [
+     "CANE",
+     "gold and commodities"
+    ],
+    [
+     "CPER",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "small stocks"
+    ]
+   ],
+   "weights": [
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.2,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.2
+   ],
+   "n_trials": 29
+  },
+  {
+   "number": 8,
+   "name": "Stronger half of each class, with a trend filter of the class",
+   "months": 154,
+   "later": 154,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "GREK",
+     "broad stocks"
+    ],
+    [
+     "EDEN",
+     "broad stocks"
+    ],
+    [
+     "EFNL",
+     "broad stocks"
+    ],
+    [
+     "EIS",
+     "broad stocks"
+    ],
+    [
+     "EIRL",
+     "broad stocks"
+    ],
+    [
+     "ENZL",
+     "broad stocks"
+    ],
+    [
+     "EWM",
+     "small stocks"
+    ],
+    [
+     "EWW",
+     "small stocks"
+    ],
+    [
+     "EWY",
+     "small stocks"
+    ],
+    [
+     "EWT",
+     "small stocks"
+    ],
+    [
+     "EWZ",
+     "small stocks"
+    ],
+    [
+     "EZA",
+     "small stocks"
+    ],
+    [
+     "GXC",
+     "small stocks"
+    ],
+    [
+     "ECH",
+     "small stocks"
+    ],
+    [
+     "EPI",
+     "small stocks"
+    ],
+    [
+     "TUR",
+     "small stocks"
+    ],
+    [
+     "THD",
+     "small stocks"
+    ],
+    [
+     "IDX",
+     "small stocks"
+    ],
+    [
+     "GXG",
+     "small stocks"
+    ],
+    [
+     "EPU",
+     "small stocks"
+    ],
+    [
+     "EPOL",
+     "small stocks"
+    ],
+    [
+     "EPHE",
+     "small stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GLD",
+     "gold and commodities"
+    ],
+    [
+     "USO",
+     "gold and commodities"
+    ],
+    [
+     "SLV",
+     "gold and commodities"
+    ],
+    [
+     "UNG",
+     "gold and commodities"
+    ],
+    [
+     "PPLT",
+     "gold and commodities"
+    ],
+    [
+     "BNO",
+     "gold and commodities"
+    ],
+    [
+     "CORN",
+     "gold and commodities"
+    ],
+    [
+     "SOYB",
+     "gold and commodities"
+    ],
+    [
+     "WEAT",
+     "gold and commodities"
+    ],
+    [
+     "CANE",
+     "gold and commodities"
+    ],
+    [
+     "CPER",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "small stocks"
+    ]
+   ],
+   "weights": [
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.2,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.2
+   ],
+   "n_trials": 29
+  },
+  {
+   "number": 9,
+   "name": "Five strongest of 95 markets, with a trend filter",
+   "months": 154,
+   "later": 154,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "GREK",
+     "broad stocks"
+    ],
+    [
+     "EDEN",
+     "broad stocks"
+    ],
+    [
+     "EFNL",
+     "broad stocks"
+    ],
+    [
+     "EIS",
+     "broad stocks"
+    ],
+    [
+     "EIRL",
+     "broad stocks"
+    ],
+    [
+     "ENZL",
+     "broad stocks"
+    ],
+    [
+     "EWM",
+     "small stocks"
+    ],
+    [
+     "EWW",
+     "small stocks"
+    ],
+    [
+     "EWY",
+     "small stocks"
+    ],
+    [
+     "EWT",
+     "small stocks"
+    ],
+    [
+     "EWZ",
+     "small stocks"
+    ],
+    [
+     "EZA",
+     "small stocks"
+    ],
+    [
+     "GXC",
+     "small stocks"
+    ],
+    [
+     "ECH",
+     "small stocks"
+    ],
+    [
+     "EPI",
+     "small stocks"
+    ],
+    [
+     "TUR",
+     "small stocks"
+    ],
+    [
+     "THD",
+     "small stocks"
+    ],
+    [
+     "IDX",
+     "small stocks"
+    ],
+    [
+     "GXG",
+     "small stocks"
+    ],
+    [
+     "EPU",
+     "small stocks"
+    ],
+    [
+     "EPOL",
+     "small stocks"
+    ],
+    [
+     "EPHE",
+     "small stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GLD",
+     "gold and commodities"
+    ],
+    [
+     "USO",
+     "gold and commodities"
+    ],
+    [
+     "SLV",
+     "gold and commodities"
+    ],
+    [
+     "UNG",
+     "gold and commodities"
+    ],
+    [
+     "PPLT",
+     "gold and commodities"
+    ],
+    [
+     "BNO",
+     "gold and commodities"
+    ],
+    [
+     "CORN",
+     "gold and commodities"
+    ],
+    [
+     "SOYB",
+     "gold and commodities"
+    ],
+    [
+     "WEAT",
+     "gold and commodities"
+    ],
+    [
+     "CANE",
+     "gold and commodities"
+    ],
+    [
+     "CPER",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "small stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  },
+  {
+   "number": 10,
+   "name": "Stronger half of each class, always invested",
+   "months": 154,
+   "later": 154,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "GREK",
+     "broad stocks"
+    ],
+    [
+     "EDEN",
+     "broad stocks"
+    ],
+    [
+     "EFNL",
+     "broad stocks"
+    ],
+    [
+     "EIS",
+     "broad stocks"
+    ],
+    [
+     "EIRL",
+     "broad stocks"
+    ],
+    [
+     "ENZL",
+     "broad stocks"
+    ],
+    [
+     "EWM",
+     "small stocks"
+    ],
+    [
+     "EWW",
+     "small stocks"
+    ],
+    [
+     "EWY",
+     "small stocks"
+    ],
+    [
+     "EWT",
+     "small stocks"
+    ],
+    [
+     "EWZ",
+     "small stocks"
+    ],
+    [
+     "EZA",
+     "small stocks"
+    ],
+    [
+     "GXC",
+     "small stocks"
+    ],
+    [
+     "ECH",
+     "small stocks"
+    ],
+    [
+     "EPI",
+     "small stocks"
+    ],
+    [
+     "TUR",
+     "small stocks"
+    ],
+    [
+     "THD",
+     "small stocks"
+    ],
+    [
+     "IDX",
+     "small stocks"
+    ],
+    [
+     "GXG",
+     "small stocks"
+    ],
+    [
+     "EPU",
+     "small stocks"
+    ],
+    [
+     "EPOL",
+     "small stocks"
+    ],
+    [
+     "EPHE",
+     "small stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GLD",
+     "gold and commodities"
+    ],
+    [
+     "USO",
+     "gold and commodities"
+    ],
+    [
+     "SLV",
+     "gold and commodities"
+    ],
+    [
+     "UNG",
+     "gold and commodities"
+    ],
+    [
+     "PPLT",
+     "gold and commodities"
+    ],
+    [
+     "BNO",
+     "gold and commodities"
+    ],
+    [
+     "CORN",
+     "gold and commodities"
+    ],
+    [
+     "SOYB",
+     "gold and commodities"
+    ],
+    [
+     "WEAT",
+     "gold and commodities"
+    ],
+    [
+     "CANE",
+     "gold and commodities"
+    ],
+    [
+     "CPER",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "small stocks"
+    ]
+   ],
+   "weights": [
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.2,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.2
+   ],
+   "n_trials": 29
+  }
+ ],
+ "teams": []
+}
