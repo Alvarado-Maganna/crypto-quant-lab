@@ -106,8 +106,8 @@ def team_case(number: int, ideas: tuple, shares: tuple, months: int, later: int 
 def _check_months(months: int, later: int | None) -> None:
     if months < MIN_MONTHS:
         raise ValueError(f"under {MIN_MONTHS} months the idea waits (PF8)")
-    if later is not None and not MIN_LATER <= later < months:
-        raise ValueError(f"the later window has {MIN_LATER} months or more and is shorter than the whole window")
+    if later is not None and not MIN_LATER <= later <= months:
+        raise ValueError(f"the later window has {MIN_LATER} months or more and is not longer than the whole window")
 
 
 # --- E2. Invented markets --------------------------------------------------------------------------------
