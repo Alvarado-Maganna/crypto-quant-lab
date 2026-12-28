@@ -1,0 +1,74 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. It orders the queue.",
+ "advantage": 0.2,
+ "ideas": 6,
+ "ideas_under_50": 2,
+ "queue": [
+  {
+   "place": 1,
+   "number": 6,
+   "name": "S&P 500 or bills: earnings yield minus bill yield",
+   "team": false,
+   "months": 394,
+   "n_trials": 29,
+   "open": 0.6081,
+   "today": 0.38535,
+   "reaches_50": true
+  },
+  {
+   "place": 2,
+   "number": 3,
+   "name": "Three strongest sectors, with a market filter",
+   "team": false,
+   "months": 320,
+   "n_trials": 29,
+   "open": 0.61125,
+   "today": null,
+   "reaches_50": true
+  },
+  {
+   "place": 3,
+   "number": 2,
+   "name": "Strongest sector of ten",
+   "team": false,
+   "months": 305,
+   "n_trials": 29,
+   "open": 0.59155,
+   "today": 0.3729,
+   "reaches_50": true
+  },
+  {
+   "place": 4,
+   "number": 5,
+   "name": "Five weakest developed countries of 54 months, held 36 months",
+   "team": false,
+   "months": 267,
+   "n_trials": 29,
+   "open": 0.56935,
+   "today": 0.3388,
+   "reaches_50": true
+  },
+  {
+   "place": 5,
+   "number": 4,
+   "name": "Strongest of five classes",
+   "team": false,
+   "months": 231,
+   "n_trials": 29,
+   "open": 0.4615,
+   "today": 0.3089,
+   "reaches_50": false
+  },
+  {
+   "place": 6,
+   "number": 7,
+   "name": "95 markets, each above its 6-month average",
+   "team": false,
+   "months": 161,
+   "n_trials": 29,
+   "open": 0.4264,
+   "today": 0.27195,
+   "reaches_50": false
+  }
+ ]
+}
