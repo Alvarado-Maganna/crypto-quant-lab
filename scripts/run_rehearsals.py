@@ -42,7 +42,7 @@ from src import rehearsal as rh  # noqa: E402
 SETTINGS = REPO_ROOT / "experiments" / "phase-9-m5-settings.json"
 OUT = REPO_ROOT / "experiments" / "phase-9-m5-rehearsals"
 SMOKE_ROOT, SMOKE_WORLDS = 1, 1000
-MIN_N = 27                                             # the smallest N of an idea alone (OD1)
+MIN_N = 29                                             # the counter after G7 of amendment 4 (27), plus the reading and the run
 REACHES = 0.50
 LIMITS = "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. It orders the queue."
 
@@ -61,6 +61,8 @@ def plan(settings: dict) -> list[tuple]:
         raise rpm.RunRefused("a number appears twice")
     if any(type(d[k]) is not int for d in settings["ideas"] + teams for k in ("number", "months", "n_trials")):
         raise rpm.RunRefused("number, months and n_trials are whole numbers")
+    if any(d["later"] is not None and type(d["later"]) is not int for d in settings["ideas"] + teams):
+        raise rpm.RunRefused("later is a whole number or null")
     trials = {d["n_trials"] for d in settings["ideas"]}
     if len(trials) != 1 or min(trials) < MIN_N:
         raise rpm.RunRefused(f"every idea has the same N, {MIN_N} or more (G2)")

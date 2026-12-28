@@ -312,7 +312,7 @@ def runner(monkeypatch, tmp_path):
     def false(kind, number, months, a, k):
         calls.append((kind, number, a, k))
         share = {1: 0.40, 2: 0.4999, 101: 0.50}[number]
-        grid = [{"advantage": g, "open": share, "today": None if number == 2 else 0.25} for g in rh.GRID]
+        grid = [{"advantage": g, "open": share, "today": None if number == 2 else round(g + 0.05, 2)} for g in rh.GRID]
         out = {"number": number, "months": months, "n_trials": a[0], "value": 0.2, "share": share, "grid": grid}
         return out if kind == "idea" else {**out, "members": [1, 2]}
     monkeypatch.setattr(rr, "SETTINGS", tmp_path / "s.json")
@@ -368,7 +368,7 @@ def test_an_output_keeps_its_settings_and_other_settings_are_refused(monkeypatch
     monkeypatch.setattr(rpm, "check_repo", lambda root, head: head)
     rr.main(RUN)
     one, two, team = json.loads((rr.OUT / "001.json").read_text(encoding="utf-8")), settings()["ideas"][1], settings()["teams"][0]
-    assert one["settings"] == {"idea": settings()["ideas"][0]}
+    assert one["settings"] == {"idea": settings()["ideas"][0]} and one["root_seed"] == rh.ROOT_SEED
     assert json.loads((rr.OUT / "101.json").read_text(encoding="utf-8"))["settings"] == {"team": team, "members": [one["settings"]["idea"], two]}
     (rr.OUT / "002.json").unlink()                                 # what is missing must not start either
     del runner[:]
@@ -404,6 +404,7 @@ def test_queue_mode(monkeypatch, runner):
     assert (out["ideas"], out["ideas_under_50"], out["advantage"]) == (2, 2, 0.2)
     text = (rr.OUT / "queue.md").read_text(encoding="utf-8")
     assert "| 1 | 2 | b | 225 | 30 | 49.99 % | not possible | no |" in text and "2 of 2" in text
+    assert "| 2 | 101 | t | 225 | 33 | 50.00 % | 25.00 % | yes |" in text
 
 
 def test_queue_mode_uses_the_order_of_the_note(monkeypatch, runner):
@@ -416,14 +417,22 @@ def test_queue_mode_uses_the_order_of_the_note(monkeypatch, runner):
 def test_wrong_n_is_refused():
     # the first two without the team, whose own N would hide them
     for change in (lambda s: (s["teams"].clear(), s["ideas"][0].update(n_trials=29)),
-                   lambda s: (s["teams"].clear(), [d.update(n_trials=26) for d in s["ideas"]]),
+                   lambda s: (s["teams"].clear(), [d.update(n_trials=28) for d in s["ideas"]]),
                    lambda s: s["teams"][0].update(n_trials=32), lambda s: s["ideas"][0].update(months=225.5),
-                   lambda s: s["ideas"][0].update(number=True), lambda s: s["teams"][0].update(n_trials=33.0)):
+                   lambda s: s["ideas"][0].update(number=True), lambda s: s["teams"][0].update(n_trials=33.0),
+                   lambda s: s["ideas"][0].update(later=155.5), lambda s: s["teams"][0].update(later=155.5)):
         s = settings()
         change(s)
         with pytest.raises(rpm.RunRefused):
             rr.plan(s)
     assert len(rr.plan(settings())) == 3
+    s = settings()                                                 # a team of 4 adds 9, and not k + 3
+    s["ideas"] += [{**s["ideas"][0], "number": n, "name": str(n), "markets": [[str(n), STOCK]]} for n in (3, 4)]
+    s["teams"][0].update(members=[1, 2, 3, 4], shares=[0.25] * 4, n_trials=30 - 2 + 9)
+    assert len(rr.plan(s)) == 5
+    s["teams"][0].update(n_trials=35)
+    with pytest.raises(rpm.RunRefused):
+        rr.plan(s)
 
 
 def test_runner_checks_the_whole_file_first():
