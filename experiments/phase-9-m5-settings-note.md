@@ -39,7 +39,7 @@ Written on 2026-12-28, before any rehearsal. It explains `phase-9-m5-settings.js
 | 1 | 2-1 | The list of its 20 groups was not found, so it cannot be said that half of them have data |
 | 11 | 2-6 | The list of its 70 countries was not found. It chooses among countries, and at least one left the market (Russia, two closed funds) |
 | 12 | 6-1 | Its signal, the book-to-market ratio of each country, has no free history: 0 of 18 |
-| 13 | 6-2 | 7 of 10 markets, but the last date of the consumer prices was not confirmed for six of the ten countries that its signal needs. If it is confirmed: 225 months from 2007-03 (FXY, line 243), `later` 172 |
+| 13 | 6-2 | 7 of 10 markets, but the last date of the consumer prices was not confirmed for eight of its ten countries (section 2.9; five of them are among the seven markets left). If it is confirmed: 225 months from 2007-03 (FXY, line 243), `later` 172 |
 | 14 | 6-3 | 1 of 10 markets |
 | 15 | 6-4 | 12 of 27 markets |
 
