@@ -11,7 +11,8 @@ D1 of the plan and the line of amendment 1 that kept it change *[owner]*: **real
 2. the rehearsals of M5 are done, and the queue of A6 is committed;
 3. the owner says which ideas of the queue enter the **sealed list**, and that list is sealed. It fixes for each one, before the first run: the exact rule, markets, weights, costs, later window if there is one, and the first and last day.
    In the same commit the owner says which ideas run alone and which form a team, with members, weights and reasons. An idea is in one of the two, not in both, because of lock 2 of R1. A team has its own rehearsal, with the settings
-   of its members, and its place in the queue by the same rule. No team is formed after the first run of the phase;
+   of its members, and its place in the queue by the same rule. The rehearsal of a team is done after it is named and before the list is sealed, and the queue is committed again with it.
+   No team is formed after the first run of the phase;
 4. for each one, in the order of the queue: data audit in which no rule is computed (its download and its run need their own yes, `CLAUDE.md`), card, review, seal, count, pre-run commit, **the yes of the owner for that card and that commit** (`CLAUDE.md`), and one run;
 5. a rule that is fit for practice, or has "indications" or "pass", may go to paper by OD5 of the protocol, with its note written before and a yes for that paper.
 

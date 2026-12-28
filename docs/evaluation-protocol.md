@@ -822,6 +822,7 @@ These are the rules of [`experiments/holdout-log.md`](../experiments/holdout-log
      cannot use them. For every other rule nothing changes: it is still chosen and graded on data up to 2025-11-30.
      The code of paper may load the earlier prices that the signal needs, only to compute the signal: no return, Sharpe ratio or balance
      of days before the first day of paper is computed. That code is the only one that does not call `assert_no_holdout`, and it refuses to grade.
+     What is said here of the code of paper is also valid for the code of small money (OD6).
 
 Why: the holdout is the only data that no choice has seen, and each opening uses it up.
 
@@ -1118,15 +1119,16 @@ Paper gives no label and adds no trial. Changing the rule is a new variant.
 
 **OD6. Small money** *[owner]*. Only after a paper that ended well, with the owner's own money and with a written yes for that rule:
 - a **total limit**: an amount that the owner can lose whole, fixed before starting. The amount is in the notes of the owner, because this repository is public;
-- at most **25 %** of the total limit in one strategy, measured on the money put into it;
-- a strategy **stops at a fall of 50 % from its highest value**, without counting money added or taken out. It is checked once per trading day with the close, in place of the hour of KS1 and with the trigger at the close (`docs/kill-switch.md`, 2.1), and it sells at the next open. It does not come back without a new version. The same limit stops it in paper;
+- at most **25 %** of the total limit in one strategy. The 25 % counts all the money ever put into the strategy, without subtracting what was taken out. All the strategies together never have more than the total limit put in;
+- a strategy **stops at a fall of 50 % from its highest value**. The fall is measured on an index that starts at 100 and moves only with the daily return of the strategy, costs included. Money added or taken out changes neither the index nor its highest value. It is checked once per trading day with the close, in place of the hour of KS1 and with the trigger at the close (`docs/kill-switch.md`, 2.1), and it sells at the next open. It does not come back without a new version. The same limit stops it in paper;
 - **everything stops, and the owner reviews,** when the losses added up since the first day reach **50 % of the total limit**. Each strategy, closed or open, counts with its own loss since it started, costs included; one that is winning counts 0,
-  so the gains of one do not hide the losses of another *[owner]* and do not raise the limit. It is checked with the same close;
+  so the gains of one do not hide the losses of another *[owner]* and do not raise the limit. Loss = money put in, minus money taken out, minus value today; never below 0. It is checked with the same close.
+  Everything stops means that all the strategies sell at the next open and none buys. Nothing starts again until the owner writes, in a dated note, the result of the review and a new total limit. The losses are then counted from zero against that limit;
 - the note of each strategy, committed before its first order, says that the total limit is already written in the notes of the owner, with its date. Each monthly record gives, **as a percentage of that limit**: the money in each strategy, its fall from the highest value and the losses added up;
 - every strategy is **reviewed every 6 months**, even if no alarm sounded;
 - **no debt**, no shorts, and nothing is added because "it goes well".
 
-These limits are only for this amount. Growing, or money of other people, needs "indications" or "pass" (in a team, that of PF9), and limits of its own.
+The rules of OD6 have one more review before the first order with money. These limits are only for this amount. Growing, or money of other people, needs "indications" or "pass" (in a team, that of PF9), and limits of its own.
 
 Why 50 % and not 30 %: a healthy strategy would be stopped by bad luck too often. In invented accounts with a true Sharpe ratio of 0.5 and a volatility of 20 % a year, 30 % stopped 36 % of them within 3 years, and 50 %, 2 %; with a volatility of 60 %, 50 % still stopped 84 %
 (count of the author, outside the repository, 20,000 accounts with daily normal noise). The price is that one failure can cost half of what it was given, and more after a sudden fall. A strategy without an edge can also stay for years without sounding it: that is what

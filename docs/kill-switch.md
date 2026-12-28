@@ -40,6 +40,8 @@ switch cannot change anything before it can act. It is an explicit `if not …: 
 
 ### 2.1 The alternative R3 proposed (not adopted)
 
+[v2.1] Adopted for paper and the first small money (protocol, OD6). B15 stays for the backtest reports.
+
 R3 proposed a rule closer to plan D9 ("off" as soon as the fall reaches 30%), also without look-ahead: trigger on the
 equity **at the close price**, `cash_t + qty_t × close[t]` (minus the estimated sale fee), which is known at the close
 of t; then set the target of t to 0 and sell at the **open of t+1**, like any signal of the engine. That is **one day
