@@ -80,3 +80,11 @@ He had first chosen 2-2 and not 2-3, on the advice of the author. The author had
 Second group (shorts and debt, G8): he leaves none of the 16 ideas out, and names no team. This is written before the first reading or run of the first group.
 
 He accepts, as a proposal, the door that the study of shorts and debt chose: DSR >= 0.50 and percentile >= 97.5 (`experiments/phase-9-short-bar/tables.md`, commit `95de5beaf6201671225bd9609d477df60ba7afb5` of the branch `feat/phase-9-short-bar`, not merged yet). It is not in force until a protocol version says so, and that version is written after the four ideas of the first group.
+
+## Note of 2026-12-28, after the review of the run of shorts and debt
+
+Note on the limits of that door (`experiments/phase-9-short-design.md`, V3, V3b and V5): it is not for "slow" (6-9, 6-10 and 6-11), whose worst upper end is 17.18 %, over the limit of 10 %, so these three wait for "no grade". It recognizes 2.7 % of the good "neutral" rules that earn because some markets always pay more. The comparison with other markets recognizes 39.8 % of them, but it cannot be used on real markets until an adjusted version has its own study. The study adds 0 trials, gives no verdict and gives no permission.
+
+Precision on V2 and V8 of the design: in the crisis worlds the timing of "value" loses between about 0.5 and 0.8 % a year, depending on the world. It passes less often than in the "fat" worlds when the mean is 0.3 or more, but not when it is 0. In 6 of the 8 crisis worlds it still passes more often than a random signal.
+
+`run.json` does not record SciPy. The environment had SciPy 1.18.1 when the run was reviewed, on the same day.
