@@ -70,7 +70,7 @@ def main(argv=None) -> int:
                                          "seconds": time.perf_counter() - t0, "versions": {**rpm.versions(), "scipy": scipy.__version__}})
     write_strict_json(OUT / "decision.json", {"limits": limits, "ladder": sb.LADDER, "limit": sb.LIMIT, "choice": sb.choose(rows),
                                               "do_not_decide": sb.too_few(rows),
-                                              "for_information": {"margin": sb.choose(rows, sb.MARGIN), "every_world": sb.choose(rows, None)}})
+                                              "for_information": {"limit_10": sb.choose(rows, limit=0.10), "margin": sb.choose(rows, sb.MARGIN), "every_world": sb.choose(rows, None)}})
     (OUT / "tables.md").write_text(sb.tables(rows), encoding="utf-8", newline="\n")
     print(f"written: {OUT}")
     return 0

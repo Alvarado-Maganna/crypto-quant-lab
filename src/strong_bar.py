@@ -27,11 +27,13 @@ WARMUP, AVERAGE, LOOK, PICKS = 12, 10, 3, 3        # months before the graded on
 WORLDS = {"2-3": ("equal", "unequal", "vols"), "2-4": ("equal", "unequal")}
 UNEQUAL, VOLS = 0.2, (0.12, 0.27)
 MEANS = (0.0, 0.3, 0.6, 0.9, 1.2)
-# Mean return of each month of a crisis, for a market with 18 % of volatility a year. "shelter" is "long" with bonds left out of it.
-CRISES = {"long": (-0.06,) * 6, "short": (-0.12,) * 2, "rebound": (-0.12, -0.12, 0.08, 0.08), "shelter": (-0.06,) * 6}
+# Mean return of each month of a crisis, for a market with 18 % of volatility a year. "shelter" is "long" with bonds left out of it; "year" leaves them out too.
+CRISES = {"long": (-0.06,) * 6, "short": (-0.12,) * 2, "rebound": (-0.12, -0.12, 0.08, 0.08), "shelter": (-0.06,) * 6, "year": (-0.04,) * 12}
 NOISES = {"2-3": ("fat", "long", "short", "rebound"), "2-4": ("fat", "long", "short", "rebound", "shelter")}
+LAST = "year"                                      # added after the review: its cases go at the end, so the others keep their seed
 GOOD_NOISES, MEMORY = ("fat", "short", "rebound"), 0.90
-LADDER, LIMIT, MIN_ENOUGH = fb.LADDER, 0.10, 1_000
+LADDER, MIN_ENOUGH = fb.LADDER, 1_000
+LIMIT = {"open": 0.15, "indications": 0.10}        # S6
 GAIN, TOLERANCE, MARGIN = 0.20, 0.005, 0.05
 N_WORLDS, N_MEASURE, BLOCK = 20_000, 10_000, 1_000
 MEASURE, COUNT = 1, 2
@@ -41,7 +43,8 @@ ROOT_SEED = 20261232
 def cells() -> list[dict]:
     """Every case, in a fixed order (its position is part of the seed)."""
     out = [dict(idea=i, world=s, noise=n, mean=m, skill=False) for i in KINDS for s in WORLDS[i] for n in NOISES[i] for m in MEANS]
-    return out + [dict(idea=i, world="equal", noise=n, mean=0.3, skill=True) for i in KINDS for n in GOOD_NOISES]
+    out += [dict(idea=i, world="equal", noise=n, mean=0.3, skill=True) for i in KINDS for n in GOOD_NOISES]
+    return out + [dict(idea=i, world=s, noise=LAST, mean=m, skill=False) for i in KINDS for s in WORLDS[i] for m in MEANS]
 
 
 # --- S2. Markets -----------------------------------------------------------------------------------------
@@ -75,7 +78,7 @@ def draw(cell: dict, rng, w: int, amount: float = 0.0) -> np.ndarray:
         f = share(len(path))
         low = np.where(n > 0, np.concatenate([[0.0], path])[n], (mean - f * path.mean()) / (1 - f))       # keeps the long-run mean
         together = math.sqrt(tb.CRISIS_RHO) * rng.standard_normal((w, t, 1)) + math.sqrt(1 - tb.CRISIS_RHO) * e
-        hit = np.array([noise != "shelter" or x != BONDS for x in kinds])
+        hit = np.array([noise not in ("shelter", "year") or x != BONDS for x in kinds])
         base = np.where(hit, low, base)
         z = np.where(hit & (n > 0), tb.CRISIS_VOL * together, z)
     squares = np.cumsum(rng.standard_normal((w, t, 6)) ** 2, axis=2)              # nested, so extreme months are extreme for all
@@ -178,13 +181,14 @@ def worst(rows: list[dict], name: str, q: float) -> dict:
     return max(rows, key=lambda r: rate(r, name, q)[1])
 
 
-def first_step(rows: list[dict], name: str):
-    """The first percentile of the ladder whose worst upper end is LIMIT or less, or ``None``."""
-    return next((q for q in LADDER[name] if rate(worst(rows, name, q), name, q)[1] <= LIMIT), None)
+def first_step(rows: list[dict], name: str, limit: float | None = None):
+    """The first percentile of the ladder whose worst upper end is the limit of that grade or less, or ``None``."""
+    limit = LIMIT[name] if limit is None else limit
+    return next((q for q in LADDER[name] if rate(worst(rows, name, q), name, q)[1] <= limit), None)
 
 
-def choose(rows: list[dict], margin: float | None = 0.0) -> dict:
-    return {idea: {name: first_step(by_luck(rows, idea, margin), name) for name in LADDER} for idea in KINDS}
+def choose(rows: list[dict], margin: float | None = 0.0, limit: float | None = None) -> dict:
+    return {idea: {name: first_step(by_luck(rows, idea, margin), name, limit) for name in LADDER} for idea in KINDS}
 
 
 def too_few(rows: list[dict]) -> list[str]:
@@ -203,13 +207,13 @@ def tables(rows: list[dict]) -> str:
     chosen, few = choose(rows), too_few(rows)
     out = ["# Rules that follow what rose: tables", "", "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. "
            "Shares in %, among the worlds with 30 months with a change. Advantage: yearly Sharpe ratio after costs, minus that of the basket.",
-           "", "## The decision (S6)", "", "| Idea | Grade | Percentile of today | Percentile that stays at 10 % or less |", "|---|---|---|---|"]
-    out += [f"| {i} | {n} | {LADDER[n][0]:g} | {_step(q)} |" for i, row in chosen.items() for n, q in row.items()]
+           "", "## The decision (S6)", "", "| Idea | Grade | Percentile of today | Limit | Percentile that stays at the limit or less |", "|---|---|---|---|---|"]
+    out += [f"| {i} | {n} | {LADDER[n][0]:g} | {100 * LIMIT[n]:g} % | {_step(q)} |" for i, row in chosen.items() for n, q in row.items()]
     out += ["", f"Cases that do not decide, with under {MIN_ENOUGH} worlds with 30 months with a change: {'; '.join(few) if few else 'none'}.",
             "", "## The same with other ways of counting (for information, it decides nothing)", "",
-            f"| Idea | Grade | Decision | If an advantage of up to {MARGIN} counted as none | If every world counted, as in the study of what fell |", "|---|---|---|---|---|"]
-    wide, every = choose(rows, MARGIN), choose(rows, None)
-    out += [f"| {i} | {n} | {_step(chosen[i][n])} | {_step(wide[i][n])} | {_step(every[i][n])} |" for i in KINDS for n in LADDER]
+            f"| Idea | Grade | Decision | With the limit of 10 % for both grades | If an advantage of up to {MARGIN} counted as none | If every world counted, as in the study of what fell |", "|---|---|---|---|---|---|"]
+    old, wide, every = choose(rows, limit=0.10), choose(rows, MARGIN), choose(rows, None)
+    out += [f"| {i} | {n} | {_step(chosen[i][n])} | {_step(old[i][n])} | {_step(wide[i][n])} | {_step(every[i][n])} |" for i in KINDS for n in LADDER]
     out += ["", "## The two numbers of each step", "", "| Idea | Grade | Percentile | Worst by luck (upper end) | Where | Good ones recognized, lowest to highest |",
             "|---|---|---|---|---|---|"]
     for i in KINDS:
@@ -223,7 +227,7 @@ def tables(rows: list[dict]) -> str:
     out += ["", "## What each kind of crisis does to the advantage", "", "Mean over the worlds without skill and the means of the market.", "",
             "| Idea | Noise | Mean advantage | Lowest to highest | Open door, 95, lowest to highest |", "|---|---|---|---|---|"]
     for i in KINDS:
-        for noise in NOISES[i]:
+        for noise in (*NOISES[i], LAST):
             some = [r for r in rows if r["idea"] == i and r["noise"] == noise and not r["skill"]]
             if some:
                 a, b = [r["advantage"] for r in some], [100 * rate(r, "open", 95.0)[0] for r in some if r["enough"]]

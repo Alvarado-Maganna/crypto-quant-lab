@@ -30,17 +30,18 @@ def row(k, enough=10_000, advantage=-0.2, error=0.002, **c):
 
 def test_the_numbers_of_the_design():
     c = sb.cells()
-    assert len(c) == 116 and [x["skill"] for x in c] == [False] * 110 + [True] * 6
-    assert [sum(x["idea"] == i and not x["skill"] for x in c) for i in ("2-3", "2-4")] == [60, 50]
+    assert len(c) == 141 and [x["skill"] for x in c] == [False] * 110 + [True] * 6 + [False] * 25
+    assert [sum(x["idea"] == i and not x["skill"] for x in c) for i in ("2-3", "2-4")] == [75, 60]
+    assert [i for i, x in enumerate(c) if x["noise"] == "year"] == list(range(116, 141))                         # at the end: no other seed moves
     assert {(x["world"], x["mean"]) for x in c if x["skill"]} == {("equal", 0.3)}
     assert (sb.MONTHS, sb.LATER, sb.N_TRIALS) == ({"2-3": 320, "2-4": 231}, {"2-3": 320, "2-4": 191}, 31)
     assert sb.KINDS["2-3"] == ("broad stocks",) * 9 and sb.KINDS["2-4"] == ("broad stocks", "broad stocks", "government bonds", "gold and commodities", "broad stocks")
     assert (sb.AVERAGE, sb.LOOK, sb.PICKS) == (10, 3, 3)
-    assert sb.CRISES == {"long": (-0.06,) * 6, "short": (-0.12,) * 2, "rebound": (-0.12, -0.12, 0.08, 0.08), "shelter": (-0.06,) * 6}
+    assert sb.CRISES == {"long": (-0.06,) * 6, "short": (-0.12,) * 2, "rebound": (-0.12, -0.12, 0.08, 0.08), "shelter": (-0.06,) * 6, "year": (-0.04,) * 12}
     assert sb.WORLDS == {"2-3": ("equal", "unequal", "vols"), "2-4": ("equal", "unequal")} and sb.MEANS == (0.0, 0.3, 0.6, 0.9, 1.2)
     assert (sb.UNEQUAL, sb.VOLS, sb.MEMORY, sb.GOOD_NOISES) == (0.2, (0.12, 0.27), 0.90, ("fat", "short", "rebound"))
     assert sb.LADDER == {"open": (95.0, 97.5, 99.0), "indications": (90.0, 95.0, 97.5, 99.0)}
-    assert (sb.LIMIT, sb.MIN_ENOUGH, sb.GAIN, sb.TOLERANCE, sb.MARGIN) == (0.10, 1_000, 0.20, 0.005, 0.05)
+    assert (sb.LIMIT, sb.MIN_ENOUGH, sb.GAIN, sb.TOLERANCE, sb.MARGIN) == ({"open": 0.15, "indications": 0.10}, 1_000, 0.20, 0.005, 0.05)
     assert (sb.N_WORLDS, sb.N_MEASURE, sb.BLOCK, sb.ROOT_SEED) == (20_000, 10_000, 1_000, 20261232)
 
 
@@ -79,7 +80,7 @@ def test_the_weights_do_not_see_their_own_month():
 
 
 def test_the_crises_last_what_they_should():
-    for length in (2, 4, 6):
+    for length in (2, 4, 6, 12):
         n = sb.crisis_month(np.random.default_rng(3), 4000, 300, length)
         assert set(np.unique(n)) == set(range(length + 1))
         assert (n > 0).mean() == pytest.approx(length / (length + 71), abs=0.004)
@@ -94,7 +95,7 @@ def test_the_crises_last_what_they_should():
 def test_the_long_run_mean_does_not_depend_on_the_noise():
     for idea in sb.KINDS:
         vol = rh.monthly_vol(sb.KINDS[idea])
-        for noise in sb.NOISES[idea]:
+        for noise in (*sb.NOISES[idea], "year"):
             for world in sb.WORLDS[idea]:
                 if world == "vols":
                     continue
@@ -111,7 +112,7 @@ def _split(monkeypatch, c, w=3000):
 
 
 def test_each_month_of_a_crisis_has_its_mean(monkeypatch):
-    for noise in ("long", "short", "rebound"):
+    for noise in ("long", "short", "rebound", "year"):
         x, n = _split(monkeypatch, cell("2-3", noise=noise))
         for i, want in enumerate(sb.CRISES[noise], 1):
             assert x[n == i].mean() == pytest.approx(want, abs=0.006)
@@ -122,6 +123,8 @@ def test_each_month_of_a_crisis_has_its_mean(monkeypatch):
     x, n = _split(monkeypatch, cell("2-4", noise="long"))
     bad = x[n > 0].mean(axis=0)
     assert np.allclose(bad, -0.06 * np.array([0.18, 0.18, 0.07, 0.20, 0.18]) / 0.18, atol=0.006)
+    x, n = _split(monkeypatch, cell("2-4", noise="year"))
+    assert x[n > 0].mean(axis=0)[2] > 0 and x[n > 0].mean(axis=0)[0] == pytest.approx(-0.04, abs=0.004)
     x, n = _split(monkeypatch, cell("2-4", noise="shelter"))
     assert x[n > 0].mean(axis=0)[2] > 0 and x[n > 0].mean(axis=0)[0] == pytest.approx(-0.06, abs=0.006)
     assert np.median(np.abs(x[n > 0][:, 2])) / np.median(np.abs(x[n == 0][:, 2])) == pytest.approx(1, abs=0.06)
@@ -168,6 +171,7 @@ def test_the_good_ones_have_the_advantage_asked(monkeypatch):
     d = (x[1] - x[0]) / tb.VOL * math.sqrt(12)                                  # the hidden drift alone
     assert d.std() == pytest.approx(5, abs=0.2) and d.mean() == pytest.approx(0, abs=0.1)
     assert np.corrcoef(d[:, 1:].ravel(), d[:, :-1].ravel())[0, 1] == pytest.approx(0.90, abs=0.02)
+    assert d[:, 0].std() == pytest.approx(5, abs=0.2) and d[:, 1].std() == pytest.approx(5, abs=0.2)             # it starts in the long run
     monkeypatch.setattr(sb, "gaps", lambda *a: np.array([0.3]))
     with pytest.raises(ValueError):
         sb.find_amount(0, 1, 10)
@@ -188,8 +192,11 @@ def test_the_decision():
     assert sb.choose(rows + [row(5_000, noise="long", advantage=0.0)])["2-3"] == {"open": None, "indications": None}
     assert sb.choose(rows + [row(500, enough=999)])["2-3"]["open"] == 95.0 and sb.choose(rows + [row(500, enough=1_000)])["2-3"]["open"] is None
     edge = row(100, idea="2-4", world="unequal")
-    edge["passed"]["open"] = {"95.0": 1_200, "97.5": 980, "99.0": 900}          # 9.8 %: its upper end is over 10 %
+    edge["passed"]["open"] = {"95.0": 1_600, "97.5": 1_480, "99.0": 1_400}      # 14.8 %: its upper end is over 15 %
     assert sb.choose(rows + [edge])["2-4"] == {"open": 99.0, "indications": 90.0}
+    assert sb.choose(rows + [edge], limit=0.10)["2-4"]["open"] is None
+    both = row(1_200, idea="2-4", world="unequal")                              # 12 %: enough to practise, not for "indications"
+    assert sb.choose(rows + [both])["2-4"] == {"open": 95.0, "indications": None}
     with pytest.raises(ValueError):
         sb.choose([row(5, idea="2-3"), row(5, idea="2-4", advantage=0.3)])
     many, few = row(900, enough=10_000), row(88, enough=1_000)
@@ -200,7 +207,8 @@ def test_the_tables_say_what_was_decided():
     rows = [row(100, idea=i) for i in sb.KINDS] + [row(9_000, idea=i, skill=True) for i in sb.KINDS]
     rows += [row(5_000, noise="long", advantage=0.04), row(5, world="vols", enough=10)]
     text = sb.tables(rows)
-    assert text.isascii() and "| 2-3 | open | 95 | 95 |" in text and "| 2-3 | open | 95 | none | none |" in text
+    assert text.isascii() and "| 2-3 | open | 95 | 15 % | 95 |" in text and "| 2-3 | open | 95 | 95 | none | none |" in text
+    assert "| 2-3 | indications | 90 | 10 % | 90 |" in text and "| 2-4 | open | 95 | none | 95 | 95 |" in sb.tables(rows + [row(1_200, idea="2-4", world="unequal")])
     assert "with a change: 2-3 (vols, fat, mean 0.3)." in text
     line = next(x for x in text.splitlines() if x.startswith("| 2-3 | equal, long"))
     assert "+0.040 (0.002) | merit" in line and "| 2-3 | long | +0.040 |" in text
@@ -276,5 +284,5 @@ def test_the_runner_uses_the_sizes_of_the_design(monkeypatch, tmp_path):
     assert rs.main(["--smoke"]) == 0 and rs.main(["--expected-head", "0" * 40, "--workers", "3"]) == 0
     assert seen == [(200, 100, 1, 4), (20_000, 10_000, 20261232, 3)]
     d = json.loads((tmp_path / "out" / "decision.json").read_text())
-    assert d["choice"] == sb.choose(rows) and set(d["for_information"]) == {"margin", "every_world"}
+    assert d["choice"] == sb.choose(rows) and set(d["for_information"]) == {"limit_10", "margin", "every_world"}
     assert (tmp_path / "out" / "tables.md").read_text() == sb.tables(rows)
