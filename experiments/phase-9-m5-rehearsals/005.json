@@ -1,0 +1,187 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. It orders the queue.",
+ "name": "Five weakest developed countries of 54 months, held 36 months",
+ "root_seed": 20261229,
+ "settings": {
+  "idea": {
+   "number": 5,
+   "name": "Five weakest developed countries of 54 months, held 36 months",
+   "months": 267,
+   "later": 203,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  }
+ },
+ "result": {
+  "number": 5,
+  "months": 267,
+  "n_trials": 29,
+  "value": 0.2,
+  "share": 0.56935,
+  "grid": [
+   {
+    "advantage": 0.05,
+    "amount": 0.10483169555664062,
+    "open": 0.2334,
+    "today": 0.1323,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.1,
+    "amount": 0.15402603149414062,
+    "open": 0.3701,
+    "today": 0.21165,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.15,
+    "amount": 0.20323562622070312,
+    "open": 0.48575,
+    "today": 0.2788,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.2,
+    "amount": 0.2524528503417969,
+    "open": 0.56935,
+    "today": 0.3388,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.25,
+    "amount": 0.3017005920410156,
+    "open": 0.6346,
+    "today": 0.39905,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.3,
+    "amount": 0.3509635925292969,
+    "open": 0.6924,
+    "today": 0.45625,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.35,
+    "amount": 0.4002494812011719,
+    "open": 0.74285,
+    "today": 0.51615,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.4,
+    "amount": 0.4495582580566406,
+    "open": 0.79035,
+    "today": 0.57205,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.45,
+    "amount": 0.4988899230957031,
+    "open": 0.83065,
+    "today": 0.62325,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.5,
+    "amount": 0.5482597351074219,
+    "open": 0.8642,
+    "today": 0.67525,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.55,
+    "amount": 0.5976524353027344,
+    "open": 0.8944,
+    "today": 0.72145,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.6,
+    "amount": 0.6470756530761719,
+    "open": 0.9173,
+    "today": 0.7678,
+    "only_changes": 0.0
+   }
+  ]
+ },
+ "run": {
+  "commit": "1866469e9e84157ad49a2f37323f22487d9810b3",
+  "started_utc": "2026-12-28T20:28:09Z",
+  "finished_utc": "2026-12-28T20:43:00Z",
+  "workers": 3,
+  "seconds": 891.1179398000004,
+  "versions": {
+   "python": "3.13.7",
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "platform": "Windows-11-10.0.26300-SP0"
+  }
+ }
+}
