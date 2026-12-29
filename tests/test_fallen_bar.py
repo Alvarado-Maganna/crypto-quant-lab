@@ -23,15 +23,18 @@ def cell(idea="6-12", signal=(0.97, 0.9), noise="fat", mean=0.3, skill=False):
 
 def row(k, n=20_000, enough=10_000, **c):
     passed = {g: {str(q): [k, k] for q in fb.LADDER[g]} for g in fb.LADDER}
-    return {**cell(**c), "worlds": n, "enough": enough, "passed": passed}
+    return {**cell(**c), "worlds": n, "enough": enough, "median_changes": 31.0, "passed": passed}
 
 
 def test_the_numbers_of_the_design():
     c = fb.cells()
-    assert len(c) == 88 and sum(x["skill"] for x in c) == 8
-    assert sum(x["idea"] == "6-12" and not x["skill"] for x in c) == 56
+    assert len(c) == 108 and sum(x["skill"] for x in c) == 8
+    assert sum(x["idea"] == "6-12" and not x["skill"] for x in c) == 70
     assert fb.IDEAS == {"6-12": (394, 299, 1, 31), "2-7": (267, 203, 16, 31)}
     assert fb.LADDER == {"open": (95.0, 97.5, 99.0), "indications": (90.0, 95.0, 97.5, 99.0)}
+    assert fb.SIGNALS == ((0.99, 0.9), (0.97, 0.9), (0.90, 0.9), (0.99, 0.5), (0.97, 0.5), (0.90, 0.5), (0.97, 0.0))
+    assert (fb.MEANS, fb.NOISES, fb.WORLDS) == ((0.0, 0.3, 0.6, 0.9, 1.2), ("fat", "crisis"), ("equal", "unequal", "vols"))
+    assert (fb.GAIN, fb.TOLERANCE, fb.N_FIND, fb.BLOCK, fb.ROOT_SEED) == (0.20, 0.005, 10_000, 1_000, 20261231)
     assert fb.N_WORLDS == {"6-12": 60_000, "2-7": 20_000} and fb.MIN_ENOUGH == 1_000
     assert (fb.LIMIT, fb.DSR, fb.PAST, fb.LOOK, fb.PARTS, fb.PICKS) == (0.10, {"open": 0.5, "indications": 0.8}, 372, 54, 36, 5)
 
@@ -163,8 +166,8 @@ def test_the_decision():
 
 def test_run_cell_counts_and_repeats(monkeypatch):
     monkeypatch.setattr(fb, "BLOCK", 100)
-    a = fb.run_cell(18, 200, 1)
-    assert a == fb.run_cell(18, 200, 1) and a != fb.run_cell(18, 200, 2)
+    a = fb.run_cell(20, 200, 1)
+    assert a == fb.run_cell(20, 200, 1) and a != fb.run_cell(20, 200, 2)
     assert json.loads(json.dumps(a)) == a and a["worlds"] == 200 and a["amount"] == 0
     for name, steps in fb.LADDER.items():
         counts = [a["passed"][name][str(q)] for q in steps]
@@ -210,8 +213,98 @@ def test_each_condition_of_the_grade_counts(monkeypatch):
 
 def test_run_cell_asks_for_both_things(monkeypatch):
     yes = np.array([True, True, True, True, False])
-    monkeypatch.setattr(fb, "grade", lambda *a: {"enough": np.array([True, False, True, True, True]), "open": yes, "indications": yes,
+    monkeypatch.setattr(fb, "grade", lambda *a: {"changes": np.array([30, 5, 40, 50, 60]), "enough": np.array([True, False, True, True, True]), "open": yes, "indications": yes,
                                                  "percentile": np.array([96.0, 99.5, 98.0, 99.0, 99.9])})
-    a = fb.run_cell(18, 5, 1)
-    assert a["enough"] == 4
+    a = fb.run_cell(20, 5, 1)
+    assert a["enough"] == 4 and a["median_changes"] == 40
     assert a["passed"]["open"] == {"95.0": [3, 4], "97.5": [2, 3], "99.0": [1, 2]}
+
+
+def test_blocks_and_stages_have_their_own_worlds(monkeypatch):
+    seen, real = [], fb.stream
+    monkeypatch.setattr(fb, "stream", lambda *a: seen.append(a) or real(*a))
+    monkeypatch.setattr(fb, "BLOCK", 50)
+    i = next(j for j, c in enumerate(fb.cells()) if c["skill"])
+    fb.run_cell(i, 150, 7, 100)
+    assert {a for a in seen if a[2] == 2} == {(7, i, 2, 0), (7, i, 2, 1), (7, i, 2, 2)}
+    assert {a for a in seen if a[2] == 1} == {(7, i, 1, 0), (7, i, 1, 1)} and len({a[2] for a in seen}) == 2
+    first = [real(*a).random() for a in ((7, i, 2, 0), (7, i, 2, 1), (7, i, 1, 0), (7, i + 1, 2, 0), (8, i, 2, 0))]
+    assert len(set(first)) == 5
+
+
+def test_the_skill_is_in_the_count(monkeypatch):
+    monkeypatch.setattr(fb, "BLOCK", 200)
+    i = next(j for j, c in enumerate(fb.cells()) if c["skill"] and c["idea"] == "6-12" and c["signal"][0] == 0.90)
+    with_skill = fb.run_cell(i, 200, 1, 400)
+    monkeypatch.setattr(fb, "find_amount", lambda *a: 0.0)
+    without = fb.run_cell(i, 200, 1, 400)
+    assert with_skill["amount"] > 0 and with_skill["passed"]["open"]["95.0"][1] > without["passed"]["open"]["95.0"][1] + 60
+
+
+def test_the_noise_has_fat_tails_and_crises():
+    base, z = fb.shocks(cell(noise="fat"), np.random.default_rng(1), 4000, 200, 2)
+    assert (np.abs(z) > 4).mean() > 5 * 6.3e-5 * 2                              # a normal gives 0.006 %
+    assert np.ptp(base) == 0
+    base, z = fb.shocks(cell("2-7", "equal", "crisis"), np.random.default_rng(1), 1500, 300, 6)
+    bad = base[:, :, 0] < 0
+    assert bad.mean() == pytest.approx(tb.crisis_share(), abs=0.01)
+    assert base[bad].mean() * tb.VOL == pytest.approx(-0.06)
+    size = [np.median(np.abs(z[m])) for m in (bad, ~bad)]
+    assert size[0] / size[1] == pytest.approx(1.5, abs=0.06)
+    c = [np.corrcoef(np.clip(z[m] / k, -3, 3).T)[np.triu_indices(6, 1)].mean() for m, k in ((bad, 1.5), (~bad, 1))]
+    assert c[0] == pytest.approx(0.8, abs=0.03) and c[1] == pytest.approx(0.7, abs=0.03)
+
+
+def test_the_costs_and_the_best_year_can_stop_a_rule(monkeypatch):
+    """Both rules beat their basket and have the DSR; each one misses a single condition."""
+    monkeypatch.setattr(tb, "t_ratio", lambda x: np.full(len(x), 9.0))
+    t = 240
+    p = np.ones((1, t, 1))
+    p[0, 1::2] = 0                                                              # it pays 0.34 % every month
+    r = np.where(p == 1, 0.009, -0.009) + 0.001 * np.sin(np.arange(t))[None, :, None]       # 0.45 % a month before costs
+    assert not fb.grade(r, p, 120, 31)["open"][0]
+    assert fb.grade(r + 0.008 * p, p, 120, 31)["open"][0]
+    q = np.ones((1, t, 1))
+    q[0, ::4] = 0
+    r = np.where(q == 1, -0.0005, -0.02) + 0.001 * np.sin(np.arange(t))[None, :, None]
+    lucky = r.copy()
+    lucky[0, 24:36] = 0.1
+    assert not fb.grade(lucky, q, 120, 31)["open"][0]
+    lucky[0, 60:72] = 0.1
+    assert fb.grade(lucky, q, 120, 31)["open"][0]
+
+
+def test_the_percentile_gets_the_costs(monkeypatch):
+    seen = []
+    monkeypatch.setattr(rh, "percentile", lambda r, p, cost, own: seen.append((p, cost)) or np.full(len(r), 99.0))
+    r, p, lift = fb.draw(cell(signal=(0.90, 0.9), skill=True), np.random.default_rng(8), 100)
+    fb.grade(r + 3.0 * lift, p, 299, 31)
+    assert len(seen[0][0]) and np.array_equal(seen[0][1], fb.costs(seen[0][0])) and seen[0][1].max() > 0
+
+
+def test_the_worst_case_is_that_of_the_upper_end():
+    many, few = row(900, enough=10_000), row(88, enough=1_000)                   # 9.0 % (9.6) and 8.8 % (10.7)
+    assert fb.worst([many, few], "6-12", "open", 95.0) is few
+
+
+def test_what_the_tables_warn_about():
+    rows = [row(9_000, idea=i, skill=True) for i in fb.IDEAS] + [row(100, idea="2-7", signal="equal")]
+    for m, k in ((0.99, 3_000), (0.97, 100), (0.90, 100)):
+        rows.append(row(k, signal=(m, 0.9)))
+    rows.append(row(1, signal=(0.99, 0.5), enough=10))
+    x = fb.by_memory(rows)
+    assert x[0.99]["open"] is None and x[0.97]["open"] == 95.0 and x[0.90]["indications"] == 90.0
+    assert fb.too_few(rows) == ["6-12 (memory 0.99, against 0.5, fat, mean 0.3)"]
+    text = fb.tables(rows)
+    assert "with a change: 6-12 (memory 0.99, against 0.5, fat, mean 0.3)." in text and "| 0.99 | 31 to 31 | none | none |" in text
+
+
+def test_the_cases_are_saved_before_the_decision(monkeypatch, tmp_path):
+    monkeypatch.setattr(rpm, "check_repo", lambda *a: "x")
+    monkeypatch.setattr(rf, "OUT", tmp_path / "out")
+    monkeypatch.setattr(rf, "run_all", lambda *a: [row(1)])
+    monkeypatch.setattr(fb, "choose", lambda rows: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        rf.main(["--expected-head", "0" * 40])
+    assert json.loads((tmp_path / "out" / "cases.json").read_text())["cases"][0]["worlds"] == 20_000
+    assert "scipy" in json.loads((tmp_path / "out" / "run.json").read_text())["versions"]

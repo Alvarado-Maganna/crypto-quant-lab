@@ -22,6 +22,8 @@ for _p in (REPO_ROOT, REPO_ROOT / "scripts"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import scipy  # noqa: E402
+
 import run_power_map as rpm  # noqa: E402
 from run_portfolio_bar import write_strict_json  # noqa: E402
 from src import fallen_bar as fb  # noqa: E402
@@ -61,13 +63,15 @@ def main(argv=None) -> int:
     start = rpm.utc_now()
     rows = run_all(fb.N_WORLDS, fb.N_FIND, fb.ROOT_SEED, args.workers)
     OUT.mkdir(parents=True)
-    write_strict_json(OUT / "results.json", {
-        "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market.",
-        "design": "experiments/phase-9-fallen-design.md", "root_seed": fb.ROOT_SEED, "ladder": fb.LADDER, "limit": fb.LIMIT,
-        "choice": fb.choose(rows), "cases": rows})
+    limits = "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market."
+    # the cases first: if the decision or the tables failed, the only run would not be lost
+    write_strict_json(OUT / "cases.json", {"limits": limits, "design": "experiments/phase-9-fallen-design.md", "root_seed": fb.ROOT_SEED, "cases": rows})
+    write_strict_json(OUT / "run.json", {"commit": commit, "started_utc": start, "finished_utc": rpm.utc_now(), "workers": args.workers,
+                                         "seconds": time.perf_counter() - t0, "versions": {**rpm.versions(), "scipy": scipy.__version__}})
+    write_strict_json(OUT / "decision.json", {"limits": limits, "ladder": fb.LADDER, "limit": fb.LIMIT, "choice": fb.choose(rows),
+                                              "do_not_decide": fb.too_few(rows),
+                                              "by_memory_for_information": {str(m): x for m, x in fb.by_memory(rows).items()}})
     (OUT / "tables.md").write_text(fb.tables(rows), encoding="utf-8", newline="\n")
-    write_strict_json(OUT / "run.json", {"commit": commit, "started_utc": start, "finished_utc": rpm.utc_now(),
-                                         "workers": args.workers, "seconds": time.perf_counter() - t0, "versions": rpm.versions()})
     print(f"written: {OUT}")
     return 0
 

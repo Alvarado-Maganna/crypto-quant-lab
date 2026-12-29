@@ -24,7 +24,7 @@ LOOK, PARTS, PICKS = 54, 36, 5                     # 2-7
 SIGNALS = ((0.99, 0.9), (0.97, 0.9), (0.90, 0.9), (0.99, 0.5), (0.97, 0.5), (0.90, 0.5), (0.97, 0.0))      # memory, against the price
 WORLDS = ("equal", "unequal", "vols")
 RHO, UNEQUAL, VOLS = 0.7, 0.2, (0.09, 0.27)
-MEANS, NOISES = (0.0, 0.3, 0.6, 0.9), ("fat", "crisis")
+MEANS, NOISES = (0.0, 0.3, 0.6, 0.9, 1.2), ("fat", "crisis")
 LADDER = {"open": (95.0, 97.5, 99.0), "indications": (90.0, 95.0, 97.5, 99.0)}
 DSR = {"open": 0.50, "indications": 0.80}
 LIMIT, MIN_ENOUGH = 0.10, 1_000
@@ -113,7 +113,7 @@ def basket(r: np.ndarray) -> np.ndarray:
 
 
 def grade(r: np.ndarray, p: np.ndarray, later: int, n_trials: int) -> dict:
-    """Per world: ``enough`` (30 months with a change), and for each grade its conditions but the percentile; and the percentile
+    """Per world: ``changes`` (months with a change), ``enough`` (30 or more), and for each grade its conditions but the percentile; and the percentile
     (-1 where no grade needs it)."""
     cost, held = costs(p), p > 0
     net, b = (r * p).sum(axis=2) - cost, basket(r)
@@ -129,7 +129,8 @@ def grade(r: np.ndarray, p: np.ndarray, later: int, n_trials: int) -> dict:
     pct = np.full(len(r), -1.0)
     if fits.any():
         pct[fits] = rh.percentile(r[fits], p[fits], cost[fits], s[fits])
-    return {"enough": (held != before).any(axis=2).sum(axis=1) >= tb.MIN_CHANGES, "open": fits, "indications": strict, "percentile": pct}
+    changes = (held != before).any(axis=2).sum(axis=1)
+    return {"changes": changes, "enough": changes >= tb.MIN_CHANGES, "open": fits, "indications": strict, "percentile": pct}
 
 
 # --- F5. The good ones -----------------------------------------------------------------------------------
@@ -165,18 +166,19 @@ def run_cell(i: int, n_worlds: int, root: int = ROOT_SEED, n_find: int = N_FIND)
     cell = cells()[i]
     _, later, _, n_trials = IDEAS[cell["idea"]]
     amount = find_amount(i, root, n_find) if cell["skill"] else 0.0
-    enough, out = 0, {g: {str(q): [0, 0] for q in LADDER[g]} for g in LADDER}
+    enough, changes, out = 0, [], {g: {str(q): [0, 0] for q in LADDER[g]} for g in LADDER}
     for j, a in enumerate(range(0, n_worlds, BLOCK)):
         r, p, lift = draw(cell, stream(root, i, 2, j), min(BLOCK, n_worlds - a))
         g = grade(np.maximum(r + amount * lift, tb.RETURN_FLOOR), p, later, n_trials)
         enough += int(g["enough"].sum())
+        changes.append(g["changes"])
         for name, row in out.items():
             for q in LADDER[name]:
                 ok = g[name] & (g["percentile"] >= q)
                 row[str(q)][0] += int((ok & g["enough"]).sum())                   # what the door lets through
                 row[str(q)][1] += int(ok.sum())                                   # the same without asking for the 30 months
     return {**cell, "signal": list(cell["signal"]) if cell["idea"] == "6-12" else cell["signal"], "case": i, "amount": amount,
-            "worlds": n_worlds, "enough": enough, "passed": out}
+            "worlds": n_worlds, "enough": enough, "median_changes": float(np.median(np.concatenate(changes))), "passed": out}
 
 
 # --- F6. The decision, written before the run ------------------------------------------------------------
@@ -195,8 +197,30 @@ def worst(rows: list[dict], idea: str, name: str, q: float) -> dict:
 
 def choose(rows: list[dict]) -> dict:
     """For each idea and grade, the first percentile of its ladder whose worst upper end is LIMIT or less; ``None`` if none is."""
-    return {idea: {name: next((q for q in steps if rate(worst(rows, idea, name, q), name, q)[1] <= LIMIT), None)
-                   for name, steps in LADDER.items()} for idea in IDEAS}
+    return {idea: {name: first_step(rows, idea, name) for name in LADDER} for idea in IDEAS}
+
+
+def first_step(rows: list[dict], idea: str, name: str):
+    """The first percentile of the ladder at LIMIT or less, or ``None``."""
+    return next((q for q in LADDER[name] if rate(worst(rows, idea, name, q), name, q)[1] <= LIMIT), None)
+
+
+def by_memory(rows: list[dict]) -> dict:
+    """For information (F6 does not use it): the same step for 6-12, with the cases of one memory only."""
+    out = {}
+    for m in sorted({s[0] for s in SIGNALS}, reverse=True):
+        some = [r for r in rows if r["idea"] == "6-12" and not r["skill"] and r["signal"][0] == m]
+        if not some:
+            continue
+        decide = [r for r in some if r["enough"] >= MIN_ENOUGH]
+        out[m] = {"median_changes": [min(r["median_changes"] for r in some), max(r["median_changes"] for r in some)],
+                  **{n: first_step(decide, "6-12", n) if decide else "not measured" for n in LADDER}}
+    return out
+
+
+def too_few(rows: list[dict]) -> list[str]:
+    """Cases without skill that do not decide because under MIN_ENOUGH of their worlds have 30 months with a change."""
+    return [f"{r['idea']} ({_where(r)})" for r in rows if not r["skill"] and r["enough"] < MIN_ENOUGH]
 
 
 def _where(r: dict) -> str:
@@ -211,7 +235,17 @@ def tables(rows: list[dict]) -> str:
            "| Idea | Grade | Percentile of today | Percentile that stays at 10 % or less |", "|---|---|---|---|"]
     for idea, row in chosen.items():
         out += [f"| {idea} | {n} | {LADDER[n][0]:g} | {'none' if q is None else f'{q:g}'} |" for n, q in row.items()]
-    out += ["", "## The two numbers of each step", "", "| Idea | Grade | Percentile | Worst false (upper end) | Where | Good ones recognized, lowest to highest |",
+    few = too_few(rows)
+    out += ["", f"Cases that do not decide, with under {MIN_ENOUGH} worlds with 30 months with a change: {'; '.join(few) if few else 'none'}."]
+    out += ["", "## 6-12 by the memory of its signal (for information, it decides nothing)", "",
+            "| Memory | Median of months with a change, lowest to highest case | Open | Indications |", "|---|---|---|---|"]
+    for m, x in by_memory(rows).items():
+        low, high = x["median_changes"]
+        a, b = ("none" if x[n] is None else x[n] if isinstance(x[n], str) else f"{x[n]:g}" for n in LADDER)
+        out.append(f"| {m} | {low:g} to {high:g} | {a} | {b} |")
+    out += ["", "## The two numbers of each step", "",
+            "The skill of the good ones is added exactly where the rule has its money, so they lose little with a higher percentile. "
+            "A real skill, less exact, would lose more (F5).", "", "| Idea | Grade | Percentile | Worst false (upper end) | Where | Good ones recognized, lowest to highest |",
             "|---|---|---|---|---|---|"]
     for idea in IDEAS:
         for name, steps in LADDER.items():
@@ -223,13 +257,13 @@ def tables(rows: list[dict]) -> str:
                 g = f"{min(good):.1f} to {max(good):.1f}" if good else "not measured"
                 out.append(f"| {idea} | {name} | {q:g} | {100 * a:.2f} ({100 * b:.2f}) | {_where(bad)} | {g} |")
     out += ["", "## Every case", "", "\"All\": share of all the worlds that pass, with the 30 months asked for / not asked for.", "",
-            "| Idea | Case | Skill | Has 30 months | Open, 95 | Open, 95, all | Open, 97.5 | Open, 99 | Indications, 90 | Decides |",
-            "|---|---|---|---|---|---|---|---|---|---|"]
+            "| Idea | Case | Skill | Median changes | Has 30 months | Open, 95 | Open, 95, all | Open, 97.5 | Open, 99 | Indications, 90 | Decides |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         def f(name, q):
             return f"{100 * rate(r, name, q)[0]:.2f}" if r["enough"] else "-"
         a, b = (100 * v / r["worlds"] for v in r["passed"]["open"]["95.0"])
         ok = "yes" if r["enough"] >= MIN_ENOUGH and not r["skill"] else "no"
-        out.append(f"| {r['idea']} | {_where(r)} | {'good' if r['skill'] else 'none'} | {100 * r['enough'] / r['worlds']:.1f} | {f('open', 95.0)} | "
+        out.append(f"| {r['idea']} | {_where(r)} | {'good' if r['skill'] else 'none'} | {r['median_changes']:g} | {100 * r['enough'] / r['worlds']:.1f} | {f('open', 95.0)} | "
                    f"{a:.2f} / {b:.2f} | {f('open', 97.5)} | {f('open', 99.0)} | {f('indications', 90.0)} | {ok} |")
     return "\n".join(out) + "\n"
