@@ -1,0 +1,63 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market.",
+ "ladder": {
+  "open": [
+   95.0,
+   97.5,
+   99.0
+  ],
+  "indications": [
+   90.0,
+   95.0,
+   97.5,
+   99.0
+  ]
+ },
+ "limit": {
+  "open": 0.15,
+  "indications": 0.1
+ },
+ "choice": {
+  "2-3": {
+   "open": null,
+   "indications": null
+  },
+  "2-4": {
+   "open": null,
+   "indications": null
+  }
+ },
+ "do_not_decide": [],
+ "for_information": {
+  "limit_10": {
+   "2-3": {
+    "open": null,
+    "indications": null
+   },
+   "2-4": {
+    "open": null,
+    "indications": null
+   }
+  },
+  "margin": {
+   "2-3": {
+    "open": null,
+    "indications": null
+   },
+   "2-4": {
+    "open": null,
+    "indications": null
+   }
+  },
+  "every_world": {
+   "2-3": {
+    "open": null,
+    "indications": null
+   },
+   "2-4": {
+    "open": null,
+    "indications": null
+   }
+  }
+ }
+}

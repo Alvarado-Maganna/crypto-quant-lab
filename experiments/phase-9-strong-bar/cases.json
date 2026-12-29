@@ -1,0 +1,3955 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market.",
+ "design": "experiments/phase-9-strong-design.md",
+ "root_seed": 20261232,
+ "cases": [
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.0,
+   "skill": false,
+   "case": 0,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17800954583793036,
+   "advantage_error": 0.0016611995399167263,
+   "median_changes": 157.0,
+   "yearly_cost": 0.018906556374999994,
+   "passed": {
+    "open": {
+     "95.0": 25,
+     "97.5": 23,
+     "99.0": 23
+    },
+    "indications": {
+     "90.0": 3,
+     "95.0": 3,
+     "97.5": 3,
+     "99.0": 3
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": false,
+   "case": 1,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2810963750490267,
+   "advantage_error": 0.0014459313611985102,
+   "median_changes": 187.0,
+   "yearly_cost": 0.022462845874999998,
+   "passed": {
+    "open": {
+     "95.0": 109,
+     "97.5": 97,
+     "99.0": 71
+    },
+    "indications": {
+     "90.0": 29,
+     "95.0": 29,
+     "97.5": 28,
+     "99.0": 22
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.6,
+   "skill": false,
+   "case": 2,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3364128584376457,
+   "advantage_error": 0.0012447995769056318,
+   "median_changes": 212.0,
+   "yearly_cost": 0.025314952874999994,
+   "passed": {
+    "open": {
+     "95.0": 99,
+     "97.5": 82,
+     "99.0": 54
+    },
+    "indications": {
+     "90.0": 60,
+     "95.0": 58,
+     "97.5": 51,
+     "99.0": 36
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.9,
+   "skill": false,
+   "case": 3,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3576549873675207,
+   "advantage_error": 0.0011154977301245823,
+   "median_changes": 230.0,
+   "yearly_cost": 0.027428728624999992,
+   "passed": {
+    "open": {
+     "95.0": 47,
+     "97.5": 39,
+     "99.0": 29
+    },
+    "indications": {
+     "90.0": 55,
+     "95.0": 47,
+     "97.5": 39,
+     "99.0": 29
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 1.2,
+   "skill": false,
+   "case": 4,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3654840050429547,
+   "advantage_error": 0.0010364743803460217,
+   "median_changes": 243.0,
+   "yearly_cost": 0.028834088874999993,
+   "passed": {
+    "open": {
+     "95.0": 54,
+     "97.5": 44,
+     "99.0": 26
+    },
+    "indications": {
+     "90.0": 58,
+     "95.0": 53,
+     "97.5": 43,
+     "99.0": 25
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.0,
+   "skill": false,
+   "case": 5,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.006131864058661982,
+   "advantage_error": 0.0019417261437643513,
+   "median_changes": 169.0,
+   "yearly_cost": 0.020290774999999994,
+   "passed": {
+    "open": {
+     "95.0": 337,
+     "97.5": 320,
+     "99.0": 242
+    },
+    "indications": {
+     "90.0": 52,
+     "95.0": 52,
+     "97.5": 51,
+     "99.0": 43
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.3,
+   "skill": false,
+   "case": 6,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.039596450945078104,
+   "advantage_error": 0.001888862894674912,
+   "median_changes": 192.0,
+   "yearly_cost": 0.023026980249999995,
+   "passed": {
+    "open": {
+     "95.0": 2569,
+     "97.5": 2364,
+     "99.0": 1782
+    },
+    "indications": {
+     "90.0": 993,
+     "95.0": 980,
+     "97.5": 936,
+     "99.0": 778
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.6,
+   "skill": false,
+   "case": 7,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.045327010643833515,
+   "advantage_error": 0.0018611349981505335,
+   "median_changes": 210.0,
+   "yearly_cost": 0.025050050374999994,
+   "passed": {
+    "open": {
+     "95.0": 6248,
+     "97.5": 5784,
+     "99.0": 4498
+    },
+    "indications": {
+     "90.0": 4257,
+     "95.0": 4204,
+     "97.5": 4011,
+     "99.0": 3308
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.9,
+   "skill": false,
+   "case": 8,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.029226868627351233,
+   "advantage_error": 0.001871361955028498,
+   "median_changes": 222.0,
+   "yearly_cost": 0.026388475249999998,
+   "passed": {
+    "open": {
+     "95.0": 7925,
+     "97.5": 7481,
+     "99.0": 6136
+    },
+    "indications": {
+     "90.0": 7272,
+     "95.0": 7191,
+     "97.5": 6868,
+     "99.0": 5756
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "long",
+   "mean": 1.2,
+   "skill": false,
+   "case": 9,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.01686963962186438,
+   "advantage_error": 0.0018872800757039323,
+   "median_changes": 230.0,
+   "yearly_cost": 0.027209258624999996,
+   "passed": {
+    "open": {
+     "95.0": 8874,
+     "97.5": 8544,
+     "99.0": 7381
+    },
+    "indications": {
+     "90.0": 8842,
+     "95.0": 8754,
+     "97.5": 8455,
+     "99.0": 7334
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.0,
+   "skill": false,
+   "case": 10,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.10718647413889107,
+   "advantage_error": 0.0017007354395826549,
+   "median_changes": 164.0,
+   "yearly_cost": 0.019790171749999995,
+   "passed": {
+    "open": {
+     "95.0": 68,
+     "97.5": 63,
+     "99.0": 48
+    },
+    "indications": {
+     "90.0": 8,
+     "95.0": 8,
+     "97.5": 7,
+     "99.0": 7
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": false,
+   "case": 11,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.16888408297483662,
+   "advantage_error": 0.0015540955279777955,
+   "median_changes": 190.0,
+   "yearly_cost": 0.022767337124999995,
+   "passed": {
+    "open": {
+     "95.0": 530,
+     "97.5": 458,
+     "99.0": 314
+    },
+    "indications": {
+     "90.0": 146,
+     "95.0": 143,
+     "97.5": 138,
+     "99.0": 112
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.6,
+   "skill": false,
+   "case": 12,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.20119683281425044,
+   "advantage_error": 0.0014428425799358512,
+   "median_changes": 210.0,
+   "yearly_cost": 0.025056482749999998,
+   "passed": {
+    "open": {
+     "95.0": 1094,
+     "97.5": 962,
+     "99.0": 644
+    },
+    "indications": {
+     "90.0": 623,
+     "95.0": 614,
+     "97.5": 573,
+     "99.0": 424
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.9,
+   "skill": false,
+   "case": 13,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.21542709488038364,
+   "advantage_error": 0.0013766433996356734,
+   "median_changes": 224.0,
+   "yearly_cost": 0.026695979749999998,
+   "passed": {
+    "open": {
+     "95.0": 1285,
+     "97.5": 1121,
+     "99.0": 769
+    },
+    "indications": {
+     "90.0": 1120,
+     "95.0": 1091,
+     "97.5": 978,
+     "99.0": 707
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 1.2,
+   "skill": false,
+   "case": 14,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.21704790740864724,
+   "advantage_error": 0.0013570471641766943,
+   "median_changes": 234.0,
+   "yearly_cost": 0.027790312249999994,
+   "passed": {
+    "open": {
+     "95.0": 1123,
+     "97.5": 1032,
+     "99.0": 752
+    },
+    "indications": {
+     "90.0": 1143,
+     "95.0": 1092,
+     "97.5": 1011,
+     "99.0": 742
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.0,
+   "skill": false,
+   "case": 15,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.20233083814333183,
+   "advantage_error": 0.0015962030543687858,
+   "median_changes": 160.0,
+   "yearly_cost": 0.0192780255,
+   "passed": {
+    "open": {
+     "95.0": 10,
+     "97.5": 8,
+     "99.0": 8
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": false,
+   "case": 16,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.26401243154276954,
+   "advantage_error": 0.0014212701364710275,
+   "median_changes": 188.0,
+   "yearly_cost": 0.022600003999999993,
+   "passed": {
+    "open": {
+     "95.0": 98,
+     "97.5": 92,
+     "99.0": 62
+    },
+    "indications": {
+     "90.0": 33,
+     "95.0": 33,
+     "97.5": 32,
+     "99.0": 27
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.6,
+   "skill": false,
+   "case": 17,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2867628805169605,
+   "advantage_error": 0.001309021962358584,
+   "median_changes": 211.0,
+   "yearly_cost": 0.025213418249999998,
+   "passed": {
+    "open": {
+     "95.0": 264,
+     "97.5": 223,
+     "99.0": 145
+    },
+    "indications": {
+     "90.0": 148,
+     "95.0": 145,
+     "97.5": 131,
+     "99.0": 95
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.9,
+   "skill": false,
+   "case": 18,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.28177204444684795,
+   "advantage_error": 0.0012394638436957844,
+   "median_changes": 227.0,
+   "yearly_cost": 0.027061770875000002,
+   "passed": {
+    "open": {
+     "95.0": 294,
+     "97.5": 248,
+     "99.0": 167
+    },
+    "indications": {
+     "90.0": 276,
+     "95.0": 258,
+     "97.5": 225,
+     "99.0": 159
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 1.2,
+   "skill": false,
+   "case": 19,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2694442327510933,
+   "advantage_error": 0.0012004650436680607,
+   "median_changes": 238.0,
+   "yearly_cost": 0.028282891499999994,
+   "passed": {
+    "open": {
+     "95.0": 383,
+     "97.5": 345,
+     "99.0": 255
+    },
+    "indications": {
+     "90.0": 397,
+     "95.0": 378,
+     "97.5": 341,
+     "99.0": 252
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.0,
+   "skill": false,
+   "case": 20,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.14177293265007243,
+   "advantage_error": 0.0016896894171812937,
+   "median_changes": 156.0,
+   "yearly_cost": 0.018677553625000003,
+   "passed": {
+    "open": {
+     "95.0": 45,
+     "97.5": 40,
+     "99.0": 25
+    },
+    "indications": {
+     "90.0": 6,
+     "95.0": 6,
+     "97.5": 6,
+     "99.0": 4
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": false,
+   "case": 21,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2420206378379122,
+   "advantage_error": 0.0014592459805440206,
+   "median_changes": 185.0,
+   "yearly_cost": 0.022068936749999993,
+   "passed": {
+    "open": {
+     "95.0": 221,
+     "97.5": 184,
+     "99.0": 120
+    },
+    "indications": {
+     "90.0": 97,
+     "95.0": 94,
+     "97.5": 83,
+     "99.0": 63
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.6,
+   "skill": false,
+   "case": 22,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.292061828664441,
+   "advantage_error": 0.001275056430122218,
+   "median_changes": 210.0,
+   "yearly_cost": 0.024864945875,
+   "passed": {
+    "open": {
+     "95.0": 227,
+     "97.5": 179,
+     "99.0": 113
+    },
+    "indications": {
+     "90.0": 176,
+     "95.0": 166,
+     "97.5": 144,
+     "99.0": 96
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.9,
+   "skill": false,
+   "case": 23,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.31244169330209354,
+   "advantage_error": 0.001140114227771191,
+   "median_changes": 228.0,
+   "yearly_cost": 0.0269168565,
+   "passed": {
+    "open": {
+     "95.0": 124,
+     "97.5": 104,
+     "99.0": 68
+    },
+    "indications": {
+     "90.0": 142,
+     "95.0": 122,
+     "97.5": 104,
+     "99.0": 68
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 1.2,
+   "skill": false,
+   "case": 24,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.319032397584239,
+   "advantage_error": 0.0010554651270155762,
+   "median_changes": 241.0,
+   "yearly_cost": 0.028258043874999993,
+   "passed": {
+    "open": {
+     "95.0": 75,
+     "97.5": 62,
+     "99.0": 45
+    },
+    "indications": {
+     "90.0": 96,
+     "95.0": 75,
+     "97.5": 62,
+     "99.0": 45
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.0,
+   "skill": false,
+   "case": 25,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.02713102018974599,
+   "advantage_error": 0.0019694394123655817,
+   "median_changes": 168.0,
+   "yearly_cost": 0.020017089874999994,
+   "passed": {
+    "open": {
+     "95.0": 646,
+     "97.5": 571,
+     "99.0": 397
+    },
+    "indications": {
+     "90.0": 145,
+     "95.0": 144,
+     "97.5": 135,
+     "99.0": 108
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.3,
+   "skill": false,
+   "case": 26,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.003419328979729583,
+   "advantage_error": 0.001904552888406237,
+   "median_changes": 191.0,
+   "yearly_cost": 0.02265079362499999,
+   "passed": {
+    "open": {
+     "95.0": 3466,
+     "97.5": 3033,
+     "99.0": 2112
+    },
+    "indications": {
+     "90.0": 1520,
+     "95.0": 1480,
+     "97.5": 1381,
+     "99.0": 1045
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.6,
+   "skill": false,
+   "case": 27,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.0022094801388576747,
+   "advantage_error": 0.0018611058428943303,
+   "median_changes": 209.0,
+   "yearly_cost": 0.024605848874999996,
+   "passed": {
+    "open": {
+     "95.0": 7462,
+     "97.5": 6586,
+     "99.0": 4756
+    },
+    "indications": {
+     "90.0": 5697,
+     "95.0": 5539,
+     "97.5": 5071,
+     "99.0": 3830
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.9,
+   "skill": false,
+   "case": 28,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.010571431936991942,
+   "advantage_error": 0.0018611157147202107,
+   "median_changes": 220.0,
+   "yearly_cost": 0.02583779,
+   "passed": {
+    "open": {
+     "95.0": 9511,
+     "97.5": 8693,
+     "99.0": 6774
+    },
+    "indications": {
+     "90.0": 9050,
+     "95.0": 8826,
+     "97.5": 8171,
+     "99.0": 6475
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 1.2,
+   "skill": false,
+   "case": 29,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.02621900862776132,
+   "advantage_error": 0.0019055804587816442,
+   "median_changes": 227.0,
+   "yearly_cost": 0.026659463749999997,
+   "passed": {
+    "open": {
+     "95.0": 10456,
+     "97.5": 9865,
+     "99.0": 8212
+    },
+    "indications": {
+     "90.0": 10502,
+     "95.0": 10350,
+     "97.5": 9791,
+     "99.0": 8169
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.0,
+   "skill": false,
+   "case": 30,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.06882874847804525,
+   "advantage_error": 0.0017062372042749852,
+   "median_changes": 163.0,
+   "yearly_cost": 0.019479594499999996,
+   "passed": {
+    "open": {
+     "95.0": 126,
+     "97.5": 100,
+     "99.0": 75
+    },
+    "indications": {
+     "90.0": 19,
+     "95.0": 19,
+     "97.5": 17,
+     "99.0": 12
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": false,
+   "case": 31,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.1317113898956627,
+   "advantage_error": 0.0015764939328725919,
+   "median_changes": 188.0,
+   "yearly_cost": 0.022350907249999996,
+   "passed": {
+    "open": {
+     "95.0": 901,
+     "97.5": 724,
+     "99.0": 423
+    },
+    "indications": {
+     "90.0": 366,
+     "95.0": 351,
+     "97.5": 304,
+     "99.0": 208
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.6,
+   "skill": false,
+   "case": 32,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.16294995984442182,
+   "advantage_error": 0.00146631770951151,
+   "median_changes": 208.0,
+   "yearly_cost": 0.024599376125,
+   "passed": {
+    "open": {
+     "95.0": 1700,
+     "97.5": 1356,
+     "99.0": 755
+    },
+    "indications": {
+     "90.0": 1181,
+     "95.0": 1120,
+     "97.5": 958,
+     "99.0": 591
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.9,
+   "skill": false,
+   "case": 33,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17403987288531447,
+   "advantage_error": 0.0014059057770021797,
+   "median_changes": 222.0,
+   "yearly_cost": 0.026198506625,
+   "passed": {
+    "open": {
+     "95.0": 1921,
+     "97.5": 1561,
+     "99.0": 957
+    },
+    "indications": {
+     "90.0": 1829,
+     "95.0": 1711,
+     "97.5": 1434,
+     "99.0": 919
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 1.2,
+   "skill": false,
+   "case": 34,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17740189726100006,
+   "advantage_error": 0.0013751902828149085,
+   "median_changes": 232.0,
+   "yearly_cost": 0.027226163,
+   "passed": {
+    "open": {
+     "95.0": 1924,
+     "97.5": 1651,
+     "99.0": 1118
+    },
+    "indications": {
+     "90.0": 1991,
+     "95.0": 1894,
+     "97.5": 1631,
+     "99.0": 1113
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.0,
+   "skill": false,
+   "case": 35,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.16406265190344782,
+   "advantage_error": 0.001619271150724755,
+   "median_changes": 159.0,
+   "yearly_cost": 0.01899394275,
+   "passed": {
+    "open": {
+     "95.0": 34,
+     "97.5": 28,
+     "99.0": 14
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 1,
+     "99.0": 1
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": false,
+   "case": 36,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.22531251068071387,
+   "advantage_error": 0.0014385726384514726,
+   "median_changes": 187.0,
+   "yearly_cost": 0.02222903,
+   "passed": {
+    "open": {
+     "95.0": 231,
+     "97.5": 194,
+     "99.0": 115
+    },
+    "indications": {
+     "90.0": 83,
+     "95.0": 78,
+     "97.5": 69,
+     "99.0": 44
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.6,
+   "skill": false,
+   "case": 37,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.24264093173212287,
+   "advantage_error": 0.0013254297838760573,
+   "median_changes": 209.0,
+   "yearly_cost": 0.024739354125,
+   "passed": {
+    "open": {
+     "95.0": 517,
+     "97.5": 382,
+     "99.0": 207
+    },
+    "indications": {
+     "90.0": 356,
+     "95.0": 326,
+     "97.5": 262,
+     "99.0": 156
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.9,
+   "skill": false,
+   "case": 38,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.24038489646447062,
+   "advantage_error": 0.0012482994727711838,
+   "median_changes": 225.0,
+   "yearly_cost": 0.026553696124999995,
+   "passed": {
+    "open": {
+     "95.0": 627,
+     "97.5": 501,
+     "99.0": 283
+    },
+    "indications": {
+     "90.0": 615,
+     "95.0": 580,
+     "97.5": 476,
+     "99.0": 277
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 1.2,
+   "skill": false,
+   "case": 39,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2289553174023158,
+   "advantage_error": 0.0012237079344784062,
+   "median_changes": 236.0,
+   "yearly_cost": 0.027732312499999995,
+   "passed": {
+    "open": {
+     "95.0": 702,
+     "97.5": 603,
+     "99.0": 393
+    },
+    "indications": {
+     "90.0": 747,
+     "95.0": 694,
+     "97.5": 600,
+     "99.0": 392
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "fat",
+   "mean": 0.0,
+   "skill": false,
+   "case": 40,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.15248227923822325,
+   "advantage_error": 0.0016727515448763815,
+   "median_changes": 154.0,
+   "yearly_cost": 0.018440333499999996,
+   "passed": {
+    "open": {
+     "95.0": 31,
+     "97.5": 28,
+     "99.0": 24
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 2,
+     "99.0": 2
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": false,
+   "case": 41,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2482698006706416,
+   "advantage_error": 0.0014163938592679497,
+   "median_changes": 183.0,
+   "yearly_cost": 0.021704480124999995,
+   "passed": {
+    "open": {
+     "95.0": 194,
+     "97.5": 173,
+     "99.0": 106
+    },
+    "indications": {
+     "90.0": 53,
+     "95.0": 51,
+     "97.5": 49,
+     "99.0": 38
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "fat",
+   "mean": 0.6,
+   "skill": false,
+   "case": 42,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.30268573850796304,
+   "advantage_error": 0.001256949707884991,
+   "median_changes": 206.0,
+   "yearly_cost": 0.02419219,
+   "passed": {
+    "open": {
+     "95.0": 181,
+     "97.5": 143,
+     "99.0": 96
+    },
+    "indications": {
+     "90.0": 137,
+     "95.0": 128,
+     "97.5": 112,
+     "99.0": 81
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "fat",
+   "mean": 0.9,
+   "skill": false,
+   "case": 43,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3239468191881263,
+   "advantage_error": 0.001127863583450823,
+   "median_changes": 222.0,
+   "yearly_cost": 0.025851500499999996,
+   "passed": {
+    "open": {
+     "95.0": 102,
+     "97.5": 75,
+     "99.0": 51
+    },
+    "indications": {
+     "90.0": 117,
+     "95.0": 99,
+     "97.5": 73,
+     "99.0": 51
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "fat",
+   "mean": 1.2,
+   "skill": false,
+   "case": 44,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.32868707635939026,
+   "advantage_error": 0.0010420166468076244,
+   "median_changes": 232.0,
+   "yearly_cost": 0.026678835249999998,
+   "passed": {
+    "open": {
+     "95.0": 76,
+     "97.5": 61,
+     "99.0": 42
+    },
+    "indications": {
+     "90.0": 91,
+     "95.0": 76,
+     "97.5": 61,
+     "99.0": 42
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "long",
+   "mean": 0.0,
+   "skill": false,
+   "case": 45,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.025347169664735512,
+   "advantage_error": 0.0019690831072696506,
+   "median_changes": 165.0,
+   "yearly_cost": 0.019597262125,
+   "passed": {
+    "open": {
+     "95.0": 505,
+     "97.5": 458,
+     "99.0": 320
+    },
+    "indications": {
+     "90.0": 79,
+     "95.0": 79,
+     "97.5": 76,
+     "99.0": 60
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "long",
+   "mean": 0.3,
+   "skill": false,
+   "case": 46,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.008835618034698288,
+   "advantage_error": 0.0018836235286125017,
+   "median_changes": 187.0,
+   "yearly_cost": 0.022021096625,
+   "passed": {
+    "open": {
+     "95.0": 3378,
+     "97.5": 2950,
+     "99.0": 2096
+    },
+    "indications": {
+     "90.0": 1470,
+     "95.0": 1441,
+     "97.5": 1337,
+     "99.0": 1026
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "long",
+   "mean": 0.6,
+   "skill": false,
+   "case": 47,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.005057359309332018,
+   "advantage_error": 0.001880833285496472,
+   "median_changes": 202.0,
+   "yearly_cost": 0.023529691499999995,
+   "passed": {
+    "open": {
+     "95.0": 7441,
+     "97.5": 6595,
+     "99.0": 4784
+    },
+    "indications": {
+     "90.0": 5547,
+     "95.0": 5413,
+     "97.5": 4975,
+     "99.0": 3807
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "long",
+   "mean": 0.9,
+   "skill": false,
+   "case": 48,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.009199139204396422,
+   "advantage_error": 0.0018717743677706797,
+   "median_changes": 212.0,
+   "yearly_cost": 0.024294755249999998,
+   "passed": {
+    "open": {
+     "95.0": 9528,
+     "97.5": 8787,
+     "99.0": 6924
+    },
+    "indications": {
+     "90.0": 9081,
+     "95.0": 8908,
+     "97.5": 8310,
+     "99.0": 6645
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "long",
+   "mean": 1.2,
+   "skill": false,
+   "case": 49,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.03326110484456301,
+   "advantage_error": 0.001935985047271546,
+   "median_changes": 216.0,
+   "yearly_cost": 0.024479872499999993,
+   "passed": {
+    "open": {
+     "95.0": 10782,
+     "97.5": 10243,
+     "99.0": 8668
+    },
+    "indications": {
+     "90.0": 10834,
+     "95.0": 10670,
+     "97.5": 10166,
+     "99.0": 8628
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "short",
+   "mean": 0.0,
+   "skill": false,
+   "case": 50,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.07746016314983538,
+   "advantage_error": 0.0016910275379795384,
+   "median_changes": 161.0,
+   "yearly_cost": 0.019154545999999998,
+   "passed": {
+    "open": {
+     "95.0": 115,
+     "97.5": 101,
+     "99.0": 66
+    },
+    "indications": {
+     "90.0": 15,
+     "95.0": 15,
+     "97.5": 15,
+     "99.0": 14
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": false,
+   "case": 51,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.13909548457434753,
+   "advantage_error": 0.001551467613100887,
+   "median_changes": 185.0,
+   "yearly_cost": 0.021810630249999997,
+   "passed": {
+    "open": {
+     "95.0": 791,
+     "97.5": 633,
+     "99.0": 376
+    },
+    "indications": {
+     "90.0": 256,
+     "95.0": 250,
+     "97.5": 218,
+     "99.0": 149
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "short",
+   "mean": 0.6,
+   "skill": false,
+   "case": 52,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.16790805702055883,
+   "advantage_error": 0.0014517674211519383,
+   "median_changes": 203.0,
+   "yearly_cost": 0.023705781749999995,
+   "passed": {
+    "open": {
+     "95.0": 1664,
+     "97.5": 1338,
+     "99.0": 756
+    },
+    "indications": {
+     "90.0": 1076,
+     "95.0": 1037,
+     "97.5": 899,
+     "99.0": 565
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "short",
+   "mean": 0.9,
+   "skill": false,
+   "case": 53,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17833290395457221,
+   "advantage_error": 0.0013702722659164049,
+   "median_changes": 215.0,
+   "yearly_cost": 0.024842573874999996,
+   "passed": {
+    "open": {
+     "95.0": 1859,
+     "97.5": 1532,
+     "99.0": 932
+    },
+    "indications": {
+     "90.0": 1748,
+     "95.0": 1661,
+     "97.5": 1414,
+     "99.0": 883
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "short",
+   "mean": 1.2,
+   "skill": false,
+   "case": 54,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17850559257917342,
+   "advantage_error": 0.0013730224367576327,
+   "median_changes": 222.0,
+   "yearly_cost": 0.02532151275,
+   "passed": {
+    "open": {
+     "95.0": 1790,
+     "97.5": 1567,
+     "99.0": 1017
+    },
+    "indications": {
+     "90.0": 1862,
+     "95.0": 1771,
+     "97.5": 1557,
+     "99.0": 1015
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "rebound",
+   "mean": 0.0,
+   "skill": false,
+   "case": 55,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.17041925778827732,
+   "advantage_error": 0.0016065701785884915,
+   "median_changes": 157.0,
+   "yearly_cost": 0.018749399874999996,
+   "passed": {
+    "open": {
+     "95.0": 26,
+     "97.5": 22,
+     "99.0": 17
+    },
+    "indications": {
+     "90.0": 3,
+     "95.0": 3,
+     "97.5": 3,
+     "99.0": 3
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": false,
+   "case": 56,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.23159076529010653,
+   "advantage_error": 0.0014262071394828845,
+   "median_changes": 184.0,
+   "yearly_cost": 0.021754651374999993,
+   "passed": {
+    "open": {
+     "95.0": 227,
+     "97.5": 184,
+     "99.0": 112
+    },
+    "indications": {
+     "90.0": 57,
+     "95.0": 56,
+     "97.5": 53,
+     "99.0": 36
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "rebound",
+   "mean": 0.6,
+   "skill": false,
+   "case": 57,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.25180663261864655,
+   "advantage_error": 0.0012936993168885258,
+   "median_changes": 204.0,
+   "yearly_cost": 0.023979806874999995,
+   "passed": {
+    "open": {
+     "95.0": 467,
+     "97.5": 359,
+     "99.0": 191
+    },
+    "indications": {
+     "90.0": 290,
+     "95.0": 278,
+     "97.5": 240,
+     "99.0": 147
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "rebound",
+   "mean": 0.9,
+   "skill": false,
+   "case": 58,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2482962169228258,
+   "advantage_error": 0.0012375314270328757,
+   "median_changes": 219.0,
+   "yearly_cost": 0.025377680749999992,
+   "passed": {
+    "open": {
+     "95.0": 547,
+     "97.5": 449,
+     "99.0": 274
+    },
+    "indications": {
+     "90.0": 543,
+     "95.0": 508,
+     "97.5": 427,
+     "99.0": 267
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "rebound",
+   "mean": 1.2,
+   "skill": false,
+   "case": 59,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2316768086575519,
+   "advantage_error": 0.0012019744641108508,
+   "median_changes": 226.0,
+   "yearly_cost": 0.02599190775,
+   "passed": {
+    "open": {
+     "95.0": 681,
+     "97.5": 609,
+     "99.0": 387
+    },
+    "indications": {
+     "90.0": 728,
+     "95.0": 677,
+     "97.5": 605,
+     "99.0": 386
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.0,
+   "skill": false,
+   "case": 60,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3852057834407834,
+   "advantage_error": 0.002079887649128062,
+   "median_changes": 182.0,
+   "yearly_cost": 0.06410755636363637,
+   "passed": {
+    "open": {
+     "95.0": 1,
+     "97.5": 1,
+     "99.0": 1
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": false,
+   "case": 61,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5174825331470909,
+   "advantage_error": 0.002063433975646252,
+   "median_changes": 182.0,
+   "yearly_cost": 0.06398402597402597,
+   "passed": {
+    "open": {
+     "95.0": 8,
+     "97.5": 8,
+     "99.0": 8
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.6,
+   "skill": false,
+   "case": 62,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6596226776570784,
+   "advantage_error": 0.0021032039632535838,
+   "median_changes": 181.0,
+   "yearly_cost": 0.06382105558441559,
+   "passed": {
+    "open": {
+     "95.0": 11,
+     "97.5": 11,
+     "99.0": 11
+    },
+    "indications": {
+     "90.0": 4,
+     "95.0": 4,
+     "97.5": 4,
+     "99.0": 4
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.9,
+   "skill": false,
+   "case": 63,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.7928956601165391,
+   "advantage_error": 0.002191743175528541,
+   "median_changes": 181.0,
+   "yearly_cost": 0.06359110961038963,
+   "passed": {
+    "open": {
+     "95.0": 4,
+     "97.5": 3,
+     "99.0": 1
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 1,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 1.2,
+   "skill": false,
+   "case": 64,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.9284159074779529,
+   "advantage_error": 0.002336308260852854,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06322698285714286,
+   "passed": {
+    "open": {
+     "95.0": 6,
+     "97.5": 4,
+     "99.0": 4
+    },
+    "indications": {
+     "90.0": 5,
+     "95.0": 4,
+     "97.5": 3,
+     "99.0": 3
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.0,
+   "skill": false,
+   "case": 65,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2981673996751649,
+   "advantage_error": 0.0021332706784842797,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06304483116883117,
+   "passed": {
+    "open": {
+     "95.0": 6,
+     "97.5": 6,
+     "99.0": 6
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 2,
+     "99.0": 2
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.3,
+   "skill": false,
+   "case": 66,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.37738108501599693,
+   "advantage_error": 0.0023198690012156834,
+   "median_changes": 179.0,
+   "yearly_cost": 0.0628615490909091,
+   "passed": {
+    "open": {
+     "95.0": 53,
+     "97.5": 53,
+     "99.0": 49
+    },
+    "indications": {
+     "90.0": 10,
+     "95.0": 10,
+     "97.5": 10,
+     "99.0": 10
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.6,
+   "skill": false,
+   "case": 67,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.44807129508303906,
+   "advantage_error": 0.0025279920962027057,
+   "median_changes": 178.0,
+   "yearly_cost": 0.06264182961038961,
+   "passed": {
+    "open": {
+     "95.0": 182,
+     "97.5": 181,
+     "99.0": 174
+    },
+    "indications": {
+     "90.0": 37,
+     "95.0": 37,
+     "97.5": 37,
+     "99.0": 36
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "long",
+   "mean": 0.9,
+   "skill": false,
+   "case": 68,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.511469963306008,
+   "advantage_error": 0.002768987973298233,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06234745142857143,
+   "passed": {
+    "open": {
+     "95.0": 252,
+     "97.5": 250,
+     "99.0": 242
+    },
+    "indications": {
+     "90.0": 96,
+     "95.0": 96,
+     "97.5": 95,
+     "99.0": 94
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "long",
+   "mean": 1.2,
+   "skill": false,
+   "case": 69,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5685396208574541,
+   "advantage_error": 0.0030602984166884025,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06199657142857144,
+   "passed": {
+    "open": {
+     "95.0": 348,
+     "97.5": 345,
+     "99.0": 334
+    },
+    "indications": {
+     "90.0": 173,
+     "95.0": 172,
+     "97.5": 170,
+     "99.0": 168
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.0,
+   "skill": false,
+   "case": 70,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3253317305041255,
+   "advantage_error": 0.002041491405520975,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06353201142857143,
+   "passed": {
+    "open": {
+     "95.0": 1,
+     "97.5": 1,
+     "99.0": 1
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": false,
+   "case": 71,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4070557366958178,
+   "advantage_error": 0.002124740146474946,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06338917610389612,
+   "passed": {
+    "open": {
+     "95.0": 63,
+     "97.5": 63,
+     "99.0": 62
+    },
+    "indications": {
+     "90.0": 7,
+     "95.0": 7,
+     "97.5": 7,
+     "99.0": 7
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.6,
+   "skill": false,
+   "case": 72,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.49027756737877354,
+   "advantage_error": 0.0023038450171133356,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06314149714285715,
+   "passed": {
+    "open": {
+     "95.0": 87,
+     "97.5": 87,
+     "99.0": 82
+    },
+    "indications": {
+     "90.0": 19,
+     "95.0": 19,
+     "97.5": 19,
+     "99.0": 17
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.9,
+   "skill": false,
+   "case": 73,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5697917016396902,
+   "advantage_error": 0.002451747161745165,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06288300883116883,
+   "passed": {
+    "open": {
+     "95.0": 103,
+     "97.5": 102,
+     "99.0": 95
+    },
+    "indications": {
+     "90.0": 40,
+     "95.0": 40,
+     "97.5": 40,
+     "99.0": 37
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 1.2,
+   "skill": false,
+   "case": 74,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6500070480003926,
+   "advantage_error": 0.0026982163285425615,
+   "median_changes": 178.0,
+   "yearly_cost": 0.06259624311688312,
+   "passed": {
+    "open": {
+     "95.0": 90,
+     "97.5": 89,
+     "99.0": 83
+    },
+    "indications": {
+     "90.0": 60,
+     "95.0": 60,
+     "97.5": 60,
+     "99.0": 55
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.0,
+   "skill": false,
+   "case": 75,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3310174201860546,
+   "advantage_error": 0.0018927355341925784,
+   "median_changes": 181.0,
+   "yearly_cost": 0.06367274493506495,
+   "passed": {
+    "open": {
+     "95.0": 4,
+     "97.5": 4,
+     "99.0": 4
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": false,
+   "case": 76,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4075470191285095,
+   "advantage_error": 0.0019721250036501305,
+   "median_changes": 181.0,
+   "yearly_cost": 0.06356392727272729,
+   "passed": {
+    "open": {
+     "95.0": 30,
+     "97.5": 30,
+     "99.0": 30
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 2,
+     "99.0": 2
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.6,
+   "skill": false,
+   "case": 77,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.48159286938981694,
+   "advantage_error": 0.0020675679234235383,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06334839376623376,
+   "passed": {
+    "open": {
+     "95.0": 83,
+     "97.5": 82,
+     "99.0": 80
+    },
+    "indications": {
+     "90.0": 24,
+     "95.0": 24,
+     "97.5": 24,
+     "99.0": 23
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.9,
+   "skill": false,
+   "case": 78,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5545690004315796,
+   "advantage_error": 0.002260143594288776,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06310615480519481,
+   "passed": {
+    "open": {
+     "95.0": 88,
+     "97.5": 87,
+     "99.0": 76
+    },
+    "indications": {
+     "90.0": 50,
+     "95.0": 49,
+     "97.5": 48,
+     "99.0": 44
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 1.2,
+   "skill": false,
+   "case": 79,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6215870227732717,
+   "advantage_error": 0.0025060308577606067,
+   "median_changes": 178.0,
+   "yearly_cost": 0.06278625454545454,
+   "passed": {
+    "open": {
+     "95.0": 59,
+     "97.5": 57,
+     "99.0": 49
+    },
+    "indications": {
+     "90.0": 39,
+     "95.0": 38,
+     "97.5": 37,
+     "99.0": 33
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "shelter",
+   "mean": 0.0,
+   "skill": false,
+   "case": 80,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.22868355787345732,
+   "advantage_error": 0.002424078437048489,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06245144727272727,
+   "passed": {
+    "open": {
+     "95.0": 23,
+     "97.5": 23,
+     "99.0": 23
+    },
+    "indications": {
+     "90.0": 1,
+     "95.0": 1,
+     "97.5": 1,
+     "99.0": 1
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "shelter",
+   "mean": 0.3,
+   "skill": false,
+   "case": 81,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2993789594269425,
+   "advantage_error": 0.002621515929821282,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06215002181818182,
+   "passed": {
+    "open": {
+     "95.0": 278,
+     "97.5": 278,
+     "99.0": 275
+    },
+    "indications": {
+     "90.0": 57,
+     "95.0": 57,
+     "97.5": 57,
+     "99.0": 57
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "shelter",
+   "mean": 0.6,
+   "skill": false,
+   "case": 82,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.36308966374595947,
+   "advantage_error": 0.0028177326763318454,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06180920935064935,
+   "passed": {
+    "open": {
+     "95.0": 906,
+     "97.5": 902,
+     "99.0": 885
+    },
+    "indications": {
+     "90.0": 313,
+     "95.0": 313,
+     "97.5": 313,
+     "99.0": 311
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "shelter",
+   "mean": 0.9,
+   "skill": false,
+   "case": 83,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4176579428471288,
+   "advantage_error": 0.0031552283488301097,
+   "median_changes": 174.0,
+   "yearly_cost": 0.061436074805194786,
+   "passed": {
+    "open": {
+     "95.0": 1469,
+     "97.5": 1462,
+     "99.0": 1439
+    },
+    "indications": {
+     "90.0": 777,
+     "95.0": 775,
+     "97.5": 773,
+     "99.0": 769
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "shelter",
+   "mean": 1.2,
+   "skill": false,
+   "case": 84,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.47558072352223596,
+   "advantage_error": 0.0034945069987923033,
+   "median_changes": 173.0,
+   "yearly_cost": 0.06101451012987014,
+   "passed": {
+    "open": {
+     "95.0": 1539,
+     "97.5": 1534,
+     "99.0": 1509
+    },
+    "indications": {
+     "90.0": 1033,
+     "95.0": 1031,
+     "97.5": 1029,
+     "99.0": 1020
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.0,
+   "skill": false,
+   "case": 85,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.35644270690646074,
+   "advantage_error": 0.0021402128537687222,
+   "median_changes": 181.0,
+   "yearly_cost": 0.0638850638961039,
+   "passed": {
+    "open": {
+     "95.0": 7,
+     "97.5": 7,
+     "99.0": 4
+    },
+    "indications": {
+     "90.0": 0,
+     "95.0": 0,
+     "97.5": 0,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": false,
+   "case": 86,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4990532915137267,
+   "advantage_error": 0.002131071835110265,
+   "median_changes": 181.0,
+   "yearly_cost": 0.0637679096103896,
+   "passed": {
+    "open": {
+     "95.0": 17,
+     "97.5": 17,
+     "99.0": 15
+    },
+    "indications": {
+     "90.0": 3,
+     "95.0": 3,
+     "97.5": 3,
+     "99.0": 2
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.6,
+   "skill": false,
+   "case": 87,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6355084746602878,
+   "advantage_error": 0.0021599223971734026,
+   "median_changes": 181.0,
+   "yearly_cost": 0.06361069714285715,
+   "passed": {
+    "open": {
+     "95.0": 20,
+     "97.5": 19,
+     "99.0": 15
+    },
+    "indications": {
+     "90.0": 6,
+     "95.0": 6,
+     "97.5": 6,
+     "99.0": 5
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 0.9,
+   "skill": false,
+   "case": 88,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.7700227142836215,
+   "advantage_error": 0.0022706656195227194,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06334775792207793,
+   "passed": {
+    "open": {
+     "95.0": 6,
+     "97.5": 5,
+     "99.0": 5
+    },
+    "indications": {
+     "90.0": 4,
+     "95.0": 3,
+     "97.5": 3,
+     "99.0": 3
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "fat",
+   "mean": 1.2,
+   "skill": false,
+   "case": 89,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.9064935542113317,
+   "advantage_error": 0.0024031847456245105,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06300468467532468,
+   "passed": {
+    "open": {
+     "95.0": 6,
+     "97.5": 3,
+     "99.0": 1
+    },
+    "indications": {
+     "90.0": 3,
+     "95.0": 3,
+     "97.5": 2,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.0,
+   "skill": false,
+   "case": 90,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2801847312931186,
+   "advantage_error": 0.0022281783591030484,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06284696,
+   "passed": {
+    "open": {
+     "95.0": 19,
+     "97.5": 19,
+     "99.0": 18
+    },
+    "indications": {
+     "90.0": 8,
+     "95.0": 8,
+     "97.5": 8,
+     "99.0": 8
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.3,
+   "skill": false,
+   "case": 91,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3597894502344802,
+   "advantage_error": 0.002361093160897277,
+   "median_changes": 178.0,
+   "yearly_cost": 0.06267397506493508,
+   "passed": {
+    "open": {
+     "95.0": 94,
+     "97.5": 93,
+     "99.0": 86
+    },
+    "indications": {
+     "90.0": 16,
+     "95.0": 16,
+     "97.5": 16,
+     "99.0": 14
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.6,
+   "skill": false,
+   "case": 92,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.42792301196807686,
+   "advantage_error": 0.002547169587559889,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06243019948051948,
+   "passed": {
+    "open": {
+     "95.0": 245,
+     "97.5": 238,
+     "99.0": 226
+    },
+    "indications": {
+     "90.0": 66,
+     "95.0": 66,
+     "97.5": 66,
+     "99.0": 64
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 0.9,
+   "skill": false,
+   "case": 93,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.49105521404508745,
+   "advantage_error": 0.00276862327047055,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06208906909090908,
+   "passed": {
+    "open": {
+     "95.0": 392,
+     "97.5": 379,
+     "99.0": 356
+    },
+    "indications": {
+     "90.0": 186,
+     "95.0": 185,
+     "97.5": 179,
+     "99.0": 175
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "long",
+   "mean": 1.2,
+   "skill": false,
+   "case": 94,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5528237608846571,
+   "advantage_error": 0.003072540167583812,
+   "median_changes": 175.0,
+   "yearly_cost": 0.06175648727272727,
+   "passed": {
+    "open": {
+     "95.0": 434,
+     "97.5": 426,
+     "99.0": 406
+    },
+    "indications": {
+     "90.0": 268,
+     "95.0": 263,
+     "97.5": 260,
+     "99.0": 253
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.0,
+   "skill": false,
+   "case": 95,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.29840106992950416,
+   "advantage_error": 0.002110138762837003,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06329614857142857,
+   "passed": {
+    "open": {
+     "95.0": 11,
+     "97.5": 11,
+     "99.0": 9
+    },
+    "indications": {
+     "90.0": 2,
+     "95.0": 2,
+     "97.5": 2,
+     "99.0": 2
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": false,
+   "case": 96,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3922473948154911,
+   "advantage_error": 0.0021967695302167363,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06310910441558441,
+   "passed": {
+    "open": {
+     "95.0": 81,
+     "97.5": 80,
+     "99.0": 77
+    },
+    "indications": {
+     "90.0": 13,
+     "95.0": 13,
+     "97.5": 13,
+     "99.0": 13
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.6,
+   "skill": false,
+   "case": 97,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4707433110804779,
+   "advantage_error": 0.0023166981191118344,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06294851844155844,
+   "passed": {
+    "open": {
+     "95.0": 143,
+     "97.5": 139,
+     "99.0": 126
+    },
+    "indications": {
+     "90.0": 51,
+     "95.0": 50,
+     "97.5": 50,
+     "99.0": 48
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 0.9,
+   "skill": false,
+   "case": 98,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5535326064657682,
+   "advantage_error": 0.002518878614004976,
+   "median_changes": 178.0,
+   "yearly_cost": 0.06266196467532466,
+   "passed": {
+    "open": {
+     "95.0": 141,
+     "97.5": 132,
+     "99.0": 124
+    },
+    "indications": {
+     "90.0": 70,
+     "95.0": 68,
+     "97.5": 64,
+     "99.0": 59
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "short",
+   "mean": 1.2,
+   "skill": false,
+   "case": 99,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6232700337190976,
+   "advantage_error": 0.0027385653115560254,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06236412467532467,
+   "passed": {
+    "open": {
+     "95.0": 125,
+     "97.5": 123,
+     "99.0": 115
+    },
+    "indications": {
+     "90.0": 94,
+     "95.0": 91,
+     "97.5": 90,
+     "99.0": 84
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.0,
+   "skill": false,
+   "case": 100,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3115502756975485,
+   "advantage_error": 0.0019372762950623644,
+   "median_changes": 180.0,
+   "yearly_cost": 0.06345781194805195,
+   "passed": {
+    "open": {
+     "95.0": 8,
+     "97.5": 8,
+     "99.0": 6
+    },
+    "indications": {
+     "90.0": 1,
+     "95.0": 1,
+     "97.5": 1,
+     "99.0": 0
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": false,
+   "case": 101,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3869396119709808,
+   "advantage_error": 0.001996176362973672,
+   "median_changes": 180.0,
+   "yearly_cost": 0.0633557412987013,
+   "passed": {
+    "open": {
+     "95.0": 44,
+     "97.5": 44,
+     "99.0": 42
+    },
+    "indications": {
+     "90.0": 10,
+     "95.0": 10,
+     "97.5": 10,
+     "99.0": 10
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.6,
+   "skill": false,
+   "case": 102,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4629694714549856,
+   "advantage_error": 0.0021311318863817923,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06314900363636364,
+   "passed": {
+    "open": {
+     "95.0": 127,
+     "97.5": 119,
+     "99.0": 113
+    },
+    "indications": {
+     "90.0": 39,
+     "95.0": 39,
+     "97.5": 37,
+     "99.0": 36
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 0.9,
+   "skill": false,
+   "case": 103,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.5386357386936752,
+   "advantage_error": 0.002308059458834577,
+   "median_changes": 179.0,
+   "yearly_cost": 0.06286139012987015,
+   "passed": {
+    "open": {
+     "95.0": 109,
+     "97.5": 106,
+     "99.0": 97
+    },
+    "indications": {
+     "90.0": 52,
+     "95.0": 52,
+     "97.5": 52,
+     "99.0": 49
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "rebound",
+   "mean": 1.2,
+   "skill": false,
+   "case": 104,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.6033942207579457,
+   "advantage_error": 0.002543869071964009,
+   "median_changes": 178.0,
+   "yearly_cost": 0.0625914742857143,
+   "passed": {
+    "open": {
+     "95.0": 100,
+     "97.5": 98,
+     "99.0": 90
+    },
+    "indications": {
+     "90.0": 67,
+     "95.0": 66,
+     "97.5": 65,
+     "99.0": 62
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "shelter",
+   "mean": 0.0,
+   "skill": false,
+   "case": 105,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.20901014942398288,
+   "advantage_error": 0.0024720411320415508,
+   "median_changes": 177.0,
+   "yearly_cost": 0.06219827532467532,
+   "passed": {
+    "open": {
+     "95.0": 57,
+     "97.5": 57,
+     "99.0": 56
+    },
+    "indications": {
+     "90.0": 9,
+     "95.0": 9,
+     "97.5": 9,
+     "99.0": 9
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "shelter",
+   "mean": 0.3,
+   "skill": false,
+   "case": 106,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.2764805312870695,
+   "advantage_error": 0.002664275561153855,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06195886233766233,
+   "passed": {
+    "open": {
+     "95.0": 393,
+     "97.5": 391,
+     "99.0": 370
+    },
+    "indications": {
+     "90.0": 93,
+     "95.0": 93,
+     "97.5": 93,
+     "99.0": 89
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "shelter",
+   "mean": 0.6,
+   "skill": false,
+   "case": 107,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3463288276275844,
+   "advantage_error": 0.002873485591646857,
+   "median_changes": 175.0,
+   "yearly_cost": 0.0615838025974026,
+   "passed": {
+    "open": {
+     "95.0": 1101,
+     "97.5": 1086,
+     "99.0": 1054
+    },
+    "indications": {
+     "90.0": 409,
+     "95.0": 409,
+     "97.5": 405,
+     "99.0": 400
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "shelter",
+   "mean": 0.9,
+   "skill": false,
+   "case": 108,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4073273680053404,
+   "advantage_error": 0.0031765016368600265,
+   "median_changes": 174.0,
+   "yearly_cost": 0.06120074181818182,
+   "passed": {
+    "open": {
+     "95.0": 1670,
+     "97.5": 1651,
+     "99.0": 1593
+    },
+    "indications": {
+     "90.0": 908,
+     "95.0": 907,
+     "97.5": 903,
+     "99.0": 880
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "shelter",
+   "mean": 1.2,
+   "skill": false,
+   "case": 109,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.4542165000939245,
+   "advantage_error": 0.003524887787373114,
+   "median_changes": 173.0,
+   "yearly_cost": 0.06078647168831168,
+   "passed": {
+    "open": {
+     "95.0": 1763,
+     "97.5": 1755,
+     "99.0": 1709
+    },
+    "indications": {
+     "90.0": 1217,
+     "95.0": 1214,
+     "97.5": 1210,
+     "99.0": 1183
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": true,
+   "case": 110,
+   "amount": 0.888671875,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.20028632922954012,
+   "advantage_error": 0.0015335655536306144,
+   "median_changes": 169.0,
+   "yearly_cost": 0.01884302737499999,
+   "passed": {
+    "open": {
+     "95.0": 13887,
+     "97.5": 13797,
+     "99.0": 13148
+    },
+    "indications": {
+     "90.0": 9397,
+     "95.0": 9397,
+     "97.5": 9382,
+     "99.0": 9229
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": true,
+   "case": 111,
+   "amount": 0.787109375,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.20004634526899384,
+   "advantage_error": 0.0015995598954102635,
+   "median_changes": 174.0,
+   "yearly_cost": 0.019520866249999994,
+   "passed": {
+    "open": {
+     "95.0": 12272,
+     "97.5": 12095,
+     "99.0": 11165
+    },
+    "indications": {
+     "90.0": 7451,
+     "95.0": 7450,
+     "97.5": 7423,
+     "99.0": 7147
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": true,
+   "case": 112,
+   "amount": 0.908203125,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.19956297451275515,
+   "advantage_error": 0.001556510687972774,
+   "median_changes": 169.0,
+   "yearly_cost": 0.01891088925,
+   "passed": {
+    "open": {
+     "95.0": 12480,
+     "97.5": 12330,
+     "99.0": 11487
+    },
+    "indications": {
+     "90.0": 7570,
+     "95.0": 7568,
+     "97.5": 7556,
+     "99.0": 7359
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "fat",
+   "mean": 0.3,
+   "skill": true,
+   "case": 113,
+   "amount": 1.33984375,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.200158444203421,
+   "advantage_error": 0.002443252348589009,
+   "median_changes": 162.0,
+   "yearly_cost": 0.05697513350649351,
+   "passed": {
+    "open": {
+     "95.0": 10974,
+     "97.5": 10961,
+     "99.0": 10886
+    },
+    "indications": {
+     "90.0": 6830,
+     "95.0": 6829,
+     "97.5": 6827,
+     "99.0": 6813
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "short",
+   "mean": 0.3,
+   "skill": true,
+   "case": 114,
+   "amount": 1.26953125,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.20035971328548594,
+   "advantage_error": 0.002327585494600519,
+   "median_changes": 162.0,
+   "yearly_cost": 0.05713241662337662,
+   "passed": {
+    "open": {
+     "95.0": 9996,
+     "97.5": 9977,
+     "99.0": 9917
+    },
+    "indications": {
+     "90.0": 5522,
+     "95.0": 5521,
+     "97.5": 5515,
+     "99.0": 5504
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "rebound",
+   "mean": 0.3,
+   "skill": true,
+   "case": 115,
+   "amount": 1.291015625,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.20036186119884852,
+   "advantage_error": 0.002171693319578371,
+   "median_changes": 163.0,
+   "yearly_cost": 0.05714995532467533,
+   "passed": {
+    "open": {
+     "95.0": 10290,
+     "97.5": 10272,
+     "99.0": 10180
+    },
+    "indications": {
+     "90.0": 5572,
+     "95.0": 5572,
+     "97.5": 5568,
+     "99.0": 5553
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.0,
+   "skill": false,
+   "case": 116,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.06742897060140095,
+   "advantage_error": 0.002196353454162502,
+   "median_changes": 170.0,
+   "yearly_cost": 0.020427070375,
+   "passed": {
+    "open": {
+     "95.0": 889,
+     "97.5": 845,
+     "99.0": 713
+    },
+    "indications": {
+     "90.0": 188,
+     "95.0": 188,
+     "97.5": 183,
+     "99.0": 172
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.3,
+   "skill": false,
+   "case": 117,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.07085588230527858,
+   "advantage_error": 0.0022034663710039505,
+   "median_changes": 192.0,
+   "yearly_cost": 0.022889773249999995,
+   "passed": {
+    "open": {
+     "95.0": 5630,
+     "97.5": 5328,
+     "99.0": 4498
+    },
+    "indications": {
+     "90.0": 2676,
+     "95.0": 2663,
+     "97.5": 2585,
+     "99.0": 2313
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.6,
+   "skill": false,
+   "case": 118,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.09758976969241828,
+   "advantage_error": 0.002221250589156822,
+   "median_changes": 207.0,
+   "yearly_cost": 0.024615470875,
+   "passed": {
+    "open": {
+     "95.0": 11429,
+     "97.5": 10946,
+     "99.0": 9497
+    },
+    "indications": {
+     "90.0": 8887,
+     "95.0": 8831,
+     "97.5": 8571,
+     "99.0": 7650
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.9,
+   "skill": false,
+   "case": 119,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.12752343622759094,
+   "advantage_error": 0.0023003834113406213,
+   "median_changes": 217.0,
+   "yearly_cost": 0.025682507749999996,
+   "passed": {
+    "open": {
+     "95.0": 13837,
+     "97.5": 13469,
+     "99.0": 12307
+    },
+    "indications": {
+     "90.0": 13220,
+     "95.0": 13132,
+     "97.5": 12829,
+     "99.0": 11805
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "equal",
+   "noise": "year",
+   "mean": 1.2,
+   "skill": false,
+   "case": 120,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.1639857049821243,
+   "advantage_error": 0.0023490811974746285,
+   "median_changes": 222.0,
+   "yearly_cost": 0.026280472125,
+   "passed": {
+    "open": {
+     "95.0": 15123,
+     "97.5": 14844,
+     "99.0": 13950
+    },
+    "indications": {
+     "90.0": 14979,
+     "95.0": 14922,
+     "97.5": 14670,
+     "99.0": 13814
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.0,
+   "skill": false,
+   "case": 121,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.10136380103324573,
+   "advantage_error": 0.0022176859935905697,
+   "median_changes": 169.0,
+   "yearly_cost": 0.020083088124999992,
+   "passed": {
+    "open": {
+     "95.0": 1350,
+     "97.5": 1226,
+     "99.0": 951
+    },
+    "indications": {
+     "90.0": 306,
+     "95.0": 301,
+     "97.5": 280,
+     "99.0": 242
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.3,
+   "skill": false,
+   "case": 122,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.10747076245068793,
+   "advantage_error": 0.0021796300051204554,
+   "median_changes": 190.0,
+   "yearly_cost": 0.022525087124999996,
+   "passed": {
+    "open": {
+     "95.0": 7002,
+     "97.5": 6440,
+     "99.0": 5182
+    },
+    "indications": {
+     "90.0": 3802,
+     "95.0": 3758,
+     "97.5": 3554,
+     "99.0": 3021
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.6,
+   "skill": false,
+   "case": 123,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.13376087962277494,
+   "advantage_error": 0.002249391740767249,
+   "median_changes": 205.0,
+   "yearly_cost": 0.024148550999999997,
+   "passed": {
+    "open": {
+     "95.0": 12666,
+     "97.5": 11902,
+     "99.0": 10056
+    },
+    "indications": {
+     "90.0": 10372,
+     "95.0": 10240,
+     "97.5": 9792,
+     "99.0": 8494
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.9,
+   "skill": false,
+   "case": 124,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.17459108277657223,
+   "advantage_error": 0.002297574994155499,
+   "median_changes": 214.0,
+   "yearly_cost": 0.025148170125,
+   "passed": {
+    "open": {
+     "95.0": 14997,
+     "97.5": 14464,
+     "99.0": 12957
+    },
+    "indications": {
+     "90.0": 14436,
+     "95.0": 14309,
+     "97.5": 13860,
+     "99.0": 12481
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 1.2,
+   "skill": false,
+   "case": 125,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.20738514904960303,
+   "advantage_error": 0.002357923012768732,
+   "median_changes": 220.0,
+   "yearly_cost": 0.025770657,
+   "passed": {
+    "open": {
+     "95.0": 15891,
+     "97.5": 15496,
+     "99.0": 14331
+    },
+    "indications": {
+     "90.0": 15855,
+     "95.0": 15741,
+     "97.5": 15366,
+     "99.0": 14244
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "year",
+   "mean": 0.0,
+   "skill": false,
+   "case": 126,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.0975823962072029,
+   "advantage_error": 0.0022147732294511054,
+   "median_changes": 166.0,
+   "yearly_cost": 0.019668855499999995,
+   "passed": {
+    "open": {
+     "95.0": 1250,
+     "97.5": 1158,
+     "99.0": 924
+    },
+    "indications": {
+     "90.0": 315,
+     "95.0": 309,
+     "97.5": 295,
+     "99.0": 260
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "year",
+   "mean": 0.3,
+   "skill": false,
+   "case": 127,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.10736005871859411,
+   "advantage_error": 0.002199624325576245,
+   "median_changes": 186.0,
+   "yearly_cost": 0.021774137625,
+   "passed": {
+    "open": {
+     "95.0": 6833,
+     "97.5": 6335,
+     "99.0": 5037
+    },
+    "indications": {
+     "90.0": 3573,
+     "95.0": 3537,
+     "97.5": 3370,
+     "99.0": 2868
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "year",
+   "mean": 0.6,
+   "skill": false,
+   "case": 128,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.13577095917392798,
+   "advantage_error": 0.0022515413899570056,
+   "median_changes": 199.0,
+   "yearly_cost": 0.022937022624999998,
+   "passed": {
+    "open": {
+     "95.0": 12564,
+     "97.5": 11884,
+     "99.0": 10085
+    },
+    "indications": {
+     "90.0": 10251,
+     "95.0": 10130,
+     "97.5": 9725,
+     "99.0": 8454
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "year",
+   "mean": 0.9,
+   "skill": false,
+   "case": 129,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.17448897121135093,
+   "advantage_error": 0.0023307839482674185,
+   "median_changes": 205.0,
+   "yearly_cost": 0.023356344624999997,
+   "passed": {
+    "open": {
+     "95.0": 15021,
+     "97.5": 14515,
+     "99.0": 13082
+    },
+    "indications": {
+     "90.0": 14508,
+     "95.0": 14378,
+     "97.5": 13937,
+     "99.0": 12645
+    }
+   }
+  },
+  {
+   "idea": "2-3",
+   "world": "vols",
+   "noise": "year",
+   "mean": 1.2,
+   "skill": false,
+   "case": 130,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": 0.22026433193884515,
+   "advantage_error": 0.0024071793611441772,
+   "median_changes": 207.0,
+   "yearly_cost": 0.023257838125,
+   "passed": {
+    "open": {
+     "95.0": 16223,
+     "97.5": 15857,
+     "99.0": 14808
+    },
+    "indications": {
+     "90.0": 16165,
+     "95.0": 16075,
+     "97.5": 15722,
+     "99.0": 14716
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.0,
+   "skill": false,
+   "case": 131,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.21457170411639082,
+   "advantage_error": 0.002516579537311634,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06209346701298703,
+   "passed": {
+    "open": {
+     "95.0": 41,
+     "97.5": 41,
+     "99.0": 41
+    },
+    "indications": {
+     "90.0": 3,
+     "95.0": 3,
+     "97.5": 3,
+     "99.0": 3
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.3,
+   "skill": false,
+   "case": 132,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.27171385847047286,
+   "advantage_error": 0.0027437452455765865,
+   "median_changes": 175.0,
+   "yearly_cost": 0.061714238961038975,
+   "passed": {
+    "open": {
+     "95.0": 332,
+     "97.5": 332,
+     "99.0": 328
+    },
+    "indications": {
+     "90.0": 66,
+     "95.0": 66,
+     "97.5": 66,
+     "99.0": 65
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.6,
+   "skill": false,
+   "case": 133,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3139549429345272,
+   "advantage_error": 0.0030051326816938184,
+   "median_changes": 174.0,
+   "yearly_cost": 0.061248041558441574,
+   "passed": {
+    "open": {
+     "95.0": 1179,
+     "97.5": 1174,
+     "99.0": 1156
+    },
+    "indications": {
+     "90.0": 406,
+     "95.0": 406,
+     "97.5": 406,
+     "99.0": 405
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "year",
+   "mean": 0.9,
+   "skill": false,
+   "case": 134,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.350190689374055,
+   "advantage_error": 0.0034072192973489328,
+   "median_changes": 173.0,
+   "yearly_cost": 0.06076615999999999,
+   "passed": {
+    "open": {
+     "95.0": 2200,
+     "97.5": 2193,
+     "99.0": 2134
+    },
+    "indications": {
+     "90.0": 1142,
+     "95.0": 1142,
+     "97.5": 1141,
+     "99.0": 1129
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "equal",
+   "noise": "year",
+   "mean": 1.2,
+   "skill": false,
+   "case": 135,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3794554199826025,
+   "advantage_error": 0.0037093610566618983,
+   "median_changes": 171.0,
+   "yearly_cost": 0.06029136103896103,
+   "passed": {
+    "open": {
+     "95.0": 2697,
+     "97.5": 2686,
+     "99.0": 2615
+    },
+    "indications": {
+     "90.0": 1778,
+     "95.0": 1776,
+     "97.5": 1775,
+     "99.0": 1746
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.0,
+   "skill": false,
+   "case": 136,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.1950950930067373,
+   "advantage_error": 0.0025180767535016857,
+   "median_changes": 176.0,
+   "yearly_cost": 0.06188805402597402,
+   "passed": {
+    "open": {
+     "95.0": 72,
+     "97.5": 72,
+     "99.0": 70
+    },
+    "indications": {
+     "90.0": 10,
+     "95.0": 10,
+     "97.5": 10,
+     "99.0": 10
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.3,
+   "skill": false,
+   "case": 137,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.25236784149821007,
+   "advantage_error": 0.0027890350306172124,
+   "median_changes": 175.0,
+   "yearly_cost": 0.06148340987012988,
+   "passed": {
+    "open": {
+     "95.0": 456,
+     "97.5": 455,
+     "99.0": 448
+    },
+    "indications": {
+     "90.0": 105,
+     "95.0": 105,
+     "97.5": 104,
+     "99.0": 103
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.6,
+   "skill": false,
+   "case": 138,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.29411438863603834,
+   "advantage_error": 0.00305651179278136,
+   "median_changes": 173.0,
+   "yearly_cost": 0.06107387324675324,
+   "passed": {
+    "open": {
+     "95.0": 1403,
+     "97.5": 1391,
+     "99.0": 1341
+    },
+    "indications": {
+     "90.0": 520,
+     "95.0": 520,
+     "97.5": 519,
+     "99.0": 509
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 0.9,
+   "skill": false,
+   "case": 139,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3338827316481377,
+   "advantage_error": 0.0034110800109427193,
+   "median_changes": 172.0,
+   "yearly_cost": 0.06056007584415585,
+   "passed": {
+    "open": {
+     "95.0": 2310,
+     "97.5": 2290,
+     "99.0": 2218
+    },
+    "indications": {
+     "90.0": 1201,
+     "95.0": 1200,
+     "97.5": 1192,
+     "99.0": 1173
+    }
+   }
+  },
+  {
+   "idea": "2-4",
+   "world": "unequal",
+   "noise": "year",
+   "mean": 1.2,
+   "skill": false,
+   "case": 140,
+   "amount": 0.0,
+   "worlds": 20000,
+   "enough": 20000,
+   "advantage": -0.3592058991289882,
+   "advantage_error": 0.0037477703991536117,
+   "median_changes": 171.0,
+   "yearly_cost": 0.06002441246753246,
+   "passed": {
+    "open": {
+     "95.0": 3076,
+     "97.5": 3049,
+     "99.0": 2969
+    },
+    "indications": {
+     "90.0": 2020,
+     "95.0": 2019,
+     "97.5": 2013,
+     "99.0": 1986
+    }
+   }
+  }
+ ]
+}
