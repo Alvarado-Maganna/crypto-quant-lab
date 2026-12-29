@@ -1,0 +1,127 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. It orders the queue.",
+ "name": "S&P 500 or bills: earnings yield minus bill yield",
+ "root_seed": 20261229,
+ "settings": {
+  "idea": {
+   "number": 6,
+   "name": "S&P 500 or bills: earnings yield minus bill yield",
+   "months": 394,
+   "later": 299,
+   "markets": [
+    [
+     "SPY",
+     "broad stocks"
+    ]
+   ],
+   "weights": null,
+   "n_trials": 29
+  }
+ },
+ "result": {
+  "number": 6,
+  "months": 394,
+  "n_trials": 29,
+  "value": 0.2,
+  "share": 0.6081,
+  "grid": [
+   {
+    "advantage": 0.05,
+    "amount": 0.2942314147949219,
+    "open": 0.2686,
+    "today": 0.13575,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.1,
+    "amount": 0.3721733093261719,
+    "open": 0.3774,
+    "today": 0.20925,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.15,
+    "amount": 0.4503517150878906,
+    "open": 0.4956,
+    "today": 0.29145,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.2,
+    "amount": 0.5288276672363281,
+    "open": 0.6081,
+    "today": 0.38535,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.25,
+    "amount": 0.6076393127441406,
+    "open": 0.70755,
+    "today": 0.4834,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.3,
+    "amount": 0.6868400573730469,
+    "open": 0.7875,
+    "today": 0.572,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.35,
+    "amount": 0.7664985656738281,
+    "open": 0.84945,
+    "today": 0.6539,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.4,
+    "amount": 0.8466606140136719,
+    "open": 0.8929,
+    "today": 0.727,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.45,
+    "amount": 0.9273872375488281,
+    "open": 0.9258,
+    "today": 0.7868,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.5,
+    "amount": 1.0087394714355469,
+    "open": 0.9495,
+    "today": 0.83685,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.55,
+    "amount": 1.0907783508300781,
+    "open": 0.9657,
+    "today": 0.8758,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.6,
+    "amount": 1.1735725402832031,
+    "open": 0.97615,
+    "today": 0.90685,
+    "only_changes": 0.0
+   }
+  ]
+ },
+ "run": {
+  "commit": "1866469e9e84157ad49a2f37323f22487d9810b3",
+  "started_utc": "2026-12-28T20:43:00Z",
+  "finished_utc": "2026-12-28T20:50:53Z",
+  "workers": 3,
+  "seconds": 472.3130639000001,
+  "versions": {
+   "python": "3.13.7",
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "platform": "Windows-11-10.0.26300-SP0"
+  }
+ }
+}

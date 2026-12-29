@@ -1,0 +1,384 @@
+{
+ "limits": "Synthetic data only: 0 trials, no verdict, not evidence of an edge in any market. It orders the queue.",
+ "name": "95 markets, each above its 6-month average",
+ "root_seed": 20261229,
+ "settings": {
+  "idea": {
+   "number": 7,
+   "name": "95 markets, each above its 6-month average",
+   "months": 161,
+   "later": 161,
+   "markets": [
+    [
+     "EWA",
+     "broad stocks"
+    ],
+    [
+     "EWO",
+     "broad stocks"
+    ],
+    [
+     "EWK",
+     "broad stocks"
+    ],
+    [
+     "EWC",
+     "broad stocks"
+    ],
+    [
+     "EWQ",
+     "broad stocks"
+    ],
+    [
+     "EWG",
+     "broad stocks"
+    ],
+    [
+     "EWH",
+     "broad stocks"
+    ],
+    [
+     "EWI",
+     "broad stocks"
+    ],
+    [
+     "EWJ",
+     "broad stocks"
+    ],
+    [
+     "EWN",
+     "broad stocks"
+    ],
+    [
+     "EWS",
+     "broad stocks"
+    ],
+    [
+     "EWP",
+     "broad stocks"
+    ],
+    [
+     "EWD",
+     "broad stocks"
+    ],
+    [
+     "EWL",
+     "broad stocks"
+    ],
+    [
+     "EWU",
+     "broad stocks"
+    ],
+    [
+     "SPY",
+     "broad stocks"
+    ],
+    [
+     "NORW",
+     "broad stocks"
+    ],
+    [
+     "GREK",
+     "broad stocks"
+    ],
+    [
+     "EDEN",
+     "broad stocks"
+    ],
+    [
+     "EFNL",
+     "broad stocks"
+    ],
+    [
+     "EIS",
+     "broad stocks"
+    ],
+    [
+     "EIRL",
+     "broad stocks"
+    ],
+    [
+     "ENZL",
+     "broad stocks"
+    ],
+    [
+     "EWM",
+     "small stocks"
+    ],
+    [
+     "EWW",
+     "small stocks"
+    ],
+    [
+     "EWY",
+     "small stocks"
+    ],
+    [
+     "EWT",
+     "small stocks"
+    ],
+    [
+     "EWZ",
+     "small stocks"
+    ],
+    [
+     "EZA",
+     "small stocks"
+    ],
+    [
+     "GXC",
+     "small stocks"
+    ],
+    [
+     "ECH",
+     "small stocks"
+    ],
+    [
+     "EPI",
+     "small stocks"
+    ],
+    [
+     "TUR",
+     "small stocks"
+    ],
+    [
+     "THD",
+     "small stocks"
+    ],
+    [
+     "IDX",
+     "small stocks"
+    ],
+    [
+     "GXG",
+     "small stocks"
+    ],
+    [
+     "EPU",
+     "small stocks"
+    ],
+    [
+     "EPOL",
+     "small stocks"
+    ],
+    [
+     "EPHE",
+     "small stocks"
+    ],
+    [
+     "IEF",
+     "government bonds"
+    ],
+    [
+     "GLD",
+     "gold and commodities"
+    ],
+    [
+     "USO",
+     "gold and commodities"
+    ],
+    [
+     "SLV",
+     "gold and commodities"
+    ],
+    [
+     "UNG",
+     "gold and commodities"
+    ],
+    [
+     "PPLT",
+     "gold and commodities"
+    ],
+    [
+     "BNO",
+     "gold and commodities"
+    ],
+    [
+     "CORN",
+     "gold and commodities"
+    ],
+    [
+     "SOYB",
+     "gold and commodities"
+    ],
+    [
+     "WEAT",
+     "gold and commodities"
+    ],
+    [
+     "CANE",
+     "gold and commodities"
+    ],
+    [
+     "CPER",
+     "gold and commodities"
+    ],
+    [
+     "IYR",
+     "small stocks"
+    ]
+   ],
+   "weights": [
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.008695652173913044,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.0125,
+    0.2,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.018181818181818184,
+    0.2
+   ],
+   "n_trials": 29
+  }
+ },
+ "result": {
+  "number": 7,
+  "months": 161,
+  "n_trials": 29,
+  "value": 0.2,
+  "share": 0.4264,
+  "grid": [
+   {
+    "advantage": 0.05,
+    "amount": 0.12638473510742188,
+    "open": 0.18555,
+    "today": 0.12165,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.1,
+    "amount": 0.16823959350585938,
+    "open": 0.2678,
+    "today": 0.17245,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.15,
+    "amount": 0.21010971069335938,
+    "open": 0.3473,
+    "today": 0.2244,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.2,
+    "amount": 0.2520103454589844,
+    "open": 0.4264,
+    "today": 0.27195,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.25,
+    "amount": 0.2939338684082031,
+    "open": 0.4944,
+    "today": 0.31625,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.3,
+    "amount": 0.3358802795410156,
+    "open": 0.5523,
+    "today": 0.35665,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.35,
+    "amount": 0.3778648376464844,
+    "open": 0.60165,
+    "today": 0.39655,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.4,
+    "amount": 0.4198875427246094,
+    "open": 0.64505,
+    "today": 0.43425,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.45,
+    "amount": 0.4619331359863281,
+    "open": 0.68225,
+    "today": 0.47035,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.5,
+    "amount": 0.5040245056152344,
+    "open": 0.7172,
+    "today": 0.5058,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.55,
+    "amount": 0.5461540222167969,
+    "open": 0.74785,
+    "today": 0.54215,
+    "only_changes": 0.0
+   },
+   {
+    "advantage": 0.6,
+    "amount": 0.5883293151855469,
+    "open": 0.7768,
+    "today": 0.57475,
+    "only_changes": 0.0
+   }
+  ]
+ },
+ "run": {
+  "commit": "ccd45b1e8af83546495628c0670a29dcb75c16db",
+  "started_utc": "2026-12-28T20:51:10Z",
+  "finished_utc": "2026-12-28T21:18:07Z",
+  "workers": 1,
+  "seconds": 1616.6404014,
+  "versions": {
+   "python": "3.13.7",
+   "numpy": "2.5.4",
+   "pandas": "3.1.1",
+   "platform": "Windows-11-10.0.26300-SP0"
+  }
+ }
+}

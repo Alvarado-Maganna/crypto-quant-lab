@@ -46,11 +46,12 @@ def test_season_probability_depends_on_the_number_of_markets():
 
 
 def test_what_waits_or_is_wrong_is_refused():
-    for bad in (idea("coins"), idea(STOCK, months=119, later=None), idea(STOCK, later=119), idea(STOCK, later=225),
+    for bad in (idea("coins"), idea(STOCK, months=119, later=None), idea(STOCK, later=119), idea(STOCK, later=226),
                 idea(STOCK, BOND, weights=(0.6, 0.6)), idea(STOCK, BOND, weights=(1.0,)), idea(STOCK, number=101),
                 rh.Idea(1, 225, (("a", STOCK), ("a", STOCK)))):
         with pytest.raises(ValueError):
             rh.idea_case(bad)
+    assert rh.idea_case(idea(STOCK, later=225)).later == 225       # every month may come after the study
 
 
 # --- Invented markets ------------------------------------------------------------------------------------
@@ -151,6 +152,14 @@ def test_smallest_n_of_the_open_door_and_no_later_window():
     a, b, c = (rh.grade(case, r, p, n) for n in (2, 26, 200))
     assert a["today"] is None
     assert np.array_equal(a["open"], b["open"]) and c["open"].sum() < b["open"].sum()
+
+
+def test_a_later_window_as_long_as_the_whole_one_adds_nothing():
+    r, good = rh.draw(rh.idea_case(idea(STOCK)), np.random.default_rng(14), 400)
+    whole, part = (rh.idea_case(idea(STOCK, later=n)) for n in (225, 155))
+    r, p = r + rh.push(whole, good, (0.6,)), rh.held_weights(whole, good)
+    a, b = rh.grade(whole, r, p, 29)["today"], rh.grade(part, r, p, 29)["today"]
+    assert not (b & ~a).any() and a.sum() > b.sum() > 0            # the basket is already beaten in the whole window
 
 
 def test_only_changes_counts_the_worlds_that_miss_nothing_else(monkeypatch):
