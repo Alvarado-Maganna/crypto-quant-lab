@@ -114,8 +114,10 @@ def _split(monkeypatch, c, w=3000):
 def test_each_month_of_a_crisis_has_its_mean(monkeypatch):
     for noise in ("long", "short", "rebound", "year"):
         x, n = _split(monkeypatch, cell("2-3", noise=noise))
+        calm = np.median(np.abs(x[n == 0] - x[n == 0].mean()))
         for i, want in enumerate(sb.CRISES[noise], 1):
             assert x[n == i].mean() == pytest.approx(want, abs=0.006)
+            assert np.median(np.abs(x[n == i] - want)) / calm == pytest.approx(1.5, abs=0.12)                    # all its months shake more
         big = np.median(np.abs(x[n == 1] - sb.CRISES[noise][0])) / np.median(np.abs(x[n == 0] - x[n == 0].mean()))
         assert big == pytest.approx(1.5, abs=0.1)
         c = np.corrcoef(np.clip(x[n == 1] - sb.CRISES[noise][0], -0.25, 0.25).T)
@@ -212,6 +214,9 @@ def test_the_tables_say_what_was_decided():
     assert "with a change: 2-3 (vols, fat, mean 0.3)." in text
     line = next(x for x in text.splitlines() if x.startswith("| 2-3 | equal, long"))
     assert "+0.040 (0.002) | merit" in line and "| 2-3 | long | +0.040 |" in text
+    mixed = [row(100, idea=i) for i in sb.KINDS] + [row(2_000, noise="year", advantage=0.2), row(1_700, world="vols", advantage=0.03)]
+    assert "| 2-3 | open | 95 | 95 | none | none |" in sb.tables(mixed) and "| 2-3 | year | +0.200 |" in sb.tables(mixed)
+    assert "| 2-3 | open | 95 | 95 | 95 | none |" in sb.tables(mixed[:-1])      # the two last columns are not the same
     assert "| 2-3 | open | 95 | 1.00 (1.21) | equal, fat, mean 0.3 | 90.0 to 90.0 |" in text
 
 
@@ -277,12 +282,13 @@ def test_the_runner_refuses_and_saves_the_cases_first(monkeypatch, tmp_path):
 
 
 def test_the_runner_uses_the_sizes_of_the_design(monkeypatch, tmp_path):
-    seen, rows = [], [row(100, idea=i) for i in sb.KINDS]
+    seen, rows = [], [row(100, idea=i) for i in sb.KINDS] + [row(1_200, idea="2-4", world="unequal")]              # 12 %: 10 and 15 % differ
     monkeypatch.setattr(rpm, "check_repo", lambda *a: "x")
     monkeypatch.setattr(rs, "OUT", tmp_path / "out")
     monkeypatch.setattr(rs, "run_all", lambda *a: seen.append(a) or rows)
     assert rs.main(["--smoke"]) == 0 and rs.main(["--expected-head", "0" * 40, "--workers", "3"]) == 0
     assert seen == [(200, 100, 1, 4), (20_000, 10_000, 20261232, 3)]
     d = json.loads((tmp_path / "out" / "decision.json").read_text())
+    assert d["limit"] == {"open": 0.15, "indications": 0.10} and d["choice"]["2-4"]["open"] == 95.0 and d["for_information"]["limit_10"]["2-4"]["open"] is None
     assert d["choice"] == sb.choose(rows) and set(d["for_information"]) == {"limit_10", "margin", "every_world"}
     assert (tmp_path / "out" / "tables.md").read_text() == sb.tables(rows)
