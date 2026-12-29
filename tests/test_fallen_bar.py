@@ -308,3 +308,28 @@ def test_the_cases_are_saved_before_the_decision(monkeypatch, tmp_path):
         rf.main(["--expected-head", "0" * 40])
     assert json.loads((tmp_path / "out" / "cases.json").read_text())["cases"][0]["worlds"] == 20_000
     assert "scipy" in json.loads((tmp_path / "out" / "run.json").read_text())["versions"]
+
+
+def test_a_change_of_size_is_not_a_change():
+    p = np.where(np.arange(120) % 2 == 0, 0.5, 0.25)[None, :, None] * np.ones((1, 1, 2))
+    r = np.random.default_rng(1).normal(0, 0.05, (1, 120, 2))
+    assert fb.grade(r, p, 120, 31)["changes"].tolist() == [1]                   # only the first purchase
+
+
+def test_the_median_uses_all_the_blocks(monkeypatch):
+    blocks = iter(([10, 10, 10], [40, 40, 40], [50, 50, 50]))
+    no = np.zeros(3, bool)
+    monkeypatch.setattr(fb, "BLOCK", 3)
+    monkeypatch.setattr(fb, "grade", lambda *a: {"changes": np.array(next(blocks)), "enough": no, "open": no, "indications": no, "percentile": np.zeros(3)})
+    assert fb.run_cell(20, 9, 1)["median_changes"] == 40
+
+
+def test_the_information_tables_leave_out_what_does_not_decide():
+    rows = [row(100, signal=(m, 0.9)) for m in (0.99, 0.97, 0.90)] + [row(100, idea="2-7", signal="equal")]
+    clean = fb.by_memory(rows)
+    lucky = row(9, signal=(0.99, 0.5), enough=10)                               # no skill, too few worlds, almost all pass
+    good = {**row(9_000, signal=(0.99, 0.9), skill=True), "median_changes": 77.0}
+    few_good = row(9, signal=(0.97, 0.9), skill=True, enough=10)
+    assert fb.by_memory(rows + [lucky, good, few_good]) == clean
+    assert fb.too_few(rows + [lucky, good, few_good]) == ["6-12 (memory 0.99, against 0.5, fat, mean 0.3)"]
+    assert fb.by_memory([lucky])[0.99]["open"] == "not measured"                # and not an error, nor a decision
