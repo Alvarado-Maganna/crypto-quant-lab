@@ -1,6 +1,6 @@
 # Phase 9 sealed list, first group
 
-Dated 2026-12-29. Changed after the review `review-phase-9-sealed-list-f9.md`, before it was sealed. **Two ideas run, each one alone, no team, in this order: 6-12 and then 2-7.** 2-3 and 2-4 were chosen too and wait (amendment 5, E4). The list and its order do not change after the first run (amendment 2, B1).
+Dated 2026-12-29. Changed after the review `review-phase-9-sealed-list-f9.md` and its check `review-phase-9-sealed-list-check-f9.md`, before it was sealed. **Two ideas run, each one alone, no team, in this order: 6-12 and then 2-7.** 2-3 and 2-4 were chosen too and wait (amendment 5, E4). The list and its order do not change after the first run (amendment 2, B1).
 
 **Being on the list is not a yes for a download or a run.** Each download, each count and each run needs its own yes of the owner (`CLAUDE.md`).
 
@@ -8,9 +8,9 @@ Dated 2026-12-29. Changed after the review `review-phase-9-sealed-list-f9.md`, b
 
 No price of the four ideas has been opened for this phase, and no published result has been read for their cards. But their history is not new to the lab:
 
-- **Results read before:** those listed in `phase-8-sealed-list.md`, "Published results read before sealing", and in the notes of `trial-counter.md`. All were read in summaries or extracts and none was verified.
-- **Prices:** card 39 used SPY from March 2007 to November 2025. SPY is the only market of 6-12 and one of the 16 of 2-7.
-- **The S&P 500, by accident** (`39_trend_seven_markets.md`, section 2): its yearly average over 10 years, a table by year from 2019 to 2025 that may include it, and its average from 1998 to 2011. It touches 6-12.
+- **Results read before:** those listed in `phase-8-sealed-list.md`, "Published results read before sealing", and in the notes of `trial-counter.md`. Most were read in summaries or extracts and none was verified.
+- **Prices:** card 39 used SPY and other broad funds, graded from March 2007 to November 2025, with prices from 2006. SPY is the only market of 6-12 and one of the 16 of 2-7. EFA, also there, is a fund of developed markets outside the United States, so it is a relative of 2-7.
+- **The S&P 500, by accident** (`39_trend_seven_markets.md`, section 2): its yearly average over 10 years, a table by year from 2019 to 2025 that may include it, its average from 1998 to 2011, and the advantage of some portfolios over the index from 2000 to 2024. It touches 6-12.
 - **Relatives:** sector rotation by valuation, Shiller CAPE (row 12 of the list of Phase 8), and "value" of Asness, Moskowitz and Pedersen, long-short (the same list, and A1 of `phase-9-m4-bench-list.md`). They touch 6-12 and 2-7, which `phase-9-m4-finalists.md` marks as blind: no result of these two exact rules was read by whoever chooses.
 - **The hint of 6-13,** without figures, which already added 1 to the counter. It comes from the same study as 6-12.
 - **Accidental looks of the helpers:** one saw a result of 6-12, and another may have seen one of 2-7 (`phase-9-m4-finalists.md`, section 8). They do not choose.
@@ -63,7 +63,7 @@ The first day of each window is the first trading day of its month. The audit of
 - the source, the terms of use and the basis of the bill yields. DTB3 is on a discount basis and reaches back to 1954; DGS3MO, that of the cash, is on an investment basis and starts in 1981;
 - what "the last week" is.
 
-Each point is chosen by what exists and by what is closest to the sheet, never by a result or by the number of changes. In doubt, the choice that knows less. **Nothing of the note changes after the count.** If no source allows the rule, 6-12 does not run.
+Each point is chosen by what exists and by what is closest to the sheet, never by a result or by the number of changes. In doubt, the choice that knows less. The note also says when each bill yield is published, so that none is used before. **Nothing of the note changes once it is committed.** If no source allows the rule, 6-12 does not run.
 
 **Known before:** about 31 months with a change are expected and 30 are needed, so it may not reach them. The estimate comes from the 29 trades in 31 years of the study.
 

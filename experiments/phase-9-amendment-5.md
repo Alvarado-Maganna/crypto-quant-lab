@@ -1,6 +1,6 @@
 # Phase 9 plan, amendment 5
 
-Dated 2026-12-29. Changed after the review `review-phase-9-sealed-list-f9.md`, before it was sealed. Decided by the owner, before any price of the four ideas was opened for this phase (card 39 had already used SPY and other broad funds, IEF among them) and before their published results were read for their cards. Where it differs from `phase-9-fallen-design.md`, this text wins. It opens no data and adds no trial. All the times are local (UTC-6).
+Dated 2026-12-29. Changed after the review `review-phase-9-sealed-list-f9.md` and its check `review-phase-9-sealed-list-check-f9.md`, before it was sealed. Decided by the owner, before any price of the four ideas was opened for this phase (card 39 had already used SPY and other broad funds, IEF among them) and before their published results were read for their cards. Where it differs from `phase-9-fallen-design.md`, this text wins. It opens no data and adds no trial. All the times are local (UTC-6).
 
 ## E1. The limit for luck of the open door goes from 10 to 15 %
 
@@ -43,7 +43,7 @@ Worst world without an advantage, upper end, in %:
 
 They do not run in this phase, their data are not opened and their history is not spent. "Waits" does not mean that they are bad: our grade could not tell an advantage from a history with many long crises. What would bring them back is in S6 of `phase-9-strong-design.md`: a new measurement with its rules written before, more years, or another grade in a later protocol version.
 
-**The same worlds with another seed, or with more worlds, are not a new measurement.** An earlier check of 2-4, with another seed and also 20,000 worlds, gave 14.7 % at percentile 99, which is under the limit; the single run gave 15.34 %, and the single run decides. A new measurement needs a reason that is not its result: worlds measured from facts about real crises, or another grade, reviewed and written before it runs.
+**The same worlds with another seed, or with more worlds, are not a new measurement.** An earlier check of 2-4, with another seed and also 20,000 worlds, gave 14.7 % at percentile 99, which is under the limit; the single run gave 15.34 %, and the single run decides. A new measurement needs a reason that is not its result, such as worlds measured from facts about real crises, reviewed and written before it runs. **If it takes out a world of today, its design says why before it runs.** More years, or another grade in a later protocol version, are the other two ways.
 
 2-2 and 1-2, which the owner had left out, do not take their places.
 
