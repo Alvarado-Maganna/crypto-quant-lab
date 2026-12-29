@@ -66,3 +66,17 @@ Local time (UTC-6). The settings, the root seed and the code were the same in ev
 | 14:51:08 | 1 | Wrote 007. Finished at 15:18:07 |
 
 **No result had been written or seen before the first two stops:** the folder of the outputs was empty both times. The outputs 002 to 006 were committed before 007 started, without reading their results. Each idea has one output, from one complete run. 002 to 006 come from commit `1866469e9e84157ad49a2f37323f22487d9810b3` and 007 from `ccd45b1e8af83546495628c0670a29dcb75c16db`.
+
+## Note of 2026-12-28: decisions of the owner
+
+He confirmed the decisions taken by delegation: 1-2 stays among the finalists, 2-5 and 4-5 wait, 1-4, 1-5 and 1-15 wait, the members of a stopped team do not run alone, and 2-7 is graded for 267 months, knowing that this favours it.
+
+After seeing the queue, and before any price of these ideas was opened or their published results were read for their cards, he chose the ideas for the sealed list of the first group: 6-12, 2-3, 2-7 and 2-4, each one alone, in the order of the queue. No team. Two marks stay: 2-3 is "not blind" (A2 of the bench list), and a helper of the search saw a result of 6-12 by accident (`phase-9-m4-finalists.md`, notes of place 6). That helper does not choose, and reading the studies was its task, so nothing is added to the counter (section 7 of `phase-9-m4-finalists.md`).
+
+He had first chosen 2-2 and not 2-3, on the advice of the author. The author had not looked at the yearly costs estimated in the sheets: about 7.3 % for 2-2, 6.5 % for 2-4, 3.4 % for 2-3, 2.2 % for 1-2, 0.3 to 0.6 % for 6-12 and 0.2 % for 2-7. The queue does not show them, because its advantage is net of costs. 2-4 stays because it is the only one that is not mostly stocks.
+
+2-2 and 1-2 do not run in this phase. The list is not sealed yet.
+
+Second group (shorts and debt, G8): he leaves none of the 16 ideas out, and names no team. This is written before the first reading or run of the first group.
+
+He accepts, as a proposal, the door that the study of shorts and debt chose: DSR >= 0.50 and percentile >= 97.5. It is not in force until a protocol version says so, and that version is written after the four ideas of the first group.
