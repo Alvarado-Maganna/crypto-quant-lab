@@ -61,3 +61,20 @@ def test_the_other_labels_of_a_team():
     assert doors.team_label(replace(best, sharpe_rule_later=0.0), n_trials=30).label == "nothing"
     short = doors.team_label(replace(best, change_months=5), n_trials=30)
     assert (short.label, short.verdict) == ("not evaluable", "inconclusive")
+
+
+def test_the_percentile_of_a_card_can_only_be_stricter():
+    """Amendment 5: a card may ask for more than the protocol, never for less."""
+    for value, fit in ((98.9, False), (99.0, True)):
+        d = doors.open_door(replace(EDGE, percentile=value), n_trials=30, team=False, percentile=99)
+        assert d.fit is fit and d.conditions["percentile >= 99"] is fit and "percentile >= 95" not in d.conditions
+        good = replace(EDGE, dsr=0.90, percentile=value, sharpe_rule=1.0, sharpe_basket=0.5, sharpe_rule_later=1.0, sharpe_basket_later=0.5)
+        got = bg.label_and_verdict(good, n_trials=30, percentile=99)
+        assert got.label == ("indications" if fit else "nothing") and got.indications["percentile >= 99"] is fit
+        assert bg.label_and_verdict(good, n_trials=30).label == "indications"
+    for bad in (94, 100, 99.0, True, None):
+        with pytest.raises(ValueError):
+            doors.open_door(EDGE, n_trials=30, team=False, percentile=bad)
+    for bad in (89, 100, 99.0, True, None):
+        with pytest.raises(ValueError):
+            bg.label_and_verdict(EDGE, n_trials=30, percentile=bad)

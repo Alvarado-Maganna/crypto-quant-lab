@@ -582,6 +582,15 @@ def test_the_same_seeds_give_the_same_grade_and_each_seed_moves_its_own_number(o
     assert replace(other.measured, bootstrap_share=0) == replace(base.measured, bootstrap_share=0)
 
 
+def test_the_grade_uses_the_percentile_of_the_card(one):
+    """Amendment 5: only the condition of the percentile changes."""
+    got = bg.grade_basket(**one.args, later=LATER, rate=0.0034, n_trials=19, other_n=(1, 21), **SEEDS, percentile=99)
+    assert got.measured == one.got.measured and "percentile >= 90" in one.got.label.indications
+    assert got.label.indications["percentile >= 99"] == (got.measured.percentile >= 99) and "percentile >= 90" not in got.label.indications
+    with pytest.raises(ValueError):
+        bg.grade_basket(**one.args, later=LATER, rate=0.0034, n_trials=19, other_n=(1, 21), **SEEDS, percentile=89)
+
+
 def test_the_k_of_the_later_window_uses_only_that_window(one):
     """Other prices before the month that precedes the later window: its k stays, and that of the whole window moves."""
     args = dict(one.args)
@@ -716,7 +725,7 @@ def test_refuses_a_table_held_that_is_not_that_of_the_weights(one):
 
 def test_seeds_and_n_have_no_default():
     parameters = inspect.signature(bg.grade_basket).parameters
-    assert all(p.default is inspect.Parameter.empty for p in parameters.values())
+    assert [name for name, p in parameters.items() if p.default is not inspect.Parameter.empty] == ["percentile"]
 
 
 def test_the_thresholds_are_those_of_the_protocol():
