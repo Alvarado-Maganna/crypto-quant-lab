@@ -335,7 +335,7 @@ def test_a_failure_of_the_download_saves_nothing(web, monkeypatch):
 
 def test_it_uses_no_price_of_the_fund():
     text = "".join(Path(m.__file__).read_text(encoding="utf-8") for m in (vs, rc, dl))
-    assert "basket_data" not in text and "yfinance" not in text and "stlouisfed" not in text
+    assert "basket_" + "data" not in text and "yfinance" not in text and "stlouisfed" not in text
 
 
 @pytest.mark.parametrize("what", ["index", "bills"])
