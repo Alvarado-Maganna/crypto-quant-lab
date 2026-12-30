@@ -1,0 +1,344 @@
+{
+ "idea": "2-7",
+ "what": "months with a change (PF8), from the signal alone; no return, no rank, no market",
+ "commit": "734c0646b5bb108dd804476d2a11adb3f8522400",
+ "started_utc": "2026-12-30T21:32:30Z",
+ "finished_utc": "2026-12-30T21:32:32Z",
+ "download": {
+  "commit": "65832ef83956f1e58096aa4439e88baca5c3cd1b",
+  "started_utc": "2026-12-30T20:44:41Z",
+  "names": {
+   "EWA": "ISHARES MSCI AUSTRALIA ETF ",
+   "EWC": "ISHARES MSCI CANADA ETF ",
+   "EWD": "ISHARES MSCI SWEDEN ETF ",
+   "EWG": "ISHARES MSCI GERMANY ETF ",
+   "EWH": "ISHARES MSCI HONG KONG ETF ",
+   "EWI": "ISHARES MSCI ITALY ETF ",
+   "EWJ": "ISHARES MSCI JAPAN ETF ",
+   "EWK": "ISHARES MSCI BELGIUM ETF ",
+   "EWL": "ISHARES MSCI SWITZERLAND ETF ",
+   "EWN": "ISHARES MSCI NETHERLANDS ETF ",
+   "EWO": "ISHARES MSCI AUSTRIA ETF ",
+   "EWP": "ISHARES MSCI SPAIN ETF ",
+   "EWQ": "ISHARES MSCI FRANCE ETF ",
+   "EWS": "ISHARES MSCI SINGAPORE ETF ",
+   "EWU": "ISHARES MSCI UNITED KINGDOM ETF ",
+   "SPY": "SPDR S&P 500 ETF Trust"
+  },
+  "finished_utc": "2026-12-30T20:45:46Z",
+  "files": {
+   "tiingo_EWA": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "60d43cef5e510d901a3bf9adfda6b216dd3fb805adc192733aff559073413032"
+   },
+   "yahoo_EWA": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "f73875d679a666cb112f2407680556d16f9b43bb80d64e79b4f57d273d1a62dc"
+   },
+   "yahoo_events_EWA": {
+    "rows": 55,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "653c1efc5ce50c31603a008de7aefc70f007bbbc17ca5c3453d3e0e2a90e6484"
+   },
+   "tiingo_EWC": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "1e1b51c916d2617c55c30cbd40a7ab5ec900e97e1f5d663790035649fb9b4910"
+   },
+   "yahoo_EWC": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "620d316bd6605aac77a9881acf7f721f6d0ddd123f9aa57b5a88f641b073fed2"
+   },
+   "yahoo_events_EWC": {
+    "rows": 54,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "6ab0a27da25499acf259e1af5f9f48d27756397415eb17488633293b8aae4334"
+   },
+   "tiingo_EWD": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "d9378fcf87f2e2b3419bababce67f5b67443854903c819b187f627bd86144ae2"
+   },
+   "yahoo_EWD": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "cd35c34a117512563a6feda6c05fe90fca8609a28d73fd0b05ac096380cbc46a"
+   },
+   "yahoo_events_EWD": {
+    "rows": 49,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "0b786242d2c1949f67909bd8996a25dae6d020cbf97e79913826f495184b3cbd"
+   },
+   "tiingo_EWG": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "00220a8fa55e83bf7b3f26066357ea678aa7c9dbc910bc816befeb7d7d5a8b60"
+   },
+   "yahoo_EWG": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "b4f9b4ce8adde43bb6a0d8d616e8c88fc59eb384d88f4a9d9a6f3f7ef645d4dc"
+   },
+   "yahoo_events_EWG": {
+    "rows": 41,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "2c067d5e5116bf977e5b16c143d9b291208988b4ed2147053e31e35de798ad33"
+   },
+   "tiingo_EWH": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "90365ce8f037fae6464c5018bfa08474eec6974fc7ad86168122bda392ca3826"
+   },
+   "yahoo_EWH": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "b4576e2994368114a831cdaedf138f509681d50174b303644217a2525cec95aa"
+   },
+   "yahoo_events_EWH": {
+    "rows": 56,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "3985a621dc75f2eba5a5baab6487be3d477e81d5b2eff0be2c20797bbaa62470"
+   },
+   "tiingo_EWI": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "178a48b106f56d691403a8fdd29a5f64a2da123576be51b9b7110c2e7897028d"
+   },
+   "yahoo_EWI": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "ea918dcc9a445a6fc02e863c047052dea1c13946f14a3f1ceef9eb1b126ce43c"
+   },
+   "yahoo_events_EWI": {
+    "rows": 52,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "c41da9caa0bd5fd5c55e20d65a824e1c5d4f6c5479fa42c8b0dc209ca31f2932"
+   },
+   "tiingo_EWJ": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "fbbbf59c5eeba70eb15720e2aff99206bb94174cea3b627ba1f9b3c8d9807aec"
+   },
+   "yahoo_EWJ": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "b5a866ac1428ad010f09bb6bca3b144ee5c23585f9a61155799d57841cc3b83b"
+   },
+   "yahoo_events_EWJ": {
+    "rows": 49,
+    "first": "1997-08-25",
+    "last": "2025-06-16",
+    "sha256": "49d459b5eed65e43cd548cbb49fca120e8f88719a7c87fba4ad3f3524490367b"
+   },
+   "tiingo_EWK": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "efe43d42fc4374dbd30b0414922bbda226a3cf1c3c69af02cab52c86cb29208b"
+   },
+   "yahoo_EWK": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "451bbbd2707c9454d0e2975077309ccbcf25d4d04b04ad52defaba46d1885448"
+   },
+   "yahoo_events_EWK": {
+    "rows": 52,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "b7aa71c84d0dca9d60ed385a45fc90f3fc5ecd4eaf2220eea529d85ce70baa8a"
+   },
+   "tiingo_EWL": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "e8b0f57f09128dd6f3bf971ef786e8c3dc076923a9573041bc789e12014428d4"
+   },
+   "yahoo_EWL": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "12ed0e6ac038fee5b35e40b1c7b21960130a17e9d7dc556352c0323f03dbbd6b"
+   },
+   "yahoo_events_EWL": {
+    "rows": 40,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "44be2dbfef3f9f9301244959b1fbfefa248b00f14344e5b7875d66dabb7f24d4"
+   },
+   "tiingo_EWN": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "3516cff685957c7c6b30e4953ebab4ab3ede6776980c268a42558e3da7fb6241"
+   },
+   "yahoo_EWN": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "61c86bde7e1e817a9dfe4b6b5267728ada7951749b0b07ab405abd30980ef12d"
+   },
+   "yahoo_events_EWN": {
+    "rows": 53,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "e5789549555fade0ea97dbc4cdecbecd5c0f0b285ead1a593a05c4850d6f0a89"
+   },
+   "tiingo_EWO": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "f84f9f7825601b7080b22bb67f9bb6248dcf12090d0a68d112462244740b969a"
+   },
+   "yahoo_EWO": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "d5a0f0352f8c8293cba05531aae99696e4e7b78792183bdca614d5837f10ab97"
+   },
+   "yahoo_events_EWO": {
+    "rows": 47,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "6be1d00b2bb263b3f5de5580fad4c900c6adab1b0f16edffc5f6eb024ad94e59"
+   },
+   "tiingo_EWP": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "925cc5b7ae752b8f2c43ff8e6064b698ea894d1cda7600e1e269b8996ed72650"
+   },
+   "yahoo_EWP": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "2e87fc957b2c9c2982c99ee99df246df077ddaa6b4f0db0ffacf5c0eef84fb2d"
+   },
+   "yahoo_events_EWP": {
+    "rows": 52,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "8e1f06b0e3823412920c638a13b37eb8812c29c3945b7f827c8a2fec30135178"
+   },
+   "tiingo_EWQ": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "4f5bfd93f58fd71a8ec53146a104f56c041dd0a81f2cfaa123565eeae48e0ce5"
+   },
+   "yahoo_EWQ": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "c860ce7f5c41914b458d07d9d4de4ad33fde140c1f3015165faa4e68d1479345"
+   },
+   "yahoo_events_EWQ": {
+    "rows": 53,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "14a444e298ec74e738b7a2da9ef8cf896fff4373aa1afa1ebe0d347939ea44d8"
+   },
+   "tiingo_EWS": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "b555018690d30f0cde199d084a0e549b12e41fe7d18723eb389ae0e13f0fd303"
+   },
+   "yahoo_EWS": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "6ec968e71b6c8e37556fbc60c839c58df3d3784b1cf0faebd183aabf64ec8843"
+   },
+   "yahoo_events_EWS": {
+    "rows": 54,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "afcc837d19bc6abbe518163e01d68ecf12cd19122c88254ac193e1b2e282e7dc"
+   },
+   "tiingo_EWU": {
+    "rows": 7465,
+    "first": "1996-04-01",
+    "last": "2025-11-28",
+    "sha256": "1780fef98135805e2e0ae901730c6368be94eb566e98d7dffb8c04f02ccb249f"
+   },
+   "yahoo_EWU": {
+    "rows": 7475,
+    "first": "1996-03-18",
+    "last": "2025-11-28",
+    "sha256": "23e601a04f0f5116607903caf2e842bcc3270a729e330784e20d058fa7a78876"
+   },
+   "yahoo_events_EWU": {
+    "rows": 55,
+    "first": "1996-08-26",
+    "last": "2025-06-16",
+    "sha256": "df7cee64d097b5f6f099a797310d0c87200ec8ac7e9530daea98c132ad685293"
+   },
+   "tiingo_SPY": {
+    "rows": 7486,
+    "first": "1996-03-01",
+    "last": "2025-11-28",
+    "sha256": "de33bfcf9e49fa1482882f4dfd2e8c13c5e18a9a92b9f3a1060b6a819b76e2c5"
+   },
+   "yahoo_SPY": {
+    "rows": 7486,
+    "first": "1996-03-01",
+    "last": "2025-11-28",
+    "sha256": "7a262dbf456c88a7ff9db0528369d7aa3278a50f67c153e2e7140b18c66556a3"
+   },
+   "yahoo_events_SPY": {
+    "rows": 120,
+    "first": "1996-03-15",
+    "last": "2025-09-19",
+    "sha256": "202e5edc3e3fded015c1065d099c7c95a2666388fae1e50fec43d13f9b7d44a8"
+   }
+  }
+ },
+ "stopped": null,
+ "count": {
+  "main": [
+   45,
+   46
+  ],
+  "witness": [
+   45,
+   46
+  ],
+  "outcome": "30 or more",
+  "first_month": "2003-09",
+  "last_month": "2025-11",
+  "months": 267,
+  "months_that_differ": 93,
+  "months_compared": 5664,
+  "funds_with_a_difference": 15
+ },
+ "versions": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1",
+  "platform": "Windows-11-10.0.26300-SP0"
+ }
+}
