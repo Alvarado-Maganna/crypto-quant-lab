@@ -40,11 +40,9 @@ def team_label(m: bg.Measured, *, n_trials: int) -> bg.Label:
     return replace(alone, indications=conditions)
 
 
-def open_door(m: bg.Measured, *, n_trials: int, team: bool, percentile: int = OPEN_PERCENTILE) -> Door:
+def open_door(m: bg.Measured, *, n_trials: int, team: bool) -> Door:
     """OD2. ``m.dsr`` must have been computed with ``n_trials``: the counter of the card, or the smallest N of OD1 if that is
-    larger (26 alone, 30 in a team). This function cannot see it: the caller reads both from the same place.
-    ``percentile``: that of the card, if it is stricter (amendment 5)."""
-    percentile = bg.stricter(percentile, OPEN_PERCENTILE)
+    larger (26 alone, 30 in a team). This function cannot see it: the caller reads both from the same place."""
     least = OPEN_MIN_TRIALS[bool(team)]
     if isinstance(n_trials, bool) or not isinstance(n_trials, int) or n_trials < least:
         raise ValueError(f"the open door needs an N of {least} or more (OD1)")
@@ -52,7 +50,7 @@ def open_door(m: bg.Measured, *, n_trials: int, team: bool, percentile: int = OP
         f"change months >= {bk.MIN_CHANGE_MONTHS}": m.change_months >= bk.MIN_CHANGE_MONTHS,
         f"years >= {bk.MIN_YEARS}": m.years >= bk.MIN_YEARS,
         f"DSR >= {OPEN_DSR:.2f}": m.dsr >= OPEN_DSR,
-        f"percentile >= {percentile}": m.percentile >= percentile,
+        f"percentile >= {OPEN_PERCENTILE}": m.percentile >= OPEN_PERCENTILE,
         "Sharpe with costs x 2 > 0": m.sharpe_x2 > 0,
         "mean without the best 12 months > 0": m.mean_without_best_year > 0,
         "Sharpe above the basket, whole window": m.sharpe_rule > m.sharpe_basket}.items()}

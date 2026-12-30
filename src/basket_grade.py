@@ -148,22 +148,14 @@ def _dsr_text(label: str, dsr: float, n_trials: int) -> str:
     return f"{label} (DSR {bound}, N = {n_trials})"
 
 
-def stricter(percentile: int, least: int) -> int:
-    """A percentile that a card asks for: a whole number from ``least``, that of the protocol, to 99. It never loosens a condition."""
-    if isinstance(percentile, bool) or not isinstance(percentile, int) or not least <= percentile <= 99:
-        raise ValueError(f"the percentile of a card is a whole number from {least} to 99")
-    return percentile
-
-
-def label_and_verdict(m: Measured, *, n_trials: int, percentile: int = INDICATIONS_PERCENTILE) -> Label:
-    """Label and verdict of a basket that was run. It measures nothing. ``percentile``: that of the card, if it is stricter (amendment 5)."""
-    percentile = stricter(percentile, INDICATIONS_PERCENTILE)
+def label_and_verdict(m: Measured, *, n_trials: int) -> Label:
+    """Label and verdict of a basket that was run. It measures nothing."""
     enough = {f"change months >= {bk.MIN_CHANGE_MONTHS}": m.change_months >= bk.MIN_CHANGE_MONTHS,
               f"years >= {bk.MIN_YEARS}": m.years >= bk.MIN_YEARS}
     indications = {name: bool(met) for name, met in {
         **enough,
         f"DSR >= {INDICATIONS_DSR:.2f}": m.dsr >= INDICATIONS_DSR,
-        f"percentile >= {percentile}": m.percentile >= percentile,
+        f"percentile >= {INDICATIONS_PERCENTILE}": m.percentile >= INDICATIONS_PERCENTILE,
         "Sharpe with costs x 2 > 0": m.sharpe_x2 > 0,
         "mean without the best 12 months > 0": m.mean_without_best_year > 0,
         "Sharpe above the basket, whole window": m.sharpe_rule > m.sharpe_basket,
@@ -387,15 +379,13 @@ def _is_mixed(rule: bk.Account, basket: bk.Account, sharpe_rule: float, sharpe_b
 
 def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, sessions: pd.DatetimeIndex,
                  held: pd.DataFrame, weights: pd.DataFrame, *, later: str | pd.Period, rate: float, n_trials: int,
-                 other_n: tuple[int, ...], seed_pass: int, seed_interval: int, seed_range: int,
-                 percentile: int = INDICATIONS_PERCENTILE) -> Grade:
+                 other_n: tuple[int, ...], seed_pass: int, seed_interval: int, seed_range: int) -> Grade:
     """Grade one fixed rule against the same basket, always held.
 
     The tables are those of ``basket.run_account``, ``basket.trend_signal`` (``held``) and ``basket.volatility_cap``
     (``weights``). ``later`` is the first month of the later window ("2013-01"), ``rate`` the cost per side at x 1,
     ``n_trials`` the N of the DSR that decides and ``other_n`` those shown for information. The seeds are those of the
     bootstrap of "pass", of the bootstrap interval of 3.3 and of the range of PF11.
-    ``percentile`` is that of the label, if the card asks for a stricter one (amendment 5).
 
     Other weights than those of the cap are accepted, and so are any cost that ``run_account`` accepts and any window that is
     long enough. The result shows them: it keeps the cost, the three seeds and the first and last graded month, and
@@ -403,7 +393,6 @@ def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, ses
     1e-12). The card must check them.
     """
     n_trials = _whole(n_trials, "n_trials", 1)
-    percentile = stricter(percentile, INDICATIONS_PERCENTILE)              # before any work
     all_n = [n_trials, *(_whole(n, "other_n", 1) for n in other_n)]
     seeds = {"seed_pass": seed_pass, "seed_interval": seed_interval, "seed_range": seed_range}
     seeds = {name: _whole(seed, name, 0) for name, seed in seeds.items()}
@@ -451,7 +440,7 @@ def grade_basket(closes: pd.DataFrame, opens: pd.DataFrame, cash: pd.Series, ses
             for name, i in (("whole", 0), ("later", start))}
     tables = {"rule": (weights, held), "basket": (base, always), "capped_basket": (capped, always)}
     return Grade(
-        label=label_and_verdict(measured, n_trials=n_trials, percentile=percentile), measured=measured, accounts=accounts,
+        label=label_and_verdict(measured, n_trials=n_trials), measured=measured, accounts=accounts,
         metrics={name: metrics_row(accounts[name], *pair, seeds["seed_interval"]) for name, pair in tables.items()},
         n_trials=n_trials, dsr_by_n=dsr, shift_sharpes=shift_sharpes,
         undefined_shifts=int(shift_sharpes.isna().sum()), year_check=year, later_start=graded[start],

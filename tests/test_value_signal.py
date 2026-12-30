@@ -175,6 +175,8 @@ def test_reading_the_file_of_shiller():
         vs.read_shiller(pd.DataFrame(rows).drop(index=1))
     with pytest.raises(vs.DataStopped):
         vs.read_shiller(pd.DataFrame([rows[1], [1871.13, 1, 1, 1, 1]]))
+    late = pd.DataFrame([rows[1], [2025.09, 1, 1, 1, 1], [2025.1, 2, 1, 2, 1], [2025.11, 3, 1, 3, 1], [2026.01, 4, 1, 4, 1], [2026.13, 5, 1, 5, 1]])
+    assert [str(m) for m in vs.read_shiller(late).index] == ["2025-09", "2025-10"]
 
 
 def test_the_tolerance_of_the_line_and_a_wrong_end_of_quarter():
@@ -190,6 +192,36 @@ def test_the_tolerance_of_the_line_and_a_wrong_end_of_quarter():
     shifted["earnings"] = np.append(t["earnings"].to_numpy()[1:], t["earnings"].iloc[-1])      # the ends are one month away
     with pytest.raises(vs.DataStopped, match="line"):
         vs.checked_index(shifted)
+
+
+def test_the_limits_of_s5():
+    t = index_table()                                                            # 255 quarters: 12 is 4.7 %, 13 is 5.1 %
+    used = [m for m in vs.months(month("1961-10"), month("2025-06")) if m.month % 3 == 1]
+    assert len(used) == 255
+    for n, stops in ((12, False), (13, True)):
+        bent = t.copy()
+        bent.loc[used[:n], "earnings"] *= 1.05
+        assert (vs.bent_share(vs.checked_index(bent)["earnings"][:"2025-06"]) if not stops else 1) > 0.04
+        if stops:
+            with pytest.raises(vs.DataStopped, match="line"):
+                vs.checked_index(bent)
+    for low, stops in ((-1.0, False), (-1.01, True)):
+        r = daily_rates()
+        r.iloc[500] = low
+        if stops:
+            with pytest.raises(vs.DataStopped, match="between"):
+                vs.bill_yields(r, CALENDAR)
+        else:
+            vs.bill_yields(r, CALENDAR)
+    r = daily_rates()                                                            # March 2015: its last trading day is the 31st
+    four = pd.DatetimeIndex(["2015-03-25", "2015-03-26", "2015-03-27", "2015-03-30"])
+    for first, stops in (("2015-03-17", False), ("2015-03-16", True)):
+        keep = (r.index < first) | (r.index > "2015-03-30") | r.index.isin(four) | (r.index == first)
+        if stops:
+            with pytest.raises(vs.DataStopped, match="hole"):
+                vs.bill_yields(r[keep], CALENDAR)
+        else:
+            vs.bill_yields(r[keep], CALENDAR)
 
 
 def test_the_last_day_changes_of_meaning_in_2006():
@@ -217,7 +249,11 @@ def test_reading_the_file_of_the_board():
     nothing = '<frb:Obs OBS_STATUS="ND" OBS_VALUE="-9999" TIME_PERIOD="1962-01-03"/>'
     assert dl.bills_table(zipped(board(few, extra=nothing))).to_dict() == few.iloc[:3].to_dict()
     again = '<frb:Obs OBS_STATUS="A" OBS_VALUE="1" TIME_PERIOD="1962-01-02"/>'
-    for bad in (board(few, name="X"), board(few, extra=again), board(few).replace(b"OTHER", vs.BILLS.encode()), board(few.iloc[:0])):
+    unknown = '<frb:Obs OBS_STATUS="E" OBS_VALUE="1" TIME_PERIOD="1962-01-03"/>'
+    letters = '<frb:Obs OBS_STATUS="A" OBS_VALUE="1.1x" TIME_PERIOD="1962-01-03"/>'
+    later = "".join(x.replace("1962-01", "2026-01") for x in (again, again, unknown, letters))
+    assert dl.bills_table(zipped(board(few, extra=later))).to_dict() == few.iloc[:3].to_dict()          # after the cut nothing is looked at
+    for bad in (board(few, extra=unknown), board(few, extra=letters), board(few, name="X"), board(few, extra=again), board(few).replace(b"OTHER", vs.BILLS.encode()), board(few.iloc[:0])):
         with pytest.raises(vs.DataStopped):
             dl.bills_table(zipped(bad))
 
@@ -275,9 +311,11 @@ def test_the_count_shows_only_the_count(web, monkeypatch, capsys):
     capsys.readouterr()
     assert rc.main(["--expected-head", "0" * 40]) == 0
     saved = json.loads((folder / "out" / "count.json").read_text())
+    assert set(saved) == {"idea", "what", "commit", "started_utc", "finished_utc", "files", "stopped", "count", "versions"}
     assert set(saved["count"]) == {"months_with_a_change", "reaches_30", "first_month", "last_month", "months"} and saved["stopped"] is None
     want = vs.count_changes(vs.held(vs.spreads(vs.cut_index(t), vs.cut_bills(r), CALENDAR)))
-    assert saved["count"] == dataclasses.asdict(want) and str(want.months_with_a_change) in capsys.readouterr().out
+    assert saved["count"] == dataclasses.asdict(want) and capsys.readouterr().out == (
+        f"months with a change: {want.months_with_a_change} of 394; 30 or more: {want.reaches_30}\n")
     assert saved["files"]["index"]["sha256_cut"]
     with pytest.raises(rpm.RunRefused):
         rc.main(["--expected-head", "0" * 40])

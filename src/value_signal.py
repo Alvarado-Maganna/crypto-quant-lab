@@ -20,6 +20,7 @@ WEEK = 5                                           # S3: days of "the last week"
 RATE_RANGE = (-1.0, 20.0)
 BENT_LIMIT, BENT_TOLERANCE = 0.05, 0.005           # S5, point 2: share of quarters, and distance to the line over its value
 FIRST_SESSION_MONTH = pd.Period("2006-01", "M")    # S3: from here, the last trading day; before, the last day with a rate
+NO_RATE = ("ND", "NC", "NA")                       # states of the file of the Board for a day without a rate; "A" is a rate
 BILLS = "RIFSGFSM03_N.B"                           # S3: name of the daily series in the file of the Board
 MIN_CHANGES = 30                                   # PF8
 
@@ -125,13 +126,15 @@ def count_changes(position: pd.Series) -> Count:
 
 # --- Files -----------------------------------------------------------------------------------------------
 def read_shiller(sheet: pd.DataFrame) -> pd.DataFrame:
-    """The sheet "Data" of ``ie_data.xls``, read without a header. Its date 1871.1 is October and 1871.01 is January."""
+    """The sheet "Data" of ``ie_data.xls``, read without a header. Its date 1871.1 is October and 1871.01 is January.
+    Nothing after ``LAST_DECISION`` is checked or given back."""
     head = [i for i in range(min(30, len(sheet))) if [str(x).strip() for x in sheet.iloc[i, :4]] == ["Date", "P", "D", "E"]]
     if len(head) != 1:
         raise DataStopped("the header Date, P, D, E was not found in the sheet")
     rows = sheet.iloc[head[0] + 1:, [0, 1, 3]].copy()
     rows.columns = ["date", "price", "earnings"]
     rows = rows.apply(pd.to_numeric, errors="coerce").dropna(subset=["date"])
+    rows = rows[rows["date"] < LAST_DECISION.year + LAST_DECISION.month / 100 + 0.005]      # the cut, before any check
     year = np.floor(rows["date"] + 1e-6).astype(int)
     month = np.round(100 * (rows["date"] - year)).astype(int)
     if not month.between(1, 12).all():
@@ -141,7 +144,8 @@ def read_shiller(sheet: pd.DataFrame) -> pd.DataFrame:
 
 
 def read_board(file) -> pd.Series:
-    """The daily rate of the 3-month bill, from the XML (SDMX) of the release H.15 with all its series. Days without a rate are left out."""
+    """The daily rate of the 3-month bill, from the XML (SDMX) of the release H.15 with all its series, until ``LAST_DECISION``. Days without a rate are
+    left out."""
     found, out = 0, {}
     for event, node in ElementTree.iterparse(file, events=("start", "end")):
         tag = node.tag.rsplit("}", 1)[-1]
@@ -149,16 +153,20 @@ def read_board(file) -> pd.Series:
             wanted = node.get("SERIES_NAME") == BILLS
             found += wanted
         elif event == "end" and tag == "Obs":
-            if wanted and node.get("OBS_STATUS") == "A":
-                day = pd.Timestamp(node.get("TIME_PERIOD"))
-                if day in out:
-                    raise DataStopped("the rates repeat a day")
-                out[day] = float(node.get("OBS_VALUE"))
+            day, state = node.get("TIME_PERIOD"), node.get("OBS_STATUS")
+            if wanted and day <= f"{LAST_DECISION.end_time:%Y-%m-%d}" and state not in NO_RATE:      # a later day is not even converted
+                try:
+                    rate = float(node.get("OBS_VALUE"))
+                except (TypeError, ValueError):
+                    rate = np.nan                                                # and the message does not show it
+                if state != "A" or day in out or not np.isfinite(rate):
+                    raise DataStopped(f"{day}: the day is repeated, its state is not known or its rate is not a number")
+                out[day] = rate
         elif event == "end" and tag == "Series":
             node.clear()
     if found != 1 or not out:
         raise DataStopped(f"the series of the bills is {found} times in the file of the Board, with {len(out)} rates")
-    return pd.Series(out).sort_index()
+    return pd.Series(list(out.values()), index=pd.to_datetime(list(out))).sort_index()
 
 
 def cut_index(table: pd.DataFrame) -> pd.DataFrame:
