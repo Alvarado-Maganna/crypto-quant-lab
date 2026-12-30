@@ -143,18 +143,18 @@ def read_shiller(sheet: pd.DataFrame) -> pd.DataFrame:
     return rows[["price", "earnings"]]
 
 
-def read_board(file) -> pd.Series:
-    """The daily rate of the 3-month bill, from the XML (SDMX) of the release H.15 with all its series, until ``LAST_DECISION``. Days without a rate are
-    left out."""
+def read_board(file, series: str = BILLS, last: pd.Period = LAST_DECISION) -> pd.Series:
+    """One daily rate (that of the 3-month bill, if no other is named) from the XML (SDMX) of the release H.15 with all its series, until the end of
+    ``last``. Days without a rate are left out."""
     found, out = 0, {}
     for event, node in ElementTree.iterparse(file, events=("start", "end")):
         tag = node.tag.rsplit("}", 1)[-1]
         if event == "start" and tag == "Series":
-            wanted = node.get("SERIES_NAME") == BILLS
+            wanted = node.get("SERIES_NAME") == series
             found += wanted
         elif event == "end" and tag == "Obs":
             day, state = node.get("TIME_PERIOD"), node.get("OBS_STATUS")
-            if wanted and day <= f"{LAST_DECISION.end_time:%Y-%m-%d}" and state not in NO_RATE:      # a later day is not even converted
+            if wanted and day <= f"{last.end_time:%Y-%m-%d}" and state not in NO_RATE:      # a later day is not even converted
                 try:
                     rate = float(node.get("OBS_VALUE"))
                 except (TypeError, ValueError):
