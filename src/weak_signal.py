@@ -1,7 +1,10 @@
-"""Phase 9, idea 2-7: its signal and the count of PF8 (``experiments/phase-9-2-7-signal-note.md``, W1-W5; amendment 7).
+"""Phase 9, idea 2-7: its signal and the count of PF8 (``experiments/phase-9-2-7-signal-note.md``, W1-W5; amendments 7 and 8).
 
 Pure functions over tables already read. Nothing here gives back a return, a rank or the markets of any month: ``run`` shows a count and the checks.
 Months are ``pandas.Period`` with frequency "M".
+
+The main source has no close of March 1996, the base of the first part (bought for October 2000). That part lives until September 2003, the first month
+that is counted, so it is left out and the count is given between two numbers, one apart (amendment 8).
 """
 
 from __future__ import annotations
@@ -15,7 +18,7 @@ from src.fund_audit import END, adjustment_factors, expected_sessions, month_edg
 
 FUNDS = ("EWA", "EWC", "EWD", "EWG", "EWH", "EWI", "EWJ", "EWK", "EWL", "EWN", "EWO", "EWP", "EWQ", "EWS", "EWU", "SPY")   # in alphabetical order
 START = pd.Timestamp("1996-03-01", tz="UTC")
-BASE, FIRST_DECISION, LAST_DECISION, FIRST_GRADED = (pd.Period(x, "M") for x in ("1996-03", "2000-09", "2025-10", "2003-09"))
+BASE, FIRST_DECISION, LAST_DECISION, FIRST_GRADED = (pd.Period(x, "M") for x in ("1996-04", "2000-10", "2025-10", "2003-09"))
 LOOK, PARTS, PICKS = 54, 36, 5
 LATE_CLOSE = 3                                       # W2: sessions that the last close of a month may be before its last session
 RETURN_TOL = 0.005                                   # W4: difference of a monthly return between sources
@@ -30,8 +33,8 @@ class DataStopped(ValueError):
 @dataclass(frozen=True)
 class Result:
     """All that the count lets anybody see."""
-    main: int
-    witness: int
+    main: tuple[int, int]
+    witness: tuple[int, int]
     outcome: str
     first_month: str
     last_month: str
@@ -52,16 +55,21 @@ def month_values(close: pd.Series, events: dict, name: str) -> pd.Series:
     except ValueError:                                                           # its text may hold a price
         raise DataStopped(f"{name}: a dividend is not possible with the close before it") from None
     sessions = expected_sessions(START, END)
-    out = {}
+    out, missing = {}, []
     for last in month_edges(sessions)[1]:
         m = pd.Period(year=last.year, month=last.month, freq="M")
+        if m < BASE:
+            continue
         if m > LAST_DECISION:
             break
         at = int(adjusted.index.searchsorted(last, side="right")) - 1
         limit = sessions[max(sessions.get_loc(last) - LATE_CLOSE, 0)]
         if at < 0 or adjusted.index[at] < limit:
-            raise DataStopped(f"{name}: {m} has no close in its last {LATE_CLOSE + 1} sessions")
-        out[m] = float(adjusted.iloc[at])
+            missing.append(str(m))
+        else:
+            out[m] = float(adjusted.iloc[at])
+    if missing:
+        raise DataStopped(f"{name}: no close in the last {LATE_CLOSE + 1} sessions of {', '.join(missing)}")
     return pd.Series(out)
 
 
@@ -79,7 +87,7 @@ def from_yahoo(table: pd.DataFrame, events: dict, fund: str) -> pd.Series:
 
 # --- W3. Signal and count ----------------------------------------------------------------------------------
 def held(values: pd.DataFrame) -> pd.DataFrame:
-    """True if some live part holds the market, in each graded month. ``values``: month ends by fund."""
+    """True if some live part holds the market, in each graded month; in the first one, without the part that is not known."""
     if tuple(values.columns) != FUNDS or not values.index.equals(pd.period_range(BASE, LAST_DECISION, freq="M")):
         raise DataStopped("the funds or the months are not those of the rule")
     past = (values / values.shift(LOOK)).loc[FIRST_DECISION:]
@@ -91,20 +99,22 @@ def held(values: pd.DataFrame) -> pd.DataFrame:
     return live.loc[FIRST_GRADED:] > 0
 
 
-def changes(position: pd.DataFrame) -> int:
-    """Months in which some market enters or leaves. The month before the first one is all in cash (PF8)."""
+def changes(position: pd.DataFrame) -> tuple[int, int]:
+    """Lowest and highest number of months in which some market enters or leaves (PF8), for any first part. The month before the first one is all in
+    cash, so the first one always counts. The second one may count or not, and no other depends on the first part."""
     now = position.to_numpy()
-    before = np.vstack([np.zeros((1, now.shape[1]), dtype=bool), now[:-1]])
-    return int((now != before).any(axis=1).sum())
+    low = 1 + int((now[2:] != now[1:-1]).any(axis=1).sum())
+    return low, low + 1
 
 
 # --- W4. Both sources --------------------------------------------------------------------------------------
-def outcome(main: int, witness: int, share: float) -> str:
+def outcome(main: tuple[int, int], witness: tuple[int, int], share: float) -> str:
     if share > MAX_DIFFERENT:
         return "whole audit first: the sources differ too much"
-    if (main >= MIN_CHANGES) != (witness >= MIN_CHANGES):
-        return "whole audit first: the sources are on both sides of 30"
-    return "30 or more" if main >= MIN_CHANGES else "not evaluable"
+    numbers = main + witness
+    if max(numbers) < MIN_CHANGES:
+        return "not evaluable"
+    return "30 or more" if min(numbers) >= MIN_CHANGES else "whole audit first: the numbers are on both sides of 30"
 
 
 def run(main: pd.DataFrame, witness: pd.DataFrame) -> Result:

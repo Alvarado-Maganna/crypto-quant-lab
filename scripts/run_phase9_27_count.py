@@ -1,4 +1,4 @@
-"""Phase 9, idea 2-7: count of the months with a change, and nothing else (amendments 6 and 7).
+"""Phase 9, idea 2-7: count of the months with a change, and nothing else (amendments 6, 7 and 8).
 
     .venv\\Scripts\\python.exe -X utf8 scripts/run_phase9_27_count.py --expected-head <40-character hash>
 
@@ -25,15 +25,20 @@ from download_phase9_27 import DATA, read_tables  # noqa: E402
 from run_portfolio_bar import write_strict_json  # noqa: E402
 from src import weak_signal as ws  # noqa: E402
 
-OUT = REPO_ROOT / "experiments" / "phase-9-2-7-count"
+OUT = REPO_ROOT / "experiments" / "phase-9-2-7-count-2"                # the first one stopped before counting
 
 
 def work(tables: dict) -> ws.Result:
-    main, witness = {}, {}
+    main, witness, stops = {}, {}, []
     for fund in ws.FUNDS:
         events = {when: (float(d), float(s)) for when, d, s in tables[f"yahoo_events_{fund}"].itertuples()}
-        main[fund] = ws.from_tiingo(tables[f"tiingo_{fund}"], fund)
-        witness[fund] = ws.from_yahoo(tables[f"yahoo_{fund}"], events, fund)
+        for side, value in ((main, lambda: ws.from_tiingo(tables[f"tiingo_{fund}"], fund)), (witness, lambda: ws.from_yahoo(tables[f"yahoo_{fund}"], events, fund))):
+            try:
+                side[fund] = value()
+            except ws.DataStopped as error:
+                stops.append(str(error))
+    if stops:                                                            # all of them, so one count shows every problem
+        raise ws.DataStopped("; ".join(stops))
     return ws.run(pd.DataFrame(main), pd.DataFrame(witness))
 
 
@@ -57,7 +62,7 @@ def main(argv=None) -> int:
     if stopped:
         print(f"stopped: {ascii(stopped)}")
         return 1
-    print(f"months with a change, of {result['months']}: Tiingo {result['main']}, Yahoo {result['witness']}; {result['outcome']}")
+    print(f"months with a change, of {result['months']}: Tiingo {' or '.join(map(str, result['main']))}, Yahoo {' or '.join(map(str, result['witness']))}; {result['outcome']}")
     print(f"monthly returns that differ by more than {100 * ws.RETURN_TOL:g} points: {result['months_that_differ']} of {result['months_compared']}")
     return 0
 

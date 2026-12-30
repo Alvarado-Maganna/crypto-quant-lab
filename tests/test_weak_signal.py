@@ -1,5 +1,6 @@
 """Tests of the signal, the download and the count of 2-7. Invented data only; nothing here uses the network."""
 
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -59,25 +60,30 @@ def yahoo_side(table):
 
 def test_the_numbers_of_the_note():
     assert len(ws.FUNDS) == 16 and list(ws.FUNDS) == sorted(ws.FUNDS) and (ws.LOOK, ws.PARTS, ws.PICKS) == (54, 36, 5)
-    assert (str(ws.BASE), str(ws.FIRST_DECISION), str(ws.LAST_DECISION), str(ws.FIRST_GRADED)) == ("1996-03", "2000-09", "2025-10", "2003-09")
+    assert (str(ws.BASE), str(ws.FIRST_DECISION), str(ws.LAST_DECISION), str(ws.FIRST_GRADED)) == ("1996-04", "2000-10", "2025-10", "2003-09")
     assert (ws.LATE_CLOSE, ws.RETURN_TOL, ws.MAX_DIFFERENT, ws.MIN_CHANGES) == (3, 0.005, 0.05, 30)
-    assert ws.BASE + ws.LOOK == ws.FIRST_DECISION and ws.FIRST_DECISION + ws.PARTS == ws.FIRST_GRADED
+    assert ws.BASE + ws.LOOK == ws.FIRST_DECISION and ws.FIRST_DECISION + ws.PARTS == ws.FIRST_GRADED + 1
 
 
 def test_the_signal_by_a_slow_second_way():
     v = values()
-    position, before, n = ws.held(v), set(), 0
+    position, sets = ws.held(v), []
     assert len(position) == 267 and str(position.index[-1]) == "2025-11"
     for m in position.index:
         now = set()
         for back in range(1, 37):                                                # the parts bought in m - 35 to m
             d = m - back
+            if d < month("2000-10"):                                             # the first part is not known
+                continue
             past = {f: v.loc[d, f] / v.loc[d - 54, f] for f in ws.FUNDS}
             now |= set(sorted(past, key=lambda f: (past[f], f))[:5])
         assert now == set(position.columns[position.loc[m]])
-        n += now != before
-        before = now
-    assert n == ws.changes(position) and 5 < n < 267
+        sets.append(now)
+    seen = set()
+    for first in itertools.combinations(ws.FUNDS, 5):                            # with every first part that could be
+        real = [sets[0] | set(first)] + sets[1:]
+        seen.add(1 + sum(a != b for a, b in zip(real, real[1:])))
+    assert ws.changes(position) == (min(seen), max(seen)) and max(seen) == min(seen) + 1 and 5 < min(seen) < 267
 
 
 def test_the_signal_does_not_know_the_future():
@@ -91,11 +97,24 @@ def test_the_signal_does_not_know_the_future():
 def test_ties_and_the_first_month():
     flat = pd.DataFrame(1.0, index=MONTHS, columns=list(ws.FUNDS))
     p = ws.held(flat)
-    assert list(p.columns[p.iloc[0]]) == ["EWA", "EWC", "EWD", "EWG", "EWH"] and ws.changes(p) == 1
+    assert list(p.columns[p.iloc[0]]) == ["EWA", "EWC", "EWD", "EWG", "EWH"] and ws.changes(p) == (1, 2)
     with pytest.raises(ws.DataStopped):
         ws.held(flat[sorted(flat.columns, reverse=True)])
     with pytest.raises(ws.DataStopped):
         ws.held(flat.iloc[1:])
+
+
+def test_the_second_month_is_never_counted_and_the_third_is():
+    p = pd.DataFrame(False, index=pd.period_range("2003-09", "2025-11", freq="M"), columns=list(ws.FUNDS))
+    p["EWA"] = True
+    for first, want in (("2003-10", (1, 2)), ("2003-11", (2, 3)), ("2025-11", (2, 3))):
+        q = p.copy()
+        q.loc[first:, "SPY"] = True
+        assert ws.changes(q) == want
+
+
+def test_the_first_count_is_not_written_over():
+    assert rc.OUT.name == "phase-9-2-7-count-2"
 
 
 def test_a_part_lives_36_months():
@@ -108,7 +127,7 @@ def test_a_part_lives_36_months():
 @pytest.mark.parametrize("seed", [1, 2])
 def test_dividends_and_splits_give_the_total_value_in_both_sources(seed):
     table, total = fund_table(seed)
-    ends = total.groupby(total.index.tz_localize(None).to_period("M")).last().loc[:ws.LAST_DECISION]
+    ends = total.groupby(total.index.tz_localize(None).to_period("M")).last().loc[ws.BASE:ws.LAST_DECISION]
     want = (ends / ends.iloc[0]).to_numpy()
     a = ws.from_tiingo(table, "X")
     b = ws.from_yahoo(*yahoo_side(table), "X")
@@ -129,8 +148,9 @@ def test_the_last_close_of_a_month():
     assert ratio == pytest.approx(table["close"][ends[-4]] / table["close"][ends[-1]]) and ratio != 1
     with pytest.raises(ws.DataStopped, match="2005-06"):
         ws.from_tiingo(table.drop(ends[-4:]), "X")
-    with pytest.raises(ws.DataStopped, match="1996-03"):
-        ws.from_tiingo(table[table.index >= "1996-04-01"], "X")
+    with pytest.raises(ws.DataStopped, match="of 1996-04, 1996-05$"):
+        ws.from_tiingo(table[table.index >= "1996-06-03"], "X")
+    assert ws.from_tiingo(table[table.index >= "1996-04-01"], "X").index[0] == month("1996-04")  # as the main source came
     broken = table.copy()
     broken.loc[ends[-1], "close"] = np.nan                                       # it is not a close: the one before is used
     assert np.isfinite(ws.from_tiingo(broken, "X")["2005-06"])
@@ -146,16 +166,17 @@ def test_the_last_close_of_a_month():
 
 
 def test_the_outcomes():
-    assert ws.outcome(29, 12, 0.0) == "not evaluable" and ws.outcome(30, 55, 0.05) == "30 or more"
-    assert ws.outcome(30, 29, 0.0) == ws.outcome(29, 30, 0.0) == "whole audit first: the sources are on both sides of 30"
-    assert ws.outcome(9, 9, 0.051) == ws.outcome(50, 50, 0.051) == "whole audit first: the sources differ too much"
+    assert ws.outcome((28, 29), (12, 13), 0.0) == "not evaluable" and ws.outcome((30, 31), (55, 56), 0.05) == "30 or more"
+    for a, b in (((30, 31), (28, 29)), ((28, 29), (30, 31)), ((29, 30), (29, 30)), ((29, 30), (12, 13)), ((40, 41), (29, 30))):
+        assert ws.outcome(a, b, 0.0) == "whole audit first: the numbers are on both sides of 30"
+    assert ws.outcome((9, 10), (9, 10), 0.051) == ws.outcome((50, 51), (50, 51), 0.051) == "whole audit first: the sources differ too much"
 
 
 def test_both_sources_are_counted_and_compared():
     v = values()
     same = ws.run(v, v)
     assert same.main == same.witness == ws.changes(ws.held(v)) and same.months_that_differ == same.funds_with_a_difference == 0
-    assert (same.first_month, same.last_month, same.months, same.months_compared) == ("2003-09", "2025-11", 267, 355 * 16)
+    assert (same.first_month, same.last_month, same.months, same.months_compared) == ("2003-09", "2025-11", 267, 354 * 16)
     other = v.copy()
     other.loc["2004-05":, "EWJ"] *= 1.006                                        # one month of one fund, over half a point
     other.loc["2004-05":, "EWK"] *= 1.004                                        # under it
@@ -234,9 +255,9 @@ def test_the_download_and_the_count(net, tmp_path, capsys, monkeypatch):
     assert set(saved["count"]) == {"main", "witness", "outcome", "first_month", "last_month", "months", "months_that_differ", "months_compared", "funds_with_a_difference"}
     want = ws.changes(ws.held(pd.DataFrame({f: ws.from_tiingo(fund_table(i)[0], f) for i, f in enumerate(ws.FUNDS)})))
     c = saved["count"]
-    assert c["main"] == c["witness"] == want and c["months_that_differ"] == 0
-    assert capsys.readouterr().out == (f"months with a change, of 267: Tiingo {want}, Yahoo {want}; {c['outcome']}\n"
-                                       "monthly returns that differ by more than 0.5 points: 0 of 5680\n")
+    assert c["main"] == c["witness"] == list(want) and c["months_that_differ"] == 0
+    assert capsys.readouterr().out == (f"months with a change, of 267: Tiingo {want[0]} or {want[1]}, Yahoo {want[0]} or {want[1]}; {c['outcome']}\n"
+                                       "monthly returns that differ by more than 0.5 points: 0 of 5664\n")
     with pytest.raises(rpm.RunRefused):
         rc.main(HEAD)
     (dl.DATA / "yahoo_EWJ.csv").write_bytes(b"other")
@@ -296,8 +317,17 @@ def test_the_window_of_phase_8_is_still_the_default(net):
     assert net.asked[-1][1]["startDate"] == "2006-01-01"
 
 
+@pytest.mark.parametrize("funds", [("EWJ",), ("EWJ", "SPY")])
+def test_a_count_that_stops_says_every_month_that_is_missing(net, capsys, funds):
+    for kind in funds:
+        net.change[("prices", kind)] = lambda b: [r for r in b if not r["date"].startswith("2001-08")]
+    dl.main(["--launch", *HEAD])
+    assert rc.main(HEAD) == 1
+    assert "stopped: '" + "; ".join(f"Tiingo {f}: no close in the last 4 sessions of 2001-08" for f in funds) + "'" in capsys.readouterr().out
+
+
 def test_the_count_says_no_market_and_no_month(net, tmp_path):
     dl.main(["--launch", *HEAD])
     rc.main(HEAD)
     count = json.loads((tmp_path / "out" / "count.json").read_text())["count"]
-    assert not any(f in json.dumps(count) for f in ws.FUNDS) and [k for k, v in count.items() if isinstance(v, (list, dict))] == []
+    assert not any(f in json.dumps(count) for f in ws.FUNDS) and [k for k, v in count.items() if isinstance(v, (list, dict))] == ["main", "witness"]
