@@ -24,6 +24,7 @@ MAX_OPENS = 13                                                           # D2: 5
 RANGE_TOL = 0.01                                                         # D2, USD
 LISTED, GROSS = 0.005, 0.05                                              # D4: difference between the returns of the sources
 BIG_MOVE = 0.25                                                          # D5: return of a day in both sources
+TAKEN_MOVE = 0.05                                                        # D2: return taken from the other source, which nobody confirms
 PAYMENT_TOL = (0.001, 0.005)                                             # D5: USD, and share of the payment
 NAMES = ("Tiingo", "Yahoo")
 
@@ -62,6 +63,11 @@ def adjusted(table: pd.DataFrame, events: dict) -> pd.DataFrame:
     return pd.DataFrame({"close": close * factor, "open": row["open"].astype(float) * factor, "open_ok": ok, "gap": o / close.to_numpy()}, index=close.index)
 
 
+def _look_at_what_is_taken(ratio: float, what: str, report: Report) -> None:
+    if abs(ratio - 1) > TAKEN_MOVE:
+        report.gross.append(f"{what}, taken from the other source, moves over {100 * TAKEN_MOVE:g} points")
+
+
 def fill_closes(own: pd.DataFrame, other: pd.DataFrame, days: pd.DatetimeIndex, name: str, report: Report) -> pd.Series:
     """D2: a session without a close takes the return of that day of the other source. Never two in a row, nor over ``MAX_FILLED``."""
     close, theirs = own["close"].reindex(days), other["close"].reindex(days)
@@ -75,6 +81,7 @@ def fill_closes(own: pd.DataFrame, other: pd.DataFrame, days: pd.DatetimeIndex, 
         else:
             close.iloc[i] = close.iloc[i - 1] * theirs.iloc[i] / theirs.iloc[i - 1]
             report.filled.append(f"{name}: close of {iso(days[i])}")
+            _look_at_what_is_taken(theirs.iloc[i] / theirs.iloc[i - 1], f"{name}: close of {iso(days[i])}", report)
     return close
 
 
@@ -91,6 +98,7 @@ def fill_opens(own: pd.DataFrame, other: pd.DataFrame, close: pd.Series, when: p
         else:
             good[day] = close[day] * theirs[day]
             report.filled.append(f"{name}: open of {iso(day)}")
+            _look_at_what_is_taken(theirs[day], f"{name}: open of {iso(day)}", report)
     return good
 
 
@@ -102,9 +110,10 @@ def first_base(own: pd.Series, other_table: pd.DataFrame, other_events: dict, na
     if not len(before):
         report.stops.append(f"{name}: no source has the close of March 1996")
         return own
-    april = other[(other.index > march[-1]) & (other.index < pd.Timestamp("1996-05-01", tz="UTC"))].iloc[-1]
+    april = other[(other.index > march[-1]) & (other.index < pd.Timestamp("1996-05-01", tz="UTC"))]
     report.filled.append(f"{name}: close of March 1996")
-    return pd.concat([pd.Series({FIRST_BASE: own[ws.BASE] * before.iloc[-1] / april}), own])
+    _look_at_what_is_taken(april.iloc[0] / before.iloc[-1], f"{name}: close of March 1996", report)
+    return pd.concat([pd.Series({FIRST_BASE: own[ws.BASE] * before.iloc[-1] / april.iloc[-1]}), own])
 
 
 def own_base(table: pd.DataFrame, events: dict) -> float | None:
@@ -140,9 +149,16 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
     raw = {"Tiingo": (tiingo, events), "Yahoo": (yahoo, {d: (x, 1.0) for d, (x, _) in yahoo_events.items() if x})}
     counts = report.counts[fund] = {}
     for name, (table, _) in raw.items():
+        if not (table.index.is_unique and table.index.is_monotonic_increasing):
+            report.stops.append(f"{name} {fund}: the days are repeated or not in order")
+            return {}
+    for name, (table, _) in raw.items():
         odd = table.index[(table.index >= FIRST_CLOSE) & ~table.index.isin(days)]
         counts[f"rows on closed days, {name}"] = len(odd)
-        raw[name] = (table.drop(odd), raw[name][1])
+        table = table.drop(odd)
+        raw[name], prices = (table, raw[name][1]), table[["open", "high", "low", "close", "volume"]].astype(float)
+        counts[f"copied rows, {name}"] = int((prices == prices.shift()).all(axis=1).sum())
+        counts[f"closes out of their range, {name}"] = int(((prices["close"] < prices["low"] - RANGE_TOL) | (prices["close"] > prices["high"] + RANGE_TOL)).sum())
     try:
         both = {name: adjusted(*x) for name, x in raw.items()}
         months = {name: ws.month_values(x[0]["close"], x[1], f"{name} {fund}") for name, x in raw.items()}
@@ -158,15 +174,19 @@ def audit_fund(fund: str, tiingo: pd.DataFrame, yahoo: pd.DataFrame, yahoo_event
         base = own_base(*raw[name])
         value = (pd.concat([pd.Series({FIRST_BASE: base}), months[name]]) if base is not None
                  else first_base(months[name], *raw[other], label, report))
+        ends = pd.Series(days, index=days.tz_localize(None).to_period("M")).groupby(level=0).last().loc[:ws.LAST_DECISION]
+        value[ends.index] = close[ends].to_numpy()                       # D2: in the window, the end of a month is the close of its last session
         out[name] = (close, fill_opens(both[name], both[other], close, when, label, report), value)
     if len(report.stops) > before:
         return {}
     a, b = (out[name][0].pct_change().iloc[1:] for name in NAMES)
-    ga, gb = (np.log(out[name][1] / out[name][0].loc[when]) for name in NAMES)
+    ga, gb = (out[name][1] / out[name][0].loc[when] for name in NAMES)
     for what, far in (("day", (a - b).abs()), ("open", (ga - gb).abs())):
         counts[f"{what}s that differ"] = int((far > LISTED).sum())
         report.gross += [f"{fund}: {what} {iso(d)}, {100 * x:.1f} points" for d, x in far.items() if x > GROSS]
-    report.big_moves += [f"{fund}: {iso(d)}" for d in days[1:] if min(abs(a[d]), abs(b[d])) > BIG_MOVE]
+    common = both["Tiingo"].index.intersection(both["Yahoo"].index)      # D5: from the first close of the fund, not only in the window
+    moves = [both[name]["close"].loc[common].pct_change().abs() for name in NAMES]
+    report.big_moves += [f"{fund}: {iso(d)}" for d in common[1:] if min(moves[0][d], moves[1][d]) > BIG_MOVE]
     m = (out["Tiingo"][2].pct_change() - out["Yahoo"][2].pct_change()).iloc[1:].abs()
     counts["months that differ"] = int((m > LISTED).sum())
     counts["largest difference of a month, points"] = round(100 * float(m.max()), 1)

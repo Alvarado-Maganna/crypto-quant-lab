@@ -42,6 +42,7 @@ def rate_table(raw: bytes) -> pd.Series:
             raise vs.DataStopped(f"the ZIP of the Board has {len(names)} files of data, not one")
         with z.open(names[0]) as file:
             rate = vs.read_board(file, SERIES, LAST)
+    rate = rate[rate.index <= LAST.end_time.normalize()]                 # a second cut, as in 6-12
     if not rate.between(-1, 20).all():
         raise vs.DataStopped("a rate is not between -1 and 20 %")
     return rate

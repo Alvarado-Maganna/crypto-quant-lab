@@ -165,7 +165,7 @@ def read_board(file, series: str = BILLS, last: pd.Period = LAST_DECISION) -> pd
         elif event == "end" and tag == "Series":
             node.clear()
     if found != 1 or not out:
-        raise DataStopped(f"the series of the bills is {found} times in the file of the Board, with {len(out)} rates")
+        raise DataStopped(f"the series {series} is {found} times in the file of the Board, with {len(out)} rates")
     return pd.Series(list(out.values()), index=pd.to_datetime(list(out))).sort_index()
 
 

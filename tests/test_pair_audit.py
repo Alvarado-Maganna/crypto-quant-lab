@@ -125,6 +125,91 @@ def test_differences_are_counted_and_the_gross_ones_listed():
     assert [x.split(",")[0] for x in report.gross] == ["EWJ: month 1999-05", "EWJ: month 1999-06"]
 
 
+@pytest.mark.parametrize("day, factor", [("2000-06-01", 0.5), ("2011-03-01", 0.5), ("2011-03-01", 1.5), ("1997-02-03", 0.7)])
+def test_a_big_move_is_seen_from_the_first_close_up_and_down(day, factor):
+    t, y, e, _ = pair()
+    for x in (t, y):
+        x.loc[day:, ["open", "high", "low", "close"]] *= factor
+    _, report = audit(t, y, e)
+    assert report.big_moves == [f"EWJ: {day}"] and not report.passes
+
+
+def test_what_is_taken_and_moves_much_is_gross():
+    t, y, e, _ = pair()
+    y.loc[DAYS[100], ["open", "high", "low", "close"]] *= 1.2
+    _, report = audit(t.drop(DAYS[100]), y, e)
+    assert "Tiingo EWJ: close of 2004-01-23, taken from the other source, moves over 5 points" in report.gross
+    t, y, e, _ = pair()
+    t.loc[WHEN[7], "open"] = 0.0
+    y.loc[WHEN[7], "open"], y.loc[WHEN[7], "low"] = y["close"][WHEN[7]] * 0.94, y["close"][WHEN[7]] * 0.9
+    _, report = audit(t, y, e)
+    assert report.gross == [f"Tiingo EWJ: open of {WHEN[7]:%Y-%m-%d}, taken from the other source, moves over 5 points"]
+    t, y, e, _ = pair()
+    y.loc[y.index < "1996-04-01", ["open", "high", "low", "close"]] *= 1.3
+    _, report = audit(t, y, e)
+    assert "Tiingo EWJ: close of March 1996, taken from the other source, moves over 5 points" in report.gross
+
+
+def test_the_end_of_a_month_in_the_window_is_the_close_of_its_last_session():
+    t, y, e, _ = pair()
+    last = [d for d in DAYS if (d.year, d.month) == (2012, 5)][-1]
+    whole, _ = audit(t, y, e)
+    out, report = audit(t.drop(last), y, e)
+    assert np.allclose(out["Tiingo"][2], whole["Tiingo"][2]) and report.counts["EWJ"]["months that differ"] == 0
+
+
+def test_a_late_close_of_march_1996_and_an_early_one():
+    t, y, e, _ = pair()
+    march = [d for d in y.index if (d.year, d.month) == (1996, 3)]
+    assert audit(t, y.drop(march[-3:]), e)[1].stops == []
+    assert any("March 1996" in s for s in audit(t, y.drop(march[-4:]), e)[1].stops)
+
+
+def test_an_open_that_differs_much_is_gross_and_its_points_are_plain():
+    t, y, e, _ = pair()
+    for size, gross in ((0.0505, True), (0.0495, False)):
+        x = t.copy()
+        x.loc[WHEN[12], "open"] = (t["open"] / t["close"])[WHEN[12]] * t["close"][WHEN[12]] + size * t["close"][WHEN[12]]
+        x.loc[WHEN[12], "high"] = t["close"][WHEN[12]] * 1.2
+        assert [g.startswith(f"EWJ: open {WHEN[12]:%Y-%m-%d}, 5.") for g in audit(x, y, e)[1].gross] == [True] * gross
+
+
+def test_repeated_and_copied_rows():
+    t, y, e, _ = pair()
+    assert audit(pd.concat([t, t.iloc[[40]]]).sort_index(), y, e)[1].stops == ["Tiingo EWJ: the days are repeated or not in order"]
+    x = t.copy()
+    for i in (300, 301):
+        x.iloc[i, :5] = x.iloc[299, :5]
+    x.loc[x.index[500], "high"] = x["close"].iloc[500] - 0.5
+    c = audit(x, y, e)[1].counts["EWJ"]
+    assert c["copied rows, Tiingo"] == 2 and c["copied rows, Yahoo"] == 0 and c["closes out of their range, Tiingo"] == 1
+
+
+def test_a_dividend_of_a_closed_day_goes_to_the_next_session():
+    t, y, e, _ = pair()
+    closed = utc("2004-06-11")
+    t.loc[closed, "dividend"] = 0.5
+    y.loc[closed, "close"] = np.nan
+    e[closed] = (0.5, 1.0)
+    without, _ = audit(*pair()[:3])
+    out, report = audit(t, y, e)
+    for name in pa.NAMES:
+        ratio = (out[name][0].pct_change() - without[name][0].pct_change()).abs()
+        assert ratio.idxmax() == utc("2004-06-14") and ratio.max() > 0.001 and (ratio > 1e-9).sum() == 1
+
+
+def test_no_message_has_a_price():
+    t, y, e, _ = pair()
+    t.loc[DAYS[200], "close"] *= 1.07
+    t.loc[WHEN[3], "open"] = 0.0
+    x = t.drop(DAYS[300:310])
+    for table in (t, x):
+        _, report = audit(table, y, e)
+        text = " ".join(report.stops + report.gross + report.big_moves + report.filled)
+        near = [f"{v:.{n}f}" for v in (*t["close"][DAYS[195:205]], *y["close"][DAYS[195:205]], *t["close"][DAYS[298:312]]) for n in (1, 2, 3)]
+        assert text and not any(re.search(rf"(?<![\d.-]){re.escape(v)}(?!\d)", text) for v in near)
+
+
 def test_a_split_that_one_forgets_is_gross_once_and_not_a_big_move():
     t, y, e, _ = pair()
     y.loc["2011-03-01":, ["open", "high", "low", "close"]] /= 2
@@ -222,6 +307,25 @@ def test_the_whole_audit(lab, capsys):
     assert "It passes." in report and not any(x in report for x in shown) and "secret123" not in report
     with pytest.raises(rpm.RunRefused):
         ra.main(HEAD)
+
+
+def test_each_file_has_its_source(lab):
+    net, _, _ = lab
+    dl.main(["--launch", *HEAD])
+    tables, _ = dl.read_tables(dl.DATA)
+    tables["tiingo_EWJ"].loc[DAYS[500], "close"] *= 1.01
+    report, files = ra.work(tables, pd.Series(2.0, index=pd.date_range("2003-01-01", "2025-11-28", freq="B", tz="UTC")))
+    step = {s: files[f"{s}_closes.csv"]["EWJ"].pct_change().iloc[500] for s in ("tiingo", "yahoo")}
+    assert report.passes and step["tiingo"] - step["yahoo"] == pytest.approx(0.01, abs=1e-3)
+
+
+def test_the_tolerance_of_the_payments_and_the_years():
+    assert [pa.compare_payments({1: 1.0}, {1: x}) for x in (1.0049, 1.0051, 0.9951, 0.9949)] == [0, 1, 0, 1]
+    assert [pa.compare_payments({1: 0.1}, {1: x}) for x in (0.1009, 0.1011)] == [0, 1]
+    t, y, e, _ = pair()
+    t["dividend"] = 0.0
+    _, report = audit(t, y, {})
+    assert report.no_payment_years == [f"EWJ {year}" for year in range(1997, 2025)]
 
 
 def test_an_audit_that_stops_leaves_no_prices(lab, capsys):
