@@ -3,7 +3,7 @@
 Rules: ``experiments/phase-8-m1-audit-rules.md`` (A1 to A3) and its addenda 1 (B1, B3), 2 (D1) and 3 (E1).
 Nothing here prints, logs or writes a file.
 
-- **Dates.** Every request carries both dates, 2006-01-01 and 2025-11-30 (A2.1). Any row, dividend or split after the last
+- **Dates.** Every request carries both dates, 2006-01-01 and 2025-11-30 (A2.1); idea 2-7 of Phase 9 asks from an earlier ``start``. Any row, dividend or split after the last
   date raises ``LateData`` (A2.2). The dates of an answer are looked at before anything else in it (D1.2), so a late one is
   never hidden by another error.
 - **Key.** It travels only in the ``Authorization`` header, and only to Tiingo. No message contains it.
@@ -114,20 +114,20 @@ def _get(session, what: str, url: str, params: dict, headers: dict):
     return response
 
 
-def _tiingo_get(session, what, url, key):
-    params = {"startDate": iso(START), "endDate": iso(END), "format": "json"}
+def _tiingo_get(session, what, url, key, start=START):
+    params = {"startDate": iso(start), "endDate": iso(END), "format": "json"}
     return _get(session, what, url, params, {"Authorization": f"Token {key}"}).json()
 
 
 # --- checks on dates ----------------------------------------------------------------------------------
 
-def check_dates(what: str, index: pd.DatetimeIndex) -> None:
+def check_dates(what: str, index: pd.DatetimeIndex, start: pd.Timestamp = START) -> None:
     """Every date must be inside the window that was asked for."""
     if len(index) and index.max() > END:
         raise LateData(f"{what}: {int((index > END).sum())} date(s) after {iso(END)}")
     assert_no_holdout(index, require_dev=True)
-    if len(index) and index.min() < START:
-        raise FundsError(f"{what}: date(s) before {iso(START)}")
+    if len(index) and index.min() < start:
+        raise FundsError(f"{what}: date(s) before {iso(start)}")
 
 
 def _refuse_late(what: str, late: int, unreadable: int = 0) -> None:
@@ -179,7 +179,7 @@ def new_york_days(seconds) -> pd.DatetimeIndex:
 
 # --- Tiingo -------------------------------------------------------------------------------------------
 
-def parse_tiingo(rows: list) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:
+def parse_tiingo(rows: list, start: pd.Timestamp = START) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:
     """``(table, scaled, complete)``: raw rows with dividends and splits; ``scaled_adjusted_close``; and the days that count
     in B1, which need a valid adjusted close too (D1.1)."""
     if not isinstance(rows, list):
@@ -189,7 +189,7 @@ def parse_tiingo(rows: list) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]
     look_for_late_days("Tiingo rows", [r.get("date") if isinstance(r, dict) else None for r in rows])
     raw = pd.DataFrame(rows)
     index = _utc_days(raw["date"])
-    check_dates("Tiingo rows", index)
+    check_dates("Tiingo rows", index, start)
     names = {**{c: c for c in PRICES}, "volume": "volume", "divCash": "dividend", "splitFactor": "split"}
     table = pd.DataFrame({new: pd.to_numeric(raw[old]).to_numpy(dtype=float) for old, new in names.items()}, index=index)
     adjusted = pd.Series(pd.to_numeric(raw["adjClose"]).to_numpy(dtype=float), index=index)
@@ -199,9 +199,9 @@ def parse_tiingo(rows: list) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]
     return table, scaled, complete_days(table).intersection(scaled.dropna().index)
 
 
-def fetch_tiingo_prices(session, fund: str, key: str) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:
+def fetch_tiingo_prices(session, fund: str, key: str, start: pd.Timestamp = START) -> tuple[pd.DataFrame, pd.Series, pd.DatetimeIndex]:
     what = f"Tiingo prices {fund}"
-    return guarded(what, lambda: parse_tiingo(_tiingo_get(session, what, TIINGO_PRICES.format(fund=fund), key)))
+    return guarded(what, lambda: parse_tiingo(_tiingo_get(session, what, TIINGO_PRICES.format(fund=fund), key, start), start))
 
 
 def fetch_tiingo_meta(session, fund: str, key: str) -> dict:
@@ -235,19 +235,19 @@ def strip_yahoo(answer: dict) -> dict:
     }
 
 
-def parse_yahoo(clean: dict, fund: str) -> tuple[pd.DataFrame, dict]:
+def parse_yahoo(clean: dict, fund: str, start: pd.Timestamp = START) -> tuple[pd.DataFrame, dict]:
     """``(table, events)`` from the output of ``strip_yahoo``, in the units of today (Yahoo undoes nothing)."""
     if clean["symbol"].upper() != fund or clean["currency"] != "USD":
         raise FundsError("the symbol or the currency is not the expected one")
     index = new_york_days(clean["timestamp"])
-    check_dates("Yahoo rows", index)
+    check_dates("Yahoo rows", index, start)
     table = pd.DataFrame({c: pd.to_numeric(pd.Series(clean[c], dtype=object)).to_numpy(dtype=float)
                           for c in PRICES + ["volume"]}, index=index).sort_index(kind="stable")
     events: dict = {}
     for kind in ("dividends", "splits"):
         days = new_york_days([e[0] for e in clean[kind]]) if clean[kind] else []
         if len(days):
-            check_dates(f"Yahoo {kind}", days)
+            check_dates(f"Yahoo {kind}", days, start)
         for when, e in zip(days, clean[kind]):
             dividend, split = events.get(when, (0.0, 1.0))
             if kind == "dividends":
@@ -260,11 +260,11 @@ def parse_yahoo(clean: dict, fund: str) -> tuple[pd.DataFrame, dict]:
     return table, events
 
 
-def fetch_yahoo(session, fund: str) -> tuple[pd.DataFrame, dict, dict]:
+def fetch_yahoo(session, fund: str, start: pd.Timestamp = START) -> tuple[pd.DataFrame, dict, dict]:
     """``(table, events, facts)``. ``facts``: symbol, currency and ``other_events``, ``{kind: [dates]}`` (D1.5).
     The whole answer lives only in ``work``."""
     what = f"Yahoo {fund}"
-    params = {"period1": int(START.timestamp()), "period2": int(END.timestamp()), "interval": "1d",
+    params = {"period1": int(start.timestamp()), "period2": int(END.timestamp()), "interval": "1d",
               "events": "div,splits", "includePrePost": "false"}
 
     def work():
@@ -272,11 +272,11 @@ def fetch_yahoo(session, fund: str) -> tuple[pd.DataFrame, dict, dict]:
         look_for_late_seconds(what, answer)
         clean = strip_yahoo(answer)
         del answer
-        table, events = parse_yahoo(clean, fund)
+        table, events = parse_yahoo(clean, fund, start)
         other = {}
         for kind, seconds in clean["other"].items():
             days = new_york_days(seconds)
-            check_dates(f"{what}, other events", days)
+            check_dates(f"{what}, other events", days, start)
             other[kind] = sorted(iso(d) for d in days)
         return table, events, {"symbol": clean["symbol"], "currency": clean["currency"], "other_events": other}
     return guarded(what, work)
