@@ -88,3 +88,11 @@ Note on the limits of that door (`experiments/phase-9-short-design.md`, V3, V3b 
 Precision on V2 and V8 of the design: in the crisis worlds the timing of "value" loses between about 0.5 and 0.8 % a year, depending on the world. It passes less often than in the "fat" worlds when the mean is 0.3 or more, but not when it is 0. In 6 of the 8 crisis worlds it still passes more often than a random signal.
 
 `run.json` does not record SciPy. The environment had SciPy 1.18.1 when the run was reviewed, on the same day.
+
+## Note of 2026-12-29: what the sealed list changes here
+
+The owner raised the limit for luck of the open door from 10 to 15 % (`phase-9-amendment-5.md`). Of the four ideas that he had chosen, 6-12 and 2-7 run, in that order, and 2-3 and 2-4 wait (`phase-9-sealed-list.md`).
+
+The two pending points of `src/basket_grade.py` (decision 6) do not touch 2-7: its later window does not start in its first graded month, and its basket has equal weights. They stay pending for 1-2. What both cards need before they are sealed is that the code receives the percentile of 99.
+
+From this commit on, this note is in the group `append_only` of `sealed-files.json`: dated notes are added and old lines are not changed.
