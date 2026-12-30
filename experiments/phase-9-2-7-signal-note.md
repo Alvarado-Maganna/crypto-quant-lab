@@ -1,6 +1,6 @@
 # Phase 9, idea 2-7: how its signal is worked out and counted
 
-Dated 2026-12-30. It closes what `phase-9-sealed-list.md` leaves open for the signal of 2-7. Written before any price of its 16 funds was opened for this idea and before the signal was worked out. (SPY was already used in experiment 39, from 2006.) **Nothing of this note changes once it is reviewed, approved and committed.** It is not a yes for a download, a count or a run.
+Dated 2026-12-30; corrected the same day after its first review (`review-phase-9-2-7-count-f9.md`). It closes what `phase-9-sealed-list.md` leaves open for the signal of 2-7. Written before any price of its 16 funds was opened for this idea and before the signal was worked out. (SPY was already used in experiment 39, from 2006.) **Nothing of this note changes once it is reviewed, approved and committed.** It is not a yes for a download, a count or a run.
 
 The rule is the one of the sealed list. No result and no number of changes was looked at, and the study was not opened.
 
@@ -9,6 +9,7 @@ The rule is the one of the sealed list. No result and no number of changes was l
 - **Funds:** EWA, EWC, EWD, EWG, EWH, EWI, EWJ, EWK, EWL, EWN, EWO, EWP, EWQ, EWS, EWU and SPY.
 - **Main source, Tiingo;** witness, **Yahoo.** They are those of the audit of Phase 8 (`phase-8-m1-audit-rules.md`, A1), chosen there by completeness and adjustment and never by a return. The requests are the same code (`src/data/funds.py`), from 1996-03-01 and not from 2006-01-01.
 - **Every request states both dates,** the last one 2025-11-30. A row, a dividend or a split after that day stops the program and nothing is saved. Yahoo adds the current price of the fund to every answer: see amendment 7, G2.
+- **An incomplete answer is not saved** (B1 of `phase-8-m1-audit-rules-addendum-1.md`): a table with a valid close in fewer than 95 % of the sessions since 1996-03-12, or a source without any dividend of a fund, is a technical failure. In Phase 8 the four prices of the day were asked for; here only the close, because the count uses nothing else.
 - There is one download. It may be repeated only if it fails before saving. `data/` keeps the rows, never in Git, with the sha256 of each file.
 
 ## W2. Value of a fund at the end of a month
@@ -32,14 +33,17 @@ The whole audit of Phase 8 took about half a day for seven funds. Here it would 
 1. The count is done **twice**, once with each source.
 2. A monthly return that differs by more than 0.5 percentage points between the two sources is counted. If they are more than 5 % of the months of the 16 funds, the sources differ too much. Both numbers were fixed without opening a price; they are a judgement, not a measurement.
 
+**The rows are read from top to bottom, and the first that is met decides.**
+
 | What comes out | What is done |
 |---|---|
+| The count stops, because the saved data are not as W2 says | It decides nothing: the whole audit comes first |
 | The sources differ too much | It decides nothing: the whole audit comes first |
 | One count is under 30 and the other is not | It decides nothing: the whole audit comes first |
 | Both under 30 | **"Not evaluable".** 2-7 does not run |
 | Both 30 or more | It goes on: whole audit, study, card, seal, and the count again with the audited prices |
 
-**What this check cannot see:** an error that both sources share, and one that is small in each month. If both counts were 28 or 29, such an error could change the outcome, and it would still be "not evaluable": that is decided now.
+**What this check cannot see:** an error that both sources share, one that is small in each month, and a large one in a few months of one source, such as a split that is missing. Against the last two there is only the count with the other source. If both counts were 28 or 29, such an error could change the outcome, and it would still be "not evaluable": that is decided now.
 
 ## W5. What is shown
 

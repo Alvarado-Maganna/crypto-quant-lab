@@ -1,14 +1,14 @@
 # Phase 9 plan, amendment 7
 
-Dated 2026-12-30, after the outcome of 6-12 (`phase-9-6-12-count/outcome.md`) and before any price of 2-7 was opened. Decided by the owner. It opens no data and adds no trial. It changes amendment 6 only in what it says here.
+Dated 2026-12-30; corrected the same day after its first review. Written after the outcome of 6-12 (`phase-9-6-12-count/outcome.md`) and before any price of 2-7 was opened. Decided by the owner. It opens no data and adds no trial. It changes amendment 6 only in what it says here.
 
 ## G1. For the count of 2-7, the whole audit may come later
 
-F1, point 3, of amendment 6 asks for the audit of the data of the signal before the count. In 2-7 the data of the signal are the prices of the 16 markets that it buys, so the whole audit would come first. **For the count before the card, and only for it, the light check of the note of the signal is enough** (`phase-9-2-7-signal-note.md`, W4): two sources, one count with each, and four outcomes fixed before.
+F1, point 3, of amendment 6 asks for the audit of the data of the signal before the count. In 2-7 the data of the signal are the prices of the 16 markets that it buys, so the whole audit would come first. **For the count before the card, and only for it, the light check of the note of the signal is enough** (`phase-9-2-7-signal-note.md`, W4): two sources, one count with each, and the outcomes fixed before in its table, which is read from top to bottom: the first row that is met decides.
 
+- **Any other outcome, or a count that stops:** the count decides nothing and the whole audit comes first.
 - **Both under 30:** "not evaluable", as F1 says. The whole audit is not done.
 - **Both 30 or more:** the whole audit of the prices, **with its rules written and reviewed before,** comes before the card. The count is done again after the seal, with the audited prices. If it changes, both numbers are shown and the last one decides: under 30, it does not run. This takes the place of "with the same files" and of "everything stops" in F1, only for changes that come from the audit; for any other cause F1 stays.
-- **Any other outcome:** the count decides nothing and the whole audit comes first.
 
 **Why.** The audit of seven funds took about half a day in Phase 8. In worlds with invented data, 2-7 reaches the 30 months only about half of the time in the worst case (`phase-9-sealed-list.md`). The owner asked, after 6-12, to look first at whether an idea can be graded.
 

@@ -250,7 +250,11 @@ def test_the_download_and_the_count(net, tmp_path, capsys, monkeypatch):
     (("prices", "SPY"), lambda b: [b[0] | {"date": "1996-02-29T00:00:00.000Z"}] + b),
     (("card", "EWK"), lambda b: b | {"ticker": "OTHER"}),
     (("yahoo", "EWU"), lambda b: {"chart": {"result": [b["chart"]["result"][0] | {"meta": {"symbol": "EWU", "currency": "GBP"}}]}}),
-    (("prices", "EWA"), lambda b: [])])
+    (("prices", "EWA"), lambda b: []),
+    (("prices", "EWJ"), lambda b: b[-300:]),
+    (("prices", "EWJ"), lambda b: [r | {"close": 0.0} if i % 19 == 0 else r for i, r in enumerate(b)]),
+    (("prices", "EWJ"), lambda b: [r | {"divCash": 0.0} for r in b]),
+    (("yahoo", "EWJ"), lambda b: {"chart": {"result": [b["chart"]["result"][0] | {"events": {}}]}})])
 def test_a_bad_answer_saves_nothing(net, capsys, where, change):
     if where[0] == "card":
         real = net.get
@@ -259,6 +263,31 @@ def test_a_bad_answer_saves_nothing(net, capsys, where, change):
     assert dl.main(["--launch", *HEAD]) == 1
     out = capsys.readouterr().out
     assert "nothing was saved" in out and str(LATE_PRICE) not in out and not dl.DATA.exists()
+
+
+def test_an_incomplete_answer_says_everything_that_is_missing(net, capsys):
+    net.change[("prices", "EWJ")] = lambda b: [r | {"divCash": 0.0} for r in b[-300:]]
+    net.change[("yahoo", "SPY")] = lambda b: {"chart": {"result": [b["chart"]["result"][0] | {"events": {}}]}}
+    assert dl.main(["--launch", *HEAD]) == 1 and len(net.asked) == 48 and not dl.DATA.exists()
+    assert ("incomplete answer: Tiingo EWJ: few sessions (300 of 7483); Tiingo EWJ: no dividend (0 of 1); Yahoo SPY: no dividend (0 of 1)"
+            in capsys.readouterr().out)
+    net.change = {("prices", "EWJ"): lambda b: [r | {"close": 0.0} if i % 21 == 0 else r for i, r in enumerate(b)]}
+    assert dl.main(["--launch", *HEAD]) == 0                                     # 4.8 % without a close is enough, and it can be launched again
+
+
+def test_a_disk_that_fails_leaves_nothing(net, monkeypatch):
+    real, n = Path.write_bytes, []
+
+    def fail(self, raw):
+        n.append(self)
+        assert ".partial" in str(self.parent)
+        if len(n) == 20:
+            raise OSError("full")
+        return real(self, raw)
+    monkeypatch.setattr(Path, "write_bytes", fail)
+    with pytest.raises(OSError):
+        dl.main(["--launch", *HEAD])
+    assert not dl.DATA.exists() and list(dl.DATA.parent.iterdir()) == []
 
 
 def test_the_window_of_phase_8_is_still_the_default(net):
