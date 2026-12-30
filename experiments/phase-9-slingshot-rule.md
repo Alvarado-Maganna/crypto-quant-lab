@@ -1,6 +1,6 @@
 # Phase 9: the slingshot, frozen rule and exam
 
-Version 2, written on 2026-12-29 after the review of version 1 (commit `6b5e4f1587a99ca809dbd7ec56fd73571de72a7c`, review in `review-phase-9-slingshot-f9.md`), with no real price seen in between. **Frozen before the prices of ideas 2-3 and 2-7 are opened**, because they share funds with this one. What changed is in section 6. An idea of the owner; words and code by a language model. It is **not** in the sealed list of Phase 9 and **does not run in this phase**: its run needs a later plan, its data audit, its card and a yes of the owner. This file gives no permission.
+Version 3, written on 2026-12-29. Version 1 is commit `6b5e4f1587a99ca809dbd7ec56fd73571de72a7c` and version 2 is `4114c6b70e2223f2870ace52b55eb8e631e05ba6`; their reviews are `review-phase-9-slingshot-f9.md` and `review-phase-9-slingshot-2-f9.md`. No real price of these funds was seen in between. **Frozen before the prices of idea 2-7 are opened**: it runs in this phase and shares fifteen countries with this rule. Idea 2-3, which shares the nine sectors, waits; its prices are not opened before this either. What changed is in section 6. An idea of the owner; words and code by a language model. It is **not** in the sealed list of Phase 9 and **does not run in this phase**: its run needs a later plan, its data audit, its card and a yes of the owner. This file gives no permission.
 Code of the rule and the exam: `src/slingshot.py`. Study of the exam, with invented markets: `phase-9-slingshot-design.md`.
 
 ## 1. Hypothesis *[owner]*
@@ -56,12 +56,12 @@ A part is a quarter of the ticket. A market moves one step per decision, except 
 - **Only quiet:** on that day it had not fallen. If a market is in both, it counts as fallen.
 
 The groups do not depend on what the account holds. Return of a market = from the open after the decision to the open after the next one, minus cash, divided by V / √12, with the V of that decision. Gap of the month = mean of the first group minus mean of the second. The gaps are averaged with the weight 1 / (1 / markets in the first + 1 / markets in the second), and t is that average over its own error (`twin`). The error lets the gaps of 6 months go together (Newey and West), because a crisis that hits some markets harder lasts for months. What moves all the markets alike cancels out. The 12 decisions count even if the market crashes in between. The 60 months below are months, not separate falls: a few long ones can fill them.
-**Passed** if t is above the line (1.645, or the harder one that S4 of the design chooses) and there are **60 months or more** with the two groups. With fewer it is "cannot be judged".
+**Passed** if t is above the line (1.645, or the harder one that S4 of the design chooses; whoever runs `twin` gives it that line, because the code uses 1.645 if nobody does) and there are **60 months or more** with the two groups. With fewer it is "cannot be judged".
 
 **4.2. The two things of the owner** (2026-12-28, 23:31). "The idea holds" needs both: the exam of 4.1, and a Sharpe ratio after costs above that of the same funds always held (PF7.1), with tickets of 1 / funds alive. The second one alone proves little: it happens in about half to two thirds of the invented worlds with long crises and no slingshot.
 
 **4.3. Practice.** Paper needs the open door of the protocol (section 14) **and** the exam. The exam is one more lock on that door; it opens nothing by itself. **Today that door does not cover this rule** (OD1): it holds quarters of a ticket, and its funds are born and close. Before the card, a version of the protocol must cover both, with its measurement and its yes of the owner. Until then the rule cannot go to paper, whatever its result.
-Random timing proposed for that version (`percentile` in `src/slingshot_bar.py`): when a shift leaves weight on a fund that did not live that month, it goes to the living funds that the shifted account holds, in proportion; without any, to cash. Leaving it always in cash made the test too easy: rules without skill passed 17 to 25 % of the time instead of 5 %.
+Random timing proposed for that version (`percentile` in `src/slingshot_bar.py`): when a shift leaves weight on a fund that did not live that month, it goes to the living funds that the shifted account holds, in proportion; without any, to cash. Leaving it always in cash made the test too easy: rules without skill passed 17 to 25 % of the time instead of 5 %. With this one, in invented worlds, they pass 5 to 6 %, and 6 to 9 % if they hold few funds at a time (second review); the version of the protocol must measure those too. Costs move with the table and do not change when weight is shared out.
 No label of PF9 is possible: this rule comes from no study, so it has no dated later window (PF0).
 
 **4.4. "The deeper, the better"** is reported (`deeper`) and **decides nothing**. In invented worlds where it is true, that number comes out with the wrong sign most of the time: a longer fall also takes longer to wake up, and it wakes up after the exam has stopped looking. So today this part of the hypothesis cannot be judged.
@@ -87,5 +87,7 @@ If the exam is not passed, it means that this exam did not see a slingshot in th
 2. **Random timing** (4.3), and the plain statement that the open door does not cover this rule yet.
 3. **Study:** a world in which the same markets are hit harder in every crisis.
 4. **Clearer words:** weeks, ties, funds that stop, funds left out.
+
+From version 2 to version 3 only words and tests changed: neither the rule, nor the exam, nor a number, nor the code.
 
 **Ideas for later, each one a new trial:** decide every week; more money when it breaks up; companies whose directors buy; coins, only forward and on paper.

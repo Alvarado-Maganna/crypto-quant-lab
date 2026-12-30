@@ -223,6 +223,8 @@ def test_the_funds_are_those_of_the_inventory():
 
 
 def test_the_funds():
+    assert " ".join(sl.FUNDS) == ("EWA EWC EWD EWG EWH EWI EWJ EWK EWL EWM EWN EWO EWP EWQ EWS EWU EWW XLB XLE XLF XLI XLK XLP XLU XLV XLY EWY EWT EWZ EZA FXI RSX "
+                                  "ECH EPI EIS TUR THD IDX COLO EPU EIRL EPOL ENZL EPHE NORW GREK EDEN EFNL PGAL")
     assert len(sl.FUNDS) == 49 and [k for k, v in sl.FUNDS.items() if v[1]] == ["RSX", "PGAL"]
     assert sum(k.startswith("XL") for k in sl.FUNDS) == 9
     assert (sl.PAST, sl.FELL, sl.QUIET, sl.CALMS, sl.STOPPED, sl.STOPPED_MIN, sl.PATIENCE, sl.TWIN) == (156, 1.0, 0.5, (13, 26, 39, 52), 0.25, 4, 260, 26)

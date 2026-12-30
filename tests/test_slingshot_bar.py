@@ -41,6 +41,18 @@ def test_the_numbers_of_the_design():
     assert (sb.VOL, sb.RHO, sb.CASH, sb.MOOD, sb.DOF, sb.CRISES) == (0.18, 0.7, 0.02, 0.97, 5, {"long": (26, -0.72), "short": (6, -2.60)})
 
 
+def test_every_case_of_the_design_in_its_place():
+    """The whole list, written again: its order is part of the seed, and without the hardest world the line could be softer."""
+    def null(kinds, crisis):
+        return [(k, c, m, 0.0, False) for k in kinds for c in crisis for m in (0.0, 0.3, 0.6, 0.9, 1.2)]
+    want = null(("equal", "vols", "unequal", "loads", "own"), ("none", "long")) + null(("uneven",), ("long",))
+    want += [("equal", c, 0.3, p, d) for c in ("none", "long") for p in (0.1, 0.2, 0.4) for d in (True, False)]
+    want += [("unequal", "long", 0.3, p, True) for p in (0.1, 0.2, 0.4)]
+    want += null(("equal", "loads", "uneven"), ("short",)) + [("equal", "short", 0.3, p, True) for p in (0.1, 0.2, 0.4)]
+    want += null(("always",), ("long", "short")) + [("always", "long", 0.3, p, True) for p in (0.1, 0.2, 0.4)]
+    assert [(c["kind"], c["crisis"], c["mean"], c["push"], c["deeper"]) for c in sb.cells()] == want
+
+
 def test_the_lives_are_those_of_the_funds():
     first, last, t = sb.lives()
     names = list(sl.FUNDS)
@@ -249,7 +261,10 @@ def test_in_always_the_same_markets_are_hit_and_paid(monkeypatch):
     d = np.expm1(np.diff(x, axis=1)).reshape(500, K, -1)[:, :26]
     hit, f = np.linspace(0, 2, K)[:26], sb.crisis_share(26)
     bad, calm = d[:, :, 1000:1199].mean(axis=(0, 2)) * 52 - 0.02, d[:, :, 500:999].mean(axis=(0, 2)) * 52 - 0.02
-    assert len(seen) == 1 and np.polyfit(hit, bad, 1)[0] == pytest.approx(-0.72, abs=0.05)
+    size = [np.median(np.diff(x, axis=1)[:, i:i + 199].std(axis=1)) for i in (1000, 700)]
+    assert size[0] > 1.35 * size[1]                                             # more nervous too
+    assert len(seen) == 1 and seen[0].shape == (500, 1, K)                       # one draw per market and per world
+    assert np.polyfit(hit, bad, 1)[0] == pytest.approx(-0.72, abs=0.05)
     assert np.polyfit(hit, calm, 1)[0] == pytest.approx(0.72 * f / (1 - f), abs=0.02)      # the same long-run mean for all
 
 
@@ -340,6 +355,12 @@ def test_each_condition_of_the_door_counts(monkeypatch):
     assert g["door"][0] and g["wins"][0] and lines == [(0.5, 40)] and g["changes"][0] == 131
     assert np.array_equal(costs_seen[0][1], sb.costs(p)) and costs_seen[0][1].max() == pytest.approx(0.0034)
     assert g["always"][0] == pytest.approx(tb.sharpe((r[:, :, 0] - np.eye(1, t) * 0.0034))[0] * math.sqrt(13))
+    lives, two = [], np.concatenate([base, base]) > 0                            # the second of two worlds is asked with its own lives
+    two[1, 200:] = False
+    monkeypatch.setattr(sb, "percentile", lambda r, p, cost, own, alive: lives.append(alive) or np.full(len(r), 96.0))
+    pair = np.concatenate([np.where(p == 1, 0.02, 0.05) + wave, r])
+    assert sb.grade(pair, np.concatenate([p, p]), np.concatenate([base, base]), two)["door"].tolist() == [False, True]
+    assert len(lives) == 1 and np.array_equal(lives[0], two[1:])
     monkeypatch.setattr(sb, "percentile", lambda r, *a: np.full(len(r), 94.9))
     assert not sb.grade(r, p, base, base > 0)["door"][0]
     monkeypatch.setattr(sb, "percentile", lambda r, *a: np.full(len(r), 96.0))

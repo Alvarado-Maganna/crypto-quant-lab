@@ -1,11 +1,11 @@
 # Phase 9: can the exam of the slingshot be fooled, and does it see a real one? (synthetic data only)
 
-Version 2, written on 2026-12-29 after the review of version 1 and before its run. **0 trials** (protocol 5.1): invented markets, no real price, no verdict on any strategy, no evidence of an edge. It gives no permission to run anything on real data.
+Version 3, written on 2026-12-29 after two reviews and before its run. The code is that of version 2, already reviewed. **0 trials** (protocol 5.1): invented markets, no real price, no verdict on any strategy, no evidence of an edge. It gives no permission to run anything on real data.
 Rule and exam: `phase-9-slingshot-rule.md` and `src/slingshot.py`. Study: `src/slingshot_bar.py`; runner: `scripts/run_slingshot_bar.py`; tests: `tests/test_slingshot.py`, `tests/test_slingshot_bar.py`.
 
 ## S1. Question
 
-Without any slingshot, the open door lets this rule through far too often in worlds with crises: leaving when a floor breaks avoids a piece of a long crisis. So the rule has an exam of its own idea, fallen and quiet against only quiet. Two numbers are needed (C41): how often it passes when there is no slingshot, and how often when there is one.
+Without any slingshot, the open door lets this rule through far too often in worlds with crises: leaving when a floor breaks avoids a piece of a long crisis. So the rule has an exam of its own idea, fallen and quiet against only quiet. Two numbers are needed: how often it passes when there is no slingshot, and how often when there is one.
 
 ## S2. Markets
 
@@ -31,10 +31,10 @@ The rule decides every 4 weeks and trades at that close, with 0.34 % per side on
 
 ## S4. The decision, written before the run
 
-1. The line of the exam is the first of **1.645, 1.960 and 2.326** (5, 2.5 and 1 %) whose worst case without a slingshot has an upper end of the 95 % interval (Wilson) of **10 % or less**, over all the worlds. It is the limit that the owner chose on 2026-12-28 for the rules that buy what fell (`phase-9-fallen-design.md`, in the branch of the list). The 15 % that he chose on 2026-12-29 is for the open door of the four ideas of the list, and is not used here.
+1. The line of the exam is the first of **1.645, 1.960 and 2.326** (5, 2.5 and 1 %) whose worst case without a slingshot has an upper end of the 95 % interval (Wilson) of **10 % or less**, over all the worlds. It is the limit that the owner chose on 2026-12-28 for the rules that buy what fell (`phase-9-fallen-design.md`). On 2026-12-29 he raised it to 15 % for the open door of the four ideas of the list (`phase-9-amendment-5.md`; both files are in `main`). **It is not used here, and that choice very probably decides the line:** with 15 % the pilot would leave 1.645 (worst upper end, 14.7); with 10 % it goes to 1.960 or 2.326. The owner keeps 10 % for this exam, after seeing those figures and before the run.
 2. If none does, the slingshot does not run with this exam. It waits, with its history unspent.
 3. The good worlds decide nothing. Nothing of the rule changes for any result.
-4. The line needs no real price, so this run may end after the prices of 2-3 are opened. What must be in Git before that is this text, the rule and the code.
+4. The line needs no real price, so this run may end after the prices of 2-7 are opened. What must be in Git before that is this text, the rule and the code.
 
 ## S5. Size
 
@@ -68,7 +68,7 @@ Everything below is outside the repository, with other seeds and not reviewed.
    | `always`, long crises | 46 | 38 | 29 | 66 | 28 |
    | `unequal`, long crises | 10 | 7 | 5 | 63 | 5 |
 
-   So the line will most likely be 1.960 or 2.326, and it may be close: in the pilot the worst upper end at 1.960 is 10.7. The run decides, with S4 as it is.
+   So the line will most likely be 1.960 or 2.326, and it may be close: in the pilot the worst upper end at 1.960 is 10.7. The second review ran the mean of 0.9 with other seeds and 10,000 worlds: 8.7 (9.3) at 1.960. The run decides, with S4 as it is.
    In the worlds where a deeper fall does give more, `deeper` came out above 0 in 20 to 35 % of them in `equal`, 6 to 10 % in `unequal` and 32 to 51 % in `always`.
    Without a slingshot, 60 months with the two groups are there in 74 to 100 % of the worlds.
 8. **Known and kept:** S4 asks the 10 % of the exam alone. Asking it only of "exam and open door", which is what opens paper, would leave the line at 1.645. That was seen after the pilot and would make the exam easier, so it is not done.
