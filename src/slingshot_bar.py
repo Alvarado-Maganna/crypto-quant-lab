@@ -12,7 +12,6 @@ from datetime import date
 import numpy as np
 from scipy.signal import lfilter
 
-from src import rehearsal as rh
 from src import slingshot as sl
 from src import team_bar as tb
 from src.power_map import wilson
@@ -26,7 +25,7 @@ CRISIS_START = 1 / 312                             # chance a week: one every si
 CRISES = {"long": (26, -0.72), "short": (6, -2.60)}         # weeks and mean return a year: about -36 % and -30 %. The long one is that of M1
 CRISIS_VOL, CRISIS_RHO = 1.5, 0.8
 VOLS, LOADS, UNEQUAL = (0.09, 0.27), (0.35, 0.90), 0.2
-KINDS = ("equal", "vols", "unequal", "loads", "own", "uneven")
+KINDS = ("equal", "vols", "unequal", "loads", "own", "uneven")       # and "always", added after the first review
 MEANS = (0.0, 0.3, 0.6, 0.9, 1.2)
 PUSHES = (0.1, 0.2, 0.4)                           # extra return a year that a slingshot gives, during two years
 PUSH_WEEKS, PUSH_FULL, WAKES = 104, 2.0, (0.25, 1.5)
@@ -43,7 +42,9 @@ def cells() -> list[dict]:
     out += [dict(kind="equal", crisis=c, mean=0.3, push=p, deeper=d) for c in ("none", "long") for p in PUSHES for d in (True, False)]
     out += [dict(kind="unequal", crisis="long", mean=0.3, push=p, deeper=True) for p in PUSHES]
     out += [dict(kind=k, crisis="short", mean=m, push=0.0, deeper=False) for k in ("equal", "loads", "uneven") for m in MEANS]
-    return out + [dict(kind="equal", crisis="short", mean=0.3, push=p, deeper=True) for p in PUSHES]
+    out += [dict(kind="equal", crisis="short", mean=0.3, push=p, deeper=True) for p in PUSHES]
+    out += [dict(kind="always", crisis=c, mean=m, push=0.0, deeper=False) for c in ("long", "short") for m in MEANS]
+    return out + [dict(kind="always", crisis="long", mean=0.3, push=p, deeper=True) for p in PUSHES]
 
 
 # --- S2. Markets -----------------------------------------------------------------------------------------
@@ -95,8 +96,11 @@ def draw(cell: dict, rng, w: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if cell["crisis"] != "none":
         length, bad = CRISES[cell["crisis"]]
         on, hit = crises(rng, w, t, k, length, kind == "uneven")
+        if kind == "always":                                                    # the same markets are hit harder in every crisis
+            hit = rng.uniform(0, 2, (w, 1, k))
         f, bad = crisis_share(length), bad / VOL
-        mean, rho, scale = np.where(on, bad * hit, (mean - f * bad) / (1 - f)), np.where(on, np.maximum(rho, CRISIS_RHO), rho), np.where(on, CRISIS_VOL, 1.0)
+        usual = hit if kind == "always" else 1.0                                # and paid for it the rest of the time: same long-run mean
+        mean, rho, scale = np.where(on, bad * hit, (mean - f * bad * usual) / (1 - f)), np.where(on, np.maximum(rho, CRISIS_RHO), rho), np.where(on, CRISIS_VOL, 1.0)
     z = np.sqrt(rho) * rng.standard_normal((w, t, 1)) + np.sqrt(1 - rho) * rng.standard_normal((w, t, k))
     z = z * np.sqrt((DOF - 2) / rng.chisquare(DOF, (w, t, 1))) * scale
     step = vol / math.sqrt(sl.WEEKS) * mood * z + (vol * mean - vol ** 2 / 2 + CASH) / sl.WEEKS
@@ -152,10 +156,23 @@ def play(cell: dict, rng, w: int) -> dict:
     alive, ret = table(d.alive), table(r)
     base = alive / np.maximum(alive.sum(axis=2, keepdims=True), 1)
     p = sl.PARTS[table(d.state)] * base
-    return {**{f: np.array([e[f] for e in exam]) for f in ("months", "t", "deeper")}, **grade(ret, p, base)}
+    return {**{f: np.array([e[f] for e in exam]) for f in ("months", "t", "deeper")}, **grade(ret, p, base, alive)}
 
 
-def grade(r: np.ndarray, p: np.ndarray, base: np.ndarray) -> dict:
+def percentile(r: np.ndarray, p: np.ndarray, cost: np.ndarray, own: np.ndarray, alive: np.ndarray) -> np.ndarray:
+    """PF7 with funds that are born and close: the weight that a shift leaves on a fund without life goes to the living ones that the
+    shifted account holds, in proportion; without any, to cash. Costs move with the table, as in ``src/rehearsal.py``."""
+    t = r.shape[1]
+    below, shifts = np.zeros(len(r)), range(tb.SHIFT_MIN, t - tb.SHIFT_MIN)
+    for h in shifts:
+        q = np.roll(p, h, axis=1)
+        good = np.einsum("wtk,wtk->wt", q, alive.astype(float))
+        gain = np.einsum("wtk,wtk->wt", q, r)                                   # r is 0 where the fund does not live
+        below += tb.sharpe(gain * q.sum(axis=2) / np.where(good > 0, good, 1) - np.roll(cost, h, axis=1)) < own
+    return 100 * below / len(shifts)
+
+
+def grade(r: np.ndarray, p: np.ndarray, base: np.ndarray, alive: np.ndarray) -> dict:
     cost, held = costs(p), p > 0
     net, always = (r * p).sum(axis=2) - cost, (r * base).sum(axis=2) - costs(base)
     before = np.concatenate([np.zeros_like(held[:, :1]), held[:, :-1]], axis=1)
@@ -167,7 +184,7 @@ def grade(r: np.ndarray, p: np.ndarray, base: np.ndarray) -> dict:
     ask = (s > b) & (tb.sharpe(net - cost) > 0) & (rest > 0) & (changes >= tb.MIN_CHANGES) & (tb.t_ratio(net) >= tb.dsr_line(0.50, N_TRIALS))
     pct = np.full(len(r), -1.0)
     if ask.any():
-        pct[ask] = rh.percentile(r[ask], p[ask], cost[ask], s[ask])
+        pct[ask] = percentile(r[ask], p[ask], cost[ask], s[ask], alive[ask])
     return {"wins": s > b, "door": pct >= DOOR, "sharpe": s * math.sqrt(YEAR), "always": b * math.sqrt(YEAR), "money": p.sum(axis=2).mean(axis=1),
             "changes": changes}
 

@@ -1,6 +1,7 @@
 """Tests of the slingshot rule (``experiments/phase-9-slingshot-rule.md``) with invented prices only."""
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -42,7 +43,7 @@ def by_hand(x, when, hold=12):
             sold_now = True
         if out["state"] == 2 and price > out["ceiling"]:
             out["state"] = 3
-        if out["state"] == 1 and (price >= (top + low) / 2 or t_top > out["bought"]):
+        if out["state"] == 1 and price >= (top + low) / 2:
             out.update(state=3, exit=max(out["exit"], min(window)))
         if out["state"] == 3 and quiet:
             out["exit"] = max(out["exit"], min(window))
@@ -202,6 +203,25 @@ def test_the_short_cut_never_lowers_the_exit():
     assert x[t - 8:t + 5].min() < low - 0.1 and d.state[0].tolist() == [0, 1, 3, 0]
 
 
+def test_a_new_top_is_not_enough_to_buy_more():
+    """With one part, it makes a new top inside the month and falls again below half way: it does not buy (review of version 1, M1)."""
+    x = np.concatenate([story((12, -0.45), (5, 0.0)), np.zeros(8)])
+    t = len(x) - 9
+    x[t + 1:t + 5] = x[160] + 0.30, x[160] + 0.05, x[160] - 0.1, x[160] - 0.15
+    x[t + 5:] = x[160] + 0.29
+    d = sl.decide(x[None], [t - 1, t, t + 4, t + 7])
+    assert x[t + 1] == x.max() and d.state[0, 1:].tolist() == [1, 1, 3]
+
+
+def test_the_funds_are_those_of_the_inventory():
+    text = (Path(__file__).resolve().parents[1] / "experiments" / "phase-9-m4-data-inventory.md").read_text(encoding="utf-8")
+    rows = [r for r in text.splitlines() if r.startswith("|")]
+    for name, (born, closed) in sl.FUNDS.items():
+        mine = [r for r in rows if name in r.replace(",", " ").replace("(", " ").replace("|", " ").split()]
+        assert any(born in r for r in mine), name
+        assert closed is None or any(closed in r for r in mine), name
+
+
 def test_the_funds():
     assert len(sl.FUNDS) == 49 and [k for k, v in sl.FUNDS.items() if v[1]] == ["RSX", "PGAL"]
     assert sum(k.startswith("XL") for k in sl.FUNDS) == 9
@@ -244,9 +264,22 @@ def test_the_exam_ignores_what_moves_all_alike_and_needs_five_years():
     r, d = exam(lift=0.5)
     same = r + 0.3 * d.v / math.sqrt(12) * np.sin(np.arange(200))
     assert sl.twin(same, d)["t"] == pytest.approx(sl.twin(r, d)["t"]) and sl.twin(r, d)["passes"]
-    d.fallen[:, 79:] = False                                                    # 59 months with the two groups
+    assert not sl.twin(r, d, line=99.0)["passes"]
+    assert sl.twin(r, d, 13)["gap"] == pytest.approx(sl.twin(r, d)["gap"] * math.sqrt(13 / 12))
+    d.fallen[:, 80:] = False                                                    # 60 months with the two groups, and then 59
+    got = sl.twin(r + 5 * d.fallen, d)
+    assert got["months"] == 60 and got["t"] > 5 and got["passes"]
+    d.fallen[:, 79:] = False
     got = sl.twin(r + 5 * d.fallen, d)
     assert got["months"] == 59 and got["t"] > 5 and not got["passes"]
     assert not sl.twin(-r, exam()[1])["passes"] and sl.twin(-r, exam()[1])["t"] < -2
     d.fallen[:] = False
     assert sl.twin(r, d)["passes"] is False
+
+
+def test_the_depth_is_that_of_the_last_calm():
+    x = np.concatenate([story((40, -0.45), (30, 0.0)), np.zeros(12)])
+    t = len(x) - 13
+    x[t + 1:] = x[t] - 0.25                                                     # it falls more after the calm
+    d = sl.decide(x[None], [t, t + 4])
+    assert d.fallen[0].all() and d.depth[0, 0] == d.depth[0, 1] > 1

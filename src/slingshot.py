@@ -103,7 +103,7 @@ def decide(x: np.ndarray, when, first=None, last=None, hold: int = 12) -> Decisi
         state[sell], sold[sell] = OUT, t
         state[(state == CALM) & (p > ceiling)] = FULL
         half = (top + low) / 2
-        jump = (state == FIRST) & ((p >= half) | (t_top > bought))
+        jump = (state == FIRST) & (p >= half)
         state[jump], exit_[jump] = FULL, np.maximum(exit_, floor_)[jump]
         up = (state == FULL) & quiet
         exit_[up] = np.maximum(exit_, floor_)[up]
@@ -140,12 +140,13 @@ def weights(d: Decisions) -> tuple[np.ndarray, np.ndarray]:
     return PARTS[d.state] * base, base
 
 
-def twin(r: np.ndarray, d: Decisions, per_year: int = 12) -> dict:
+def twin(r: np.ndarray, d: Decisions, per_year: int = 12, line: float = LINE) -> dict:
     """The exam. ``r``: return above cash of each market from the trade of each decision to the next, ``(markets, decisions)``.
 
     Each month, the mean of the fallen and quiet minus the mean of the quiet that had not fallen, each return divided by the normal
     move known at the decision. A month weighs by its number of markets: 1 / (1 / fallen + 1 / quiet). ``t``: the weighted mean over its
-    own error, which lets the gaps of MEMORY months go together (a crisis lasts). ``deeper``: a plain t for "the more it fell, the more it rises"; for information."""
+    own error, which lets the gaps of MEMORY months go together (a crisis lasts). ``deeper``: a plain t for "the more it fell, the more it rises"; for
+    information. ``line``: the one that S4 of the design chooses."""
     z = r / (d.v / np.sqrt(per_year))
     a, b = d.fallen, d.only_calm
     na, nb = a.sum(axis=0), b.sum(axis=0)
@@ -162,4 +163,4 @@ def twin(r: np.ndarray, d: Decisions, per_year: int = 12) -> dict:
     n = np.maximum(a.sum(axis=0), 1)
     s = ((d.depth - (d.depth * a).sum(axis=0) / n) * a * z).sum(axis=0)
     return {"months": int(m), "gap": float(mean), "t": float(t), "deeper": float(s.sum() / np.sqrt(max((s ** 2).sum(), 1e-18))),
-            "passes": bool(m >= MIN_MONTHS and t > LINE)}
+            "passes": bool(m >= MIN_MONTHS and t > line)}

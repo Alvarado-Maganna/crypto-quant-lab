@@ -33,8 +33,8 @@ def steps(c, w=60, seed=1):
 
 def test_the_numbers_of_the_design():
     c = sb.cells()
-    assert len(c) == 88 and sum(x["push"] > 0 for x in c) == 18 and not any(x["kind"] == "uneven" and x["crisis"] == "none" for x in c)
-    assert [sum(x["crisis"] == n for x in c) for n in ("none", "long", "short")] == [31, 39, 18]
+    assert len(c) == 101 and sum(x["push"] > 0 for x in c) == 21 and not any(x["kind"] == "uneven" and x["crisis"] == "none" for x in c)
+    assert [sum(x["crisis"] == n for x in c) for n in ("none", "long", "short")] == [31, 47, 23]
     assert sb.KINDS == ("equal", "vols", "unequal", "loads", "own", "uneven") and sb.MEANS == (0.0, 0.3, 0.6, 0.9, 1.2)
     assert (sb.N_WORLDS, sb.BLOCK, sb.ROOT_SEED, sb.N_TRIALS, sb.DOOR, sb.LIMIT) == (10_000, 50, 20261230, 40, 95.0, 0.10)
     assert sb.LINES == (1.645, 1.960, 2.326) and sb.LINES[0] == sl.LINE and sb.PUSHES == (0.1, 0.2, 0.4)
@@ -104,6 +104,15 @@ def test_the_push_starts_after_the_fall_and_lasts_two_years():
         assert len(on) == 104 and on[-1] - on[0] == 103 and 340 + 10 <= on[0] <= 340 + 62
         size = out[0, on[0]] * 52
         assert 0.1 < size < 0.18 if deeper else size == pytest.approx(0.2)
+    wakes = []
+    for seed in range(60):                                                      # a fall of 40 weeks: from 10 to 60 weeks after its low
+        out = sb.push(step, first, 0.2, False, np.random.default_rng(seed)) - step
+        wakes.append(np.flatnonzero(out[0] > 1e-12)[0] - 340)
+    assert 9 <= min(wakes) < 16 and 50 < max(wakes) <= 60
+    slow = np.zeros((1, 900))                                                    # a fall of 100 weeks takes longer to wake up
+    slow[0, :301], slow[0, 301:401] = step[0, :301], -0.004
+    late = [np.flatnonzero((sb.push(slow, first, 0.2, False, np.random.default_rng(i)) - slow)[0] > 1e-12)[0] - 400 for i in range(20)]
+    assert min(late) >= 24 and max(late) > 100
     small = step.copy()
     small[0, 311:341] = 0                                                       # it fell less than one
     assert np.array_equal(sb.push(small, first, 0.2, False, np.random.default_rng(1)), small)
@@ -118,14 +127,14 @@ def test_the_grade_is_that_of_the_rehearsals(monkeypatch):
     p, base = held / 4, np.full((150, 240, 4), 0.25)
     case = rh.idea_case(rh.Idea(1, 240, tuple((str(i), "broad stocks") for i in range(4)), 120))
     want = rh.grade(case, r, p, 40)["open"]
-    got = sb.grade(r, p, base)
+    got = sb.grade(r, p, base, base > 0)
     assert np.array_equal(got["door"], want) and 5 < want.sum() < 145
 
 
 def test_a_block_joins_the_rule_and_the_exam(monkeypatch):
     c, seen = cell(crisis="long"), {}
     real = sb.grade
-    monkeypatch.setattr(sb, "grade", lambda r, p, base: seen.update(r=r, p=p, base=base) or real(r, p, base))
+    monkeypatch.setattr(sb, "grade", lambda r, p, base, alive: seen.update(r=r, p=p, base=base, alive=alive) or real(r, p, base, alive))
     g = sb.play(c, np.random.default_rng(4), 3)
     x, first, last = sb.draw(c, np.random.default_rng(4), 3)
     when = np.arange(159, 1547, 4)
@@ -138,6 +147,7 @@ def test_a_block_joins_the_rule_and_the_exam(monkeypatch):
         assert (g["months"][w], g["t"][w]) == (e["months"], pytest.approx(e["t"]))
         n = d.alive.sum(axis=0)
         assert np.allclose(seen["p"][w], (sl.PARTS[d.state] * d.alive / n).T) and np.allclose(seen["base"][w].sum(axis=1), 1)
+        assert np.array_equal(seen["alive"][w], d.alive.T)
         assert np.allclose(sl.weights(d)[0].T, seen["p"][w]) and np.allclose(sl.weights(d)[1].T, seen["base"][w])
         assert n[0] == 17 and n[-1] == 47
 
@@ -156,6 +166,8 @@ def test_the_decision():
     assert sb.choose([good, row(500), bad]) == 1.96 and sb.worst([good, row(500), bad], 1.645) is bad
     assert sb.choose([good, row(2_000)]) is None
     text = sb.tables([good, row(500), bad])
+    odd = {**row(500), "exam_and_wins": {str(q): 300 for q in sb.LINES}, "exam_and_door": {str(q): 100 for q in sb.LINES}, "wins": 6_000, "door": 2_000}
+    assert "| none | 5.0 | 60.0 | 20.0 | 3.0 | 1.0 |" in sb.tables([odd])
     assert text.isascii() and "**t > 1.96**" in text and "none" in sb.tables([row(2_000)])
 
 
@@ -183,6 +195,11 @@ def test_the_runner(monkeypatch, tmp_path):
         rs.main(["--expected-head", "0" * 40])
     with pytest.raises(SystemExit):
         rs.main([])
+    smoke = []
+    with monkeypatch.context() as m:
+        m.setattr(rs, "run_all", lambda *a: smoke.append(a) or [])
+        rs.main(["--smoke"])
+    assert smoke == [(100, 1, 4)]
     monkeypatch.setattr(rs, "OUT", tmp_path / "out")
     seen = []
     monkeypatch.setattr(rs, "run_all", lambda *a: seen.append(a) or [row(1)])
@@ -211,6 +228,74 @@ def test_what_a_crisis_does(monkeypatch):
         z = z - z.mean(axis=2, keepdims=True)
         return np.mean([np.corrcoef(np.clip(w, -0.1, 0.1))[np.triu_indices(26, 1)].mean() for w in z])
     assert together(bad) == pytest.approx(0.8, abs=0.02) and together(calm) == pytest.approx(0.7, abs=0.02)
+
+
+def test_in_always_the_same_markets_are_hit_and_paid(monkeypatch):
+    def fixed(rng, w, t, k, length, uneven):
+        on = np.zeros((w, t, 1), bool)
+        on[:, 1000:1200] = True
+        return on, np.ones((1, 1, 1))
+    monkeypatch.setattr(sb, "crises", fixed)
+    seen, real = [], np.random.default_rng(5)
+
+    class Spy:
+        def __getattr__(self, f):
+            return getattr(real, f)
+
+        def uniform(self, a, b, size):
+            seen.append(np.tile(np.linspace(a, b, size[2]), (size[0], 1, 1)))
+            return seen[-1]
+    x, _, _ = sb.draw(cell("always", "long", 0.6), Spy(), 500)
+    d = np.expm1(np.diff(x, axis=1)).reshape(500, K, -1)[:, :26]
+    hit, f = np.linspace(0, 2, K)[:26], sb.crisis_share(26)
+    bad, calm = d[:, :, 1000:1199].mean(axis=(0, 2)) * 52 - 0.02, d[:, :, 500:999].mean(axis=(0, 2)) * 52 - 0.02
+    assert len(seen) == 1 and np.polyfit(hit, bad, 1)[0] == pytest.approx(-0.72, abs=0.05)
+    assert np.polyfit(hit, calm, 1)[0] == pytest.approx(0.72 * f / (1 - f), abs=0.02)      # the same long-run mean for all
+
+
+def test_the_most_tied_stay_so_in_a_crisis(monkeypatch):
+    monkeypatch.setattr(sb, "crises", lambda rng, w, t, k, length, uneven: (np.ones((w, t, 1), bool), np.ones((1, 1, 1))))
+    d = steps(cell("loads", "long"), 60)[:, :, 1000:1350]
+    top = [np.sort(np.corrcoef(np.clip(w[:46], -0.15, 0.1))[np.triu_indices(46, 1)])[-30:].mean() for w in d]
+    assert np.mean(top) > 0.85                                                  # 0.90 between the most tied, and never less than 0.80
+    assert np.mean([np.corrcoef(np.clip(w[:46], -0.15, 0.1))[np.triu_indices(46, 1)].mean() for w in d]) > 0.78
+
+
+def test_random_timing_with_funds_that_are_born_and_close():
+    rng = np.random.default_rng(6)
+    t, k = 40, 5
+    alive = np.ones((2, t, k), bool)
+    alive[:, :15, 1], alive[:, 30:, 2], alive[:, :25, 3] = False, False, False
+    p = np.where(alive & (rng.random((2, t, k)) < 0.4), 0.2, 0.0)
+    r, cost = np.where(alive, 0.05 * rng.standard_normal((2, t, k)), 0.0), 0.001 * rng.random((2, t))
+    own, want = np.array([0.0, 0.1]), []
+    for w in range(2):
+        below = 0
+        for h in range(12, t - 12):
+            net = []
+            for m in range(t):
+                q = p[w, (m - h) % t]
+                held = [i for i in range(k) if q[i] and alive[w, m, i]]
+                share = sum(q) / sum(q[i] for i in held) if held else 0
+                net.append(sum(q[i] * share * r[w, m, i] for i in held) - cost[w, (m - h) % t])
+            below += np.mean(net) / np.std(net, ddof=1) < own[w]
+        want.append(100 * below / (t - 24))
+    assert sb.percentile(r, p, cost, own, alive).tolist() == pytest.approx(want) and 0 < min(want) < 100
+
+
+def test_a_rule_without_skill_seldom_beats_random_timing():
+    """Funds with their real lives, held at random: about 5 % reach percentile 95 (review of version 1, H2: it was 17 to 25 %)."""
+    rng, w = np.random.default_rng(7), 300
+    first, last, weeks = sb.lives()
+    when = np.arange(159, weeks - 4, 4)
+    alive = np.broadcast_to(((when[:, None] - first >= 156) & (when[:, None] < last)), (w, len(when), K))
+    held = tb.markov(rng, w, len(when) * K, 0.1, 0.1).reshape(w, K, -1).transpose(0, 2, 1) & alive
+    p = held / alive.sum(axis=2, keepdims=True)
+    r = np.where(alive, 0.05 * (0.23 + 0.84 * rng.standard_normal((w, len(when), 1)) + 0.55 * rng.standard_normal((w, len(when), K))), 0)
+    cost = sb.costs(p)
+    pct = sb.percentile(r, p, cost, tb.sharpe((r * p).sum(axis=2) - cost), alive)
+    assert 0.02 <= (pct >= 95).mean() <= 0.10
+    assert (rh.percentile(r, p, cost, tb.sharpe((r * p).sum(axis=2) - cost)) >= 95).mean() > 0.12
 
 
 def test_the_two_lengths_of_crisis(monkeypatch):
@@ -245,30 +330,30 @@ def test_each_condition_of_the_door_counts(monkeypatch):
     monkeypatch.setattr(tb, "t_ratio", lambda x: np.full(len(x), 3.0))
     lines, costs_seen, real = [], [], tb.dsr_line
     monkeypatch.setattr(tb, "dsr_line", lambda q, n: lines.append((q, n)) or real(q, n))
-    monkeypatch.setattr(rh, "percentile", lambda r, p, cost, own: costs_seen.append((p, cost)) or np.full(len(r), 96.0))
+    monkeypatch.setattr(sb, "percentile", lambda r, p, cost, own, alive: costs_seen.append((p, cost)) or np.full(len(r), 96.0))
     t = 260
     wave = 0.001 * np.sin(np.arange(t))[None, :, None]
     p = np.ones((1, t, 1))
     p[0, 1::4] = 0
     r, base = np.where(p == 1, 0.02, -0.02) + wave, np.ones((1, t, 1))
-    g = sb.grade(r, p, base)
+    g = sb.grade(r, p, base, base > 0)
     assert g["door"][0] and g["wins"][0] and lines == [(0.5, 40)] and g["changes"][0] == 131
     assert np.array_equal(costs_seen[0][1], sb.costs(p)) and costs_seen[0][1].max() == pytest.approx(0.0034)
     assert g["always"][0] == pytest.approx(tb.sharpe((r[:, :, 0] - np.eye(1, t) * 0.0034))[0] * math.sqrt(13))
-    monkeypatch.setattr(rh, "percentile", lambda r, *a: np.full(len(r), 94.9))
-    assert not sb.grade(r, p, base)["door"][0]
-    monkeypatch.setattr(rh, "percentile", lambda r, *a: np.full(len(r), 96.0))
-    assert not sb.grade(np.where(p == 1, 0.02, 0.05) + wave, p, base)["door"][0]                                    # below always held
+    monkeypatch.setattr(sb, "percentile", lambda r, *a: np.full(len(r), 94.9))
+    assert not sb.grade(r, p, base, base > 0)["door"][0]
+    monkeypatch.setattr(sb, "percentile", lambda r, *a: np.full(len(r), 96.0))
+    assert not sb.grade(np.where(p == 1, 0.02, 0.05) + wave, p, base, base > 0)["door"][0]                                    # below always held
     poor = np.where(p == 1, 0.003, -0.02) + wave                                                                   # above 0, and not with costs x 2
-    assert sb.grade(poor, p, base)["sharpe"][0] > 0 and not sb.grade(poor, p, base)["door"][0]
+    assert sb.grade(poor, p, base, base > 0)["sharpe"][0] > 0 and not sb.grade(poor, p, base, base > 0)["door"][0]
     few = np.ones((1, t, 1))
     few[0, 4:224:8] = 0                                                                                             # 28 gaps make 57 changes
-    assert sb.grade(np.where(few == 1, 0.02, -0.02) + wave, few, base)["door"][0]
+    assert sb.grade(np.where(few == 1, 0.02, -0.02) + wave, few, base, base > 0)["door"][0]
     few[0, 100:] = 1                                                                                                # and 12 make 25
-    assert not sb.grade(np.where(few == 1, 0.02, -0.02) + wave, few, base)["door"][0]
+    assert not sb.grade(np.where(few == 1, 0.02, -0.02) + wave, few, base, base > 0)["door"][0]
     lucky = np.where(p == 1, 0.0005, -0.02) + wave
     lucky[0, 26:39] = np.where(p[0, 26:39] == 1, 0.1, -0.1)
-    assert sb.grade(lucky, p, base)["sharpe"][0] > 0 and not sb.grade(lucky, p, base)["door"][0]
+    assert sb.grade(lucky, p, base, base > 0)["sharpe"][0] > 0 and not sb.grade(lucky, p, base, base > 0)["door"][0]
 
 
 def test_each_case_and_block_has_its_own_worlds(monkeypatch):
