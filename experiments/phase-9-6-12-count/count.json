@@ -1,0 +1,40 @@
+{
+ "idea": "6-12",
+ "what": "months with a change (PF8), from the signal alone; no price of SPY, no return",
+ "commit": "83a1705ca955d23420dd75fa6e678d6081b9a9e6",
+ "started_utc": "2026-12-30T01:57:50Z",
+ "finished_utc": "2026-12-30T01:57:50Z",
+ "files": {
+  "commit": "83a1705ca955d23420dd75fa6e678d6081b9a9e6",
+  "index": {
+   "url": "https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls?ver=1796408277969",
+   "utc": "2026-12-30T01:57:37Z",
+   "bytes": 1666560,
+   "sha256_original": "fff204626299078fb5ddfa31272739579de493f8e8a68efdf2ebcdc33578f447",
+   "rows": 1858,
+   "sha256_cut": "1426091ecbf7affd94e0f2fb76e1e848e48f2553bf2e7893d108012b05c8368f"
+  },
+  "bills": {
+   "url": "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&filetype=zip",
+   "utc": "2026-12-30T01:57:38Z",
+   "bytes": 4257013,
+   "sha256_original": "24ec8249ba41a8886fedd898af6bebb8258a7b2ffbba63ea5a49f44755bba17f",
+   "rows": 17950,
+   "sha256_cut": "f77afe15fde3910479a8c06023650f46de8057f97812668f9bf47366385e8e90"
+  }
+ },
+ "stopped": null,
+ "count": {
+  "months_with_a_change": 9,
+  "reaches_30": false,
+  "first_month": "1993-02",
+  "last_month": "2025-11",
+  "months": 394
+ },
+ "versions": {
+  "python": "3.13.7",
+  "numpy": "2.5.4",
+  "pandas": "3.1.1",
+  "platform": "Windows-11-10.0.26300-SP0"
+ }
+}
